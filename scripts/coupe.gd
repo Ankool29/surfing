@@ -185,7 +185,7 @@ func _v_deroule() -> float:
 
 func _maj_face() -> void:
 	if vue_vague != null:
-		vue_vague.regler(sim.type_deferlement, _v_deroule(), sens)
+		vue_vague.regler(sim.type_deferlement, sim.iribarren, sim.H_casse, sim.T, angle, _v_deroule(), sens)
 
 func _relancer_tube() -> void:
 	tube.demarrer_houle(sim)

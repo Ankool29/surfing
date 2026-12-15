@@ -15,7 +15,8 @@ func _initialize() -> void:
 		if scene.sens != cas[k][1]:
 			scene._changer_sens()
 		scene._maj_face()
-		for _i in 20:
+		scene.vue_vague._t = 0.33 * scene.sim.T * 1.5   # en plein déroulement
+		for _i in 6:
 			await process_frame
 		root.get_texture().get_image().save_png("/tmp/vague_%d.png" % k)
 	quit()
