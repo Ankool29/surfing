@@ -1,5 +1,5 @@
 // Vue de face : nappe d'eau 3D. Chaque rangée de sommets le long de la plage (z) lit le profil d'une tranche
-// de la simulation 2D, pris à l'instant t_ref − z / v_déroulement (vague qui déroule, caméra qui suit la cassure).
+// de la simulation 2D avec un retard (z + L/2) / v_déroulement : la cassure traverse l'écran le long de la plage.
 // nappe 0 = face (sous la lèvre), 1 = dessous de la lèvre, 2 = dessus de l'eau.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -11,7 +11,6 @@ uniform int tete = 0;
 uniform int remplies = 1;
 uniform float cadence = 0.08;
 uniform float maintenant = 0.0;
-uniform float t_ref = 0.0;
 uniform float v_deroule = 4.0;
 uniform float sens = 1.0;
 uniform float longueur_m = 40.0;
@@ -46,7 +45,7 @@ vec3 bandes(vec3 a, vec3 b, float t, float s) {
 void vertex() {
 	float xg = mix(x_debut, nx - 2.0, UV.x);
 	float z = (UV.y - 0.5) * longueur_m;
-	float temps = t_ref - sens * z / v_deroule;
+	float temps = maintenant - (sens * z + 0.5 * longueur_m) / v_deroule;
 	float recul = clamp((maintenant - temps) / cadence, 0.0, float(remplies - 1));
 	int ca = (tete - int(floor(recul)) + couches * 64) % couches;
 	ivec2 c = ivec2(ca, (ca - 1 + couches) % couches);

@@ -8,5 +8,5 @@
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
 - Vue de face : les curseurs couvrent une partie de la vague à droite.
-- Vue de face : il faut environ 30 s (deux vagues) avant que la cassure soit bien placée au centre.
-- Vue de face : couleurs un peu pâles et cassure assez loin de la caméra ; légères marches verticales sur la face.
+- Vue de face : couleurs un peu pâles ; légères marches verticales sur la face.
+- Vue de face : avec un angle de déroulement grand (> 70°), la vague déroule si lentement que l'anneau (≈ 25 s) ne couvre plus toute la largeur : le bout de l'épaule reste figé.
