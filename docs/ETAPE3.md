@@ -1,6 +1,7 @@
 # Étape 3 — La vague qui déroule, vue de face en 3/4 (sans surfeur)
 
-Statut : En cours (cahier à valider)
+Statut : Close (2026-12-15) — remplacée par la direction « la physique décide, l'art dessine ».
+Acquis gardés : vitesse de déroulement v = c / tan α, tranches décalées dans le temps, profils par colonne (mode 5 de mpm.glsl), vue de face 3/4 avec caméra fixe. Limite constatée : afficher directement la simulation de fluide ne donne pas un rendu agréable pour un jeu.
 
 ## Objectif
 Voir la vague comme le surfeur la vivra : de face, depuis le bord, un peu en hauteur. La vague casse progressivement le long de la crête (elle « déroule ») : épaule lisse d'un côté, lèvre qui se projette au milieu, mousse de l'autre. Tout vient de la simulation de l'étape 2, rien n'est dessiné à la main.
