@@ -1,0 +1,11 @@
+{
+	"couches": 96,
+	"cadence_s": 0.0625,
+	"largeur_m": 25.0,
+	"inclinaison_deg": 16.0,
+	"angle_defaut": 50.0,
+	"angle_min": 30.0,
+	"angle_max": 80.0,
+	"pas_rayon": 1.5,
+	"pas_max": 300
+}

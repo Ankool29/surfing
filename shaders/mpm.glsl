@@ -127,8 +127,8 @@ void main() {
 			q.v.x = max(q.v.x, pc.u_piston);
 		}
 		q.x = clamp(q.x, vec2(2.0), vec2(float(pc.nx) - 3.0, float(pc.ny) - 3.0));
-		// Écume : tourbillon (cisaillement) et eau aérée (volume qui gonfle).
-		float agitation = abs(nC[0][1] - nC[1][0]) + 5.0 * max(q.e.x - 1.1, 0.0);
+		// Écume : là où l'eau tourbillonne (déferlement). Le gonflement en surface n'est pas utilisé : il marquait toute la surface.
+		float agitation = abs(nC[0][1] - nC[1][0]);
 		q.e.y = clamp(q.e.y + pc.dt * (pc.ecume_gain * max(agitation - pc.ecume_seuil, 0.0) - pc.ecume_perte * q.e.y), 0.0, 1.0);
 		q.C = vec4(nC[0], nC[1]);
 		P.p[i] = q;

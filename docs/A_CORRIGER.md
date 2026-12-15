@@ -7,3 +7,6 @@
 - Vue rapprochée : le tube reste petit (lèvre de quelques dizaines de centimètres) ; plus de finesse demanderait des mailles plus petites, donc plus de calcul.
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
+- Vue de face : pas d'horizon ni de ciel (caméra inclinée à 16°, la mer remplit l'écran).
+- Vue de face : les curseurs couvrent une partie de la vague à droite.
+- Vue de face : la première vague arrive après environ 20 s ; avant, l'anneau d'images est vide (eau plate).

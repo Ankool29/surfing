@@ -25,7 +25,8 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, cible Gal
 - `data/physique.json` : toutes les constantes (γ, seuils d'Iribarren, échelles, bornes des curseurs).
 - `scripts/tube.gd` (`TubeSim`) + `shaders/mpm.glsl` : eau de la zone de déferlement en MLS-MPM 2D sur GPU (RenderingDevice local) ; batteur à piston (méthode de Goring) piloté depuis le CPU, plage absorbante ; lit masse/écume par nœud chaque image. Constantes : `data/fluide.json`.
 - `shaders/rapproche.gdshader` : dessin de la vue rapprochée (surface repliée = tube, écume, embruns, air sous la lame).
-- `scripts/coupe.gd` gère aussi le bouton « Vue rapprochée ».
+- `scripts/coupe.gd` gère aussi le bouton de vue (large → rapprochée → de face), le curseur « Déroulement » et le sens de la vague ; il garde les dernières images de la simulation dans un anneau `Texture2DArray` (une couche toutes les `cadence_s`).
+- `shaders/face.gdshader` : vue de face 3/4. Chaque colonne = une tranche le long de la plage qui lit la couche retardée de distance / v_déroulement (v = c / tan α) ; lancer de rayon du bord vers le large, surface affinée par dichotomie, normale lissée. Constantes : `data/face.json`.
 - `scripts/test_gpu.gd` (`TestGPU`) + `shaders/test_gpu.glsl` : test de faisabilité des compute shaders (`tools/test_gpu_cli.gd`).
 - `tools/banc_houle.gd` : banc d'essai chiffré sans écran. `tools/capture.gd` : captures (xvfb-run, `--rendering-method gl_compatibility`).
 
@@ -34,4 +35,4 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, cible Gal
 
 ## Vérification
 `timeout 180 godot --headless --import --path . < /dev/null` puis `timeout 120 godot --headless --path . -s res://tools/verif.gd < /dev/null` (binaire `Godot_v4.8-stable_linux.x86_64`). La même vérification tourne sur GitHub Actions à chaque push.
-Compute shaders : `tools/banc_tube.gd` (barrage + houle, variables PENTE, H0, T, DUREE ; images /tmp/tube_XX.bin) et `tools/capture_tube.gd` (PENTE, T0, T1). Installer `mesa-vulkan-drivers` (Vulkan logiciel lavapipe), puis `xvfb-run -a godot --rendering-driver vulkan --path . -s res://tools/test_gpu_cli.gd`.
+Compute shaders : `tools/banc_tube.gd` (barrage + houle, variables PENTE, H0, T, DUREE ; images /tmp/tube_XX.bin) et `tools/capture_tube.gd` (PENTE, T0, T1, VUE = nombre d'appuis sur le bouton de vue). Installer `mesa-vulkan-drivers` (Vulkan logiciel lavapipe), puis `xvfb-run -a godot --rendering-driver vulkan --path . -s res://tools/test_gpu_cli.gd`.

@@ -8,7 +8,8 @@ func _initialize() -> void:
 	await process_frame
 	scene.sim.pente = float(OS.get_environment("PENTE"))
 	scene.sim.recalculer()
-	scene._basculer_vue()
+	for _v in int(OS.get_environment("VUE")) if OS.get_environment("VUE") != "" else 1:
+		scene._basculer_vue()
 	var t0 := float(OS.get_environment("T0"))
 	var t1 := float(OS.get_environment("T1"))
 	var n := 0
