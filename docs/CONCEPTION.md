@@ -1,0 +1,33 @@
+# Conception — Surfing
+
+## Intention
+Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une physique crédible : la houle naît au large, se transforme en arrivant sur le fond du spot, déferle d'une façon qui dépend de ce fond, et le surfeur glisse sur cette surface calculée. Pas de vague « animée à la main ».
+
+## Physique retenue (du large au ride)
+1. **Houle au large** : hauteur H0 et période T (plus tard issues du vent : vitesse, durée, distance de soufflage). Longueur d'onde au large L0 = g·T²/2π.
+2. **Propagation vers la côte** (théorie linéaire, calcul analytique, très peu coûteux) :
+   - relation de dispersion ω² = g·k·tanh(k·h) → la vague ralentit et se raccourcit quand la profondeur h diminue ;
+   - vitesse de groupe cg = n·c, avec n = ½·(1 + 2kh / sinh 2kh) ;
+   - shoaling : H = H0·√(cg0 / cg) (conservation du flux d'énergie, sans réfraction dans la vue en coupe) ;
+   - phase cumulée θ(x) = ∫k dx, surface η(x, t) = H(x)/2 · cos(θ(x) − ωt), avec une asymétrie croissante (crête pointue, creux aplati) quand H/h augmente.
+3. **Déferlement** : la vague casse quand H/h atteint l'indice de déferlement γ ≈ 0,78 (limite théorique de Miche ≈ 0,88). Ensuite la hauteur est limitée à γ·h (zone de surf saturée) et la vague devient une mousse (ressaut).
+4. **Type de déferlement** : nombre d'Iribarren ξ0 = tan α / √(H0/L0), α = pente du fond. Repères de Battjes (1974) : ξ0 < 0,5 glissant, 0,5 à 3,3 plongeant (tube), > 3,3 frontal ou gonflant. Ce n'est qu'un indicateur imparfait : on le garde comme base, avec des seuils réglables dans `data/`.
+5. **Le tube** (plus tard) : une surface « hauteur par point » ne peut pas se replier sur elle-même. La lèvre et le tube seront construits de façon procédurale à partir des grandeurs calculées (hauteur, profondeur, ξ0), avec des particules pour l'écume et les embruns. Ne pas reprendre la méthode brevetée de Thürey et Müller (NVIDIA, US8204725) : s'en inspirer seulement pour l'idée générale.
+6. **Zone de surf en 2D** (plus tard) : équations « shallow water » sur une petite grille pour la mousse, le retour de l'eau et le déroulement de la vague le long du spot.
+7. **Surfeur** (plus tard) : glisse sur η(x, t) ; gravité, pente, poussée, frottements, carre.
+
+## Rendu
+- Basse résolution 480×270, filtre nearest, mise à l'échelle sur l'écran du téléphone.
+- La physique calcule une valeur par colonne de pixels (480 valeurs par image) ; un shader colore les pixels (eau, profondeur, écume, ciel).
+- Graphismes PixelLab ensuite (surfeur, décor, écume).
+
+## Outils
+- Godot natif : `Shader` (canvas_item), `ImageTexture` pour passer le profil au shader, `GPUParticles2D` pour l'écume (plus tard), compute shaders seulement si la grille 2D l'exige.
+- Pas d'addon pour l'étape 1. Plus tard, à évaluer : Virtual Joystick (contrôles tactiles), Phantom Camera (suivi du surfeur).
+
+## Plus tard
+- Formation de la houle par le vent (spectre JONSWAP), séries de vagues (groupes).
+- Choix de la vue du jeu final : coupe de côté, de derrière ou 3/4 (à décider après le prototype).
+- Spots avec fond réel (banc de sable, reef, point break), réfraction.
+- Tube procédural, mousse et embruns, zone de surf en 2D.
+- Surfeur : take-off, trim, virages, tube, chute.
