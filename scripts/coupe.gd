@@ -13,6 +13,13 @@ var texture: ImageTexture
 var info: Label
 var bouton: Button
 var etiquettes := {}
+var tube: TubeSim
+var proche := false
+var image_proche: Image
+var texture_proche: ImageTexture
+var mat_proche: ShaderMaterial
+var ecran_proche: ColorRect
+var bouton_vue: Button
 
 func _ready() -> void:
 	p = HouleSim.charger_constantes()
@@ -34,6 +41,15 @@ func _ready() -> void:
 	ecran.material = mat
 	ecran.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(ecran)
+	mat_proche = ShaderMaterial.new()
+	mat_proche.shader = load("res://shaders/rapproche.gdshader")
+	mat_proche.set_shader_parameter("taille", taille)
+	ecran_proche = ColorRect.new()
+	ecran_proche.set_anchors_preset(PRESET_FULL_RECT)
+	ecran_proche.material = mat_proche
+	ecran_proche.mouse_filter = MOUSE_FILTER_IGNORE
+	ecran_proche.visible = false
+	add_child(ecran_proche)
 
 	theme = Theme.new()
 	theme.default_font_size = 8
@@ -51,10 +67,10 @@ func _ready() -> void:
 	bouton.text = "Temps x1"
 	bouton.pressed.connect(_vitesse)
 	boite.add_child(bouton)
-	var bouton_gpu := Button.new()
-	bouton_gpu.text = "Test GPU"
-	bouton_gpu.pressed.connect(func() -> void: info.text = TestGPU.lancer())
-	boite.add_child(bouton_gpu)
+	bouton_vue = Button.new()
+	bouton_vue.text = "Vue rapprochée"
+	bouton_vue.pressed.connect(_basculer_vue)
+	boite.add_child(bouton_vue)
 	_maj_info()
 
 func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:
@@ -79,6 +95,8 @@ func _regler(cle: String, v: float) -> void:
 	sim.recalculer()
 	_maj_etiquette(cle, v)
 	_maj_info()
+	if proche:
+		_relancer_tube()
 
 func _maj_etiquette(cle: String, v: float) -> void:
 	var e: Array = etiquettes[cle]
@@ -96,7 +114,48 @@ func _maj_info() -> void:
 	texte += "1 px = %.1f m, relief x%.0f" % [sim.dx, p.echelle_verticale_px * sim.dx]
 	info.text = texte.replace(".", ",")
 
+## Vue rapprochée : la zone de déferlement simulée comme un vrai fluide (TubeSim), à l'échelle réelle.
+func _basculer_vue() -> void:
+	proche = not proche
+	if proche:
+		if tube == null:
+			var f := TubeSim.charger_constantes()
+			tube = TubeSim.new(f)
+			image_proche = Image.create(tube.nx, tube.ny, false, Image.FORMAT_RGF)
+			texture_proche = ImageTexture.create_from_image(image_proche)
+			mat_proche.set_shader_parameter("densite", texture_proche)
+			mat_proche.set_shader_parameter("grille", Vector2(tube.nx, tube.ny))
+			mat_proche.set_shader_parameter("seuil_eau", f.seuil_eau)
+		if tube.erreur != "":
+			info.text = tube.erreur
+			proche = false
+			return
+		_relancer_tube()
+	ecran_proche.visible = proche
+	bouton_vue.text = "Vue large" if proche else "Vue rapprochée"
+	if not proche:
+		_maj_info()
+
+func _relancer_tube() -> void:
+	tube.demarrer_houle(sim)
+	mat_proche.set_shader_parameter("x_debut", 2.0 * tube.x_piston)
+	for nom in ["y_mer", "hl", "pente", "xp", "xq", "pente_abs"]:
+		mat_proche.set_shader_parameter(nom, tube.get(nom))
+
+func _exit_tree() -> void:
+	if tube != null:
+		tube.liberer()
+
 func _process(delta: float) -> void:
+	if proche:
+		if VITESSES[i_vitesse] > 0.0:
+			tube.avancer(delta)
+		if tube.densite().size() > 0:
+			image_proche.set_data(tube.nx, tube.ny, false, Image.FORMAT_RGF, tube.densite())
+			texture_proche.update(image_proche)
+		info.text = ("Simulation : %d particules, calcul %.1f ms, temps réel x%.2f\n1 px = %.2f m, sans exagération" % [
+			tube.n_part, tube.duree_calcul_ms, tube.temps_simule / maxf(delta, 0.001), tube.cellule * (tube.nx - 2.0 * tube.x_piston) / size.x]).replace(".", ",")
+		return
 	t += delta * VITESSES[i_vitesse]
 	sim.echantillonner(t)
 	for i in sim.n:

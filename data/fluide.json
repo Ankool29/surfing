@@ -1,0 +1,17 @@
+{
+	"cellule_m": 0.1,
+	"nx": 480,
+	"ny": 112,
+	"g": 9.81,
+	"vitesse_son": 35.0,
+	"cfl": 0.4,
+	"pas_max_par_image": 24,
+	"apres_casse_m": 18.0,
+	"plage_m": 5.0,
+	"marge_haut_cellules": 30,
+	"ecume_seuil": 4.0,
+	"ecume_gain": 0.6,
+	"ecume_perte": 0.4,
+	"seuil_eau": 0.5,
+	"pente_plage_absorbante": 0.2
+}
