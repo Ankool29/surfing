@@ -23,6 +23,7 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, cible Gal
 - `scripts/coupe.gd` : écran de l'étape 1 (shader plein écran, curseurs houle / période / pente, vitesse du temps) ; passe le profil au shader par une texture 1 pixel de haut (r = η, g = profondeur, b = mousse).
 - `shaders/coupe.gdshader` : coloriage pixel art (ciel, eau tramée, mousse, sable).
 - `data/physique.json` : toutes les constantes (γ, seuils d'Iribarren, échelles, bornes des curseurs).
+- `scripts/test_gpu.gd` (`TestGPU`) + `shaders/test_gpu.glsl` : test de faisabilité des compute shaders (bouton « Test GPU »).
 - `tools/banc_houle.gd` : banc d'essai chiffré sans écran. `tools/capture.gd` : captures (xvfb-run, `--rendering-method gl_compatibility`).
 
 ## Ailleurs
@@ -30,3 +31,4 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, cible Gal
 
 ## Vérification
 `timeout 180 godot --headless --import --path . < /dev/null` puis `timeout 120 godot --headless --path . -s res://tools/verif.gd < /dev/null` (binaire `Godot_v4.8-stable_linux.x86_64`). La même vérification tourne sur GitHub Actions à chaque push.
+Compute shaders : installer `mesa-vulkan-drivers` (Vulkan logiciel lavapipe), puis `xvfb-run -a godot --rendering-driver vulkan --path . -s res://tools/test_gpu_cli.gd`.

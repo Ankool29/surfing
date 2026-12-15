@@ -51,6 +51,10 @@ func _ready() -> void:
 	bouton.text = "Temps x1"
 	bouton.pressed.connect(_vitesse)
 	boite.add_child(bouton)
+	var bouton_gpu := Button.new()
+	bouton_gpu.text = "Test GPU"
+	bouton_gpu.pressed.connect(func() -> void: info.text = TestGPU.lancer())
+	boite.add_child(bouton_gpu)
 	_maj_info()
 
 func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:

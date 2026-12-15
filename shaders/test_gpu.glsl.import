@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bfv8wueihfa38"
+path="res://.godot/imported/test_gpu.glsl-7e1198ae8469020bec9611e3348148b6.res"
+
+[deps]
+
+source_file="res://shaders/test_gpu.glsl"
+dest_files=["res://.godot/imported/test_gpu.glsl-7e1198ae8469020bec9611e3348148b6.res"]
+
+[params]
+
