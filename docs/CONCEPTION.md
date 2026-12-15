@@ -13,7 +13,7 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 3. **Déferlement** : la vague casse quand H/h atteint l'indice de Weggel γ = b(m) − a(m)·H/(gT²), qui vaut ≈ 0,8 sur fond très doux et jusqu'à ≈ 1,3 sur fond raide (pente plafonnée à 0,1, limite de validité). Sur une longueur d'onde, la hauteur retombe ensuite vers 0,78·h (zone de surf saturée) et la vague devient une mousse (ressaut).
    Forme en eau peu profonde : nombre d'Ursell U = H·L²/h³ ; plus il est grand, plus la crête est étroite et le creux plat (houle cnoïdale), approchée par ((1 + cos ψ)/2)^e, moyenne remise à zéro.
 4. **Type de déferlement** : nombre d'Iribarren ξ0 = tan α / √(H0/L0), α = pente du fond. Repères de Battjes (1974) : ξ0 < 0,5 glissant, 0,5 à 3,3 plongeant (tube), > 3,3 frontal ou gonflant. Ce n'est qu'un indicateur imparfait : on le garde comme base, avec des seuils réglables dans `data/`.
-5. **Le tube** (plus tard) : une surface « hauteur par point » ne peut pas se replier sur elle-même. La lèvre et le tube seront construits de façon procédurale à partir des grandeurs calculées (hauteur, profondeur, ξ0), avec des particules pour l'écume et les embruns. Ne pas reprendre la méthode brevetée de Thürey et Müller (NVIDIA, US8204725) : s'en inspirer seulement pour l'idée générale.
+5. **Le tube** (étape 2) : simulé, pas dessiné. Vraie simulation de fluide 2D (MLS-MPM, particules + grille, sur le GPU) dans une fenêtre autour du point de déferlement, alimentée par la houle de l'étape 1. La lèvre, la poche d'air et le rejaillissement en sortent naturellement.
 6. **Zone de surf en 2D** (plus tard) : équations « shallow water » sur une petite grille pour la mousse, le retour de l'eau et le déroulement de la vague le long du spot.
 7. **Surfeur** (plus tard) : glisse sur η(x, t) ; gravité, pente, poussée, frottements, carre.
 
@@ -30,5 +30,5 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 - Formation de la houle par le vent (spectre JONSWAP), séries de vagues (groupes).
 - Choix de la vue du jeu final : coupe de côté, de derrière ou 3/4 (à décider après le prototype).
 - Spots avec fond réel (banc de sable, reef, point break), réfraction.
-- Tube procédural, mousse et embruns, zone de surf en 2D.
+- Zone de surf en 2D (vue du spot), déroulement de la vague.
 - Surfeur : take-off, trim, virages, tube, chute.

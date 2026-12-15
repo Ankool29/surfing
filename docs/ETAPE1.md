@@ -1,6 +1,6 @@
 # Étape 1 — Une houle qui arrive sur un fond et déferle (vue en coupe)
 
-Statut : En cours (cahier validé le 2026-12-15, code livré, à tester sur téléphone)
+Statut : Terminée (2026-12-15, critères confirmés sur téléphone)
 
 ## Objectif
 Valider la physique de base avant tout le reste : en vue de côté, une houle arrive du large, ralentit, se raccourcit, grandit sur le fond, puis déferle au bon endroit et de la bonne façon.
