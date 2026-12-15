@@ -1,6 +1,6 @@
 # Étape 2 — Le tube simulé (vraie simulation de fluide dans la zone de déferlement)
 
-Statut : En cours (cahier à valider)
+Statut : Terminée (2026-12-15, critères confirmés sur téléphone)
 
 ## Objectif
 Le tube n'est pas dessiné : la lèvre qui se projette, retombe en enfermant une poche d'air, puis rejaillit, doit sortir d'une vraie simulation de l'eau (équations du mouvement d'un fluide, en 2D, dans le plan de la coupe). Le reste de la mer garde le calcul léger de l'étape 1.
@@ -36,6 +36,9 @@ Simulation sur la grille seulement (fluide eulérien avec surface libre), calcul
 ## Résultats sans écran (Vulkan logiciel, 2026-12-15)
 - Rupture de barrage : front à 1,42 largeur de colonne pour T = 0,91, sous la limite idéale de Ritter (2,29), comme dans les expériences ; même résultat à 0,2 m et 0,1 m de maille.
 - Pente 1 % et 5 % (Iribarren 0,10 et 0,31) : déferlement glissant, l'écume coule sur l'avant de la crête. Pente 8 % (0,8) : le front se creuse, une lèvre part en avant et enferme une poche d'air. Pente 15 % avec houle longue et faible (6,2) : l'eau monte sur la plage sans casser.
+
+## Mesure sur le Galaxy S25 Ultra (Adreno 830)
+Cas le plus lourd (houle 4 m, période 5 s, pente 15 %) : 82 790 particules, 20,6 ms de calcul par image, temps réel ×0,82. Lèvre, poche d'air, écume et embruns visibles.
 
 ## Sources
 - Génération de houle longue par piston (méthode de Goring) : Goring 1978, thèse Caltech ; Dean & Dalrymple, *Water Wave Mechanics for Engineers and Scientists*, chap. 6.

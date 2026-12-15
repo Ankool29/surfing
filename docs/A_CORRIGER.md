@@ -6,3 +6,4 @@
 - Vue rapprochée : de l'écume apparaît un peu tôt sur l'avant des vagues raides avant qu'elles cassent (critère d'écume par tourbillon numérique).
 - Vue rapprochée : le tube reste petit (lèvre de quelques dizaines de centimètres) ; plus de finesse demanderait des mailles plus petites, donc plus de calcul.
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
+- Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
