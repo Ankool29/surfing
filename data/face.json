@@ -1,19 +1,5 @@
 {
-	"couches": 512,
-	"cadence_s": 0.05,
-	"longueur_m": 40.0,
-	"mailles_long": 200,
-	"mailles_travers": 240,
 	"angle_defaut": 50.0,
 	"angle_min": 30.0,
-	"angle_max": 80.0,
-	"camera_recul_m": 7.0,
-	"camera_hauteur_m": 1.8,
-	"camera_decalage_m": 7.0,
-	"champ_deg": 60.0,
-	"soleil": [
-		-0.5,
-		0.8,
-		0.35
-	]
+	"angle_max": 80.0
 }

@@ -1,6 +1,6 @@
 # Étape 4 — La vague dessinée en pixel art, à partir de profils enregistrés
 
-Statut : En cours (cahier révisé, à valider)
+Statut : En cours (cahier révisé validé le 2026-12-15 ; premier essai livré, à tester sur téléphone)
 
 ## Objectif (révisé le 2026-12-15 après trois maquettes)
 Une vague sublime en pixel art, dans le style de l'image d'ancrage `art/reference/style_ancrage.png` (tube au coucher du soleil, face turquoise rétroéclairée, contre-jour). Le dessin vient d'images PixelLab ; la physique pilote ces images (vitesse de déroulement, taille, type de vague, moment de la cassure). Abandonné : dessiner la vague à partir de la simulation (3D puis 2D), illisible.

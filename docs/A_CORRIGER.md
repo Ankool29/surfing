@@ -7,6 +7,6 @@
 - Vue rapprochée : le tube reste petit (lèvre de quelques dizaines de centimètres) ; plus de finesse demanderait des mailles plus petites, donc plus de calcul.
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
-- Vue de face : les curseurs couvrent une partie de la vague à droite.
-- Vue de face : couleurs un peu pâles ; légères marches verticales sur la face.
-- Vue de face : avec un angle de déroulement grand (> 70°), la vague déroule si lentement que l'anneau (≈ 25 s) ne couvre plus toute la largeur : le bout de l'épaule reste figé.
+- Vue de face (essai étape 4) : taille de la vague fixe (la hauteur de houle n'agit pas encore) ; pas encore de cycle de vagues (le rouleau déroule sans fin) ; vague frontale = mousse seule.
+- Vue de face : bords des sprites effacés par tramage, visibles en damier sur le côté gauche de la vague glissante.
+- Vue de face : les curseurs recouvrent la droite de l'image.

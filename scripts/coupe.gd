@@ -21,10 +21,9 @@ var mat_proche: ShaderMaterial
 var ecran_proche: ColorRect
 var bouton_vue: Button
 var vue := 0                     # 0 large, 1 rapprochée, 2 de face
-var fj: Dictionary               # data/face.json
-var vue_face: VueFace
+var fj: Dictionary               # data/face.json (angle de déroulement)
+var vue_vague: VueVague
 var ecran_face: TextureRect
-var prochain := 0.0
 var angle := 50.0
 var sens := 1.0
 var bouton_sens: Button
@@ -121,6 +120,7 @@ func _regler(cle: String, v: float) -> void:
 	sim.recalculer()
 	_maj_etiquette(cle, v)
 	_maj_info()
+	_maj_face()
 	if proche:
 		_relancer_tube()
 
@@ -141,34 +141,36 @@ func _maj_info() -> void:
 	info.text = texte.replace(".", ",")
 
 ## Vue rapprochée : la zone de déferlement simulée comme un vrai fluide (TubeSim), à l'échelle réelle.
-## Vue de face : la même simulation, rejouée avec un retard le long de la crête (étape 3).
+## Vue de face : la vague dessinée (VueVague), pilotée par la physique (étape 4).
 func _basculer_vue() -> void:
-	var avant := vue
 	vue = (vue + 1) % 3
-	proche = vue > 0
-	if proche and tube == null:
+	if vue == 1 and tube == null:
 		var f := TubeSim.charger_constantes()
 		tube = TubeSim.new(f)
 		if tube.erreur != "":
 			info.text = tube.erreur
-			vue = 0
-			proche = false
-			return
-		image_proche = Image.create(tube.nx, tube.ny, false, Image.FORMAT_RGF)
-		texture_proche = ImageTexture.create_from_image(image_proche)
-		mat_proche.set_shader_parameter("densite", texture_proche)
-		mat_proche.set_shader_parameter("grille", Vector2(tube.nx, tube.ny))
-		mat_proche.set_shader_parameter("seuil_eau", f.seuil_eau)
-		vue_face = VueFace.new(fj, Vector2i(size), tube.nx)
-		add_child(vue_face)
-		ecran_face.texture = vue_face.get_texture()
-	if avant == 0 and proche:
+			tube = null
+			vue = 2
+		else:
+			image_proche = Image.create(tube.nx, tube.ny, false, Image.FORMAT_RGF)
+			texture_proche = ImageTexture.create_from_image(image_proche)
+			mat_proche.set_shader_parameter("densite", texture_proche)
+			mat_proche.set_shader_parameter("grille", Vector2(tube.nx, tube.ny))
+			mat_proche.set_shader_parameter("seuil_eau", f.seuil_eau)
+	if vue == 2 and vue_vague == null:
+		vue_vague = VueVague.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json")), size)
+		add_child(vue_vague)
+		ecran_face.texture = vue_vague.get_texture()
+	proche = vue == 1
+	if proche:
 		_relancer_tube()
 	ecran_proche.visible = vue == 1
 	ecran_face.visible = vue == 2
-	if vue_face != null:
-		vue_face.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vue == 2 else SubViewport.UPDATE_DISABLED
+	if vue_vague != null:
+		vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vue == 2 else SubViewport.UPDATE_DISABLED
+		vue_vague.process_mode = Node.PROCESS_MODE_INHERIT if vue == 2 else Node.PROCESS_MODE_DISABLED
 	bouton_vue.text = ["Vue rapprochée", "Vue de face", "Vue large"][vue]
+	_maj_face()
 	if vue == 0:
 		_maj_info()
 
@@ -178,35 +180,35 @@ func _changer_sens() -> void:
 	_maj_face()
 
 ## Vitesse de déroulement le long de la crête : v = c / tan(α), c = √(g·h) au point de déferlement.
+func _v_deroule() -> float:
+	return sqrt(9.81 * maxf(sim.h_casse, 0.3)) / tan(deg_to_rad(angle))
+
 func _maj_face() -> void:
-	if vue_face != null:
-		vue_face.regler_deroulement(angle, sens, sim.h_casse)
+	if vue_vague != null:
+		vue_vague.regler(sim.type_deferlement, _v_deroule(), sens)
 
 func _relancer_tube() -> void:
 	tube.demarrer_houle(sim)
-	prochain = 0.0
 	mat_proche.set_shader_parameter("x_debut", 2.0 * tube.x_piston)
 	for nom in ["y_mer", "hl", "pente", "xp", "xq", "pente_abs"]:
 		mat_proche.set_shader_parameter(nom, tube.get(nom))
-	vue_face.configurer(tube, sim)
-	_maj_face()
 
 func _exit_tree() -> void:
 	if tube != null:
 		tube.liberer()
 
 func _process(delta: float) -> void:
-	if proche:
+	if vue == 1:
 		if VITESSES[i_vitesse] > 0.0:
 			tube.avancer(delta)
 		if tube.densite().size() > 0:
 			image_proche.set_data(tube.nx, tube.ny, false, Image.FORMAT_RGF, tube.densite())
 			texture_proche.update(image_proche)
-			if tube.t >= prochain:   # un profil dans l'anneau toutes les `cadence_s` secondes simulées
-				vue_face.enregistrer(tube.profils(), prochain)
-				prochain += fj.cadence_s   # grille fixe : l'anneau suppose un pas régulier
 		info.text = ("Simulation : %d particules, calcul %.1f ms, temps réel x%.2f\n1 px = %.2f m, sans exagération" % [
 			tube.n_part, tube.duree_calcul_ms, tube.temps_simule / maxf(delta, 0.001), tube.cellule * (tube.nx - 2.0 * tube.x_piston) / size.x]).replace(".", ",")
+		return
+	if vue == 2:
+		info.text = ("Vague %s, déroulement %.1f m/s" % [TYPES[sim.type_deferlement], _v_deroule()]).replace(".", ",")
 		return
 	t += delta * VITESSES[i_vitesse]
 	sim.echantillonner(t)
