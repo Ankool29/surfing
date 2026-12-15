@@ -1,5 +1,5 @@
 # À corriger
 
-- L'indice de déferlement γ = 0,78 est le même quelle que soit la pente : en réalité il augmente sur un fond raide (formules de Weggel, Camenen et Larson 2007). À affiner après l'étape 1.
-- Le relief est exagéré ×8 à l'écran (1 px = 1 m en largeur, 8 px = 1 m en hauteur) : les vagues paraissent plus raides qu'en vrai.
+- Le relief est exagéré ×3 à l'écran (1 px = 0,67 m en largeur, 4,5 px = 1 m en hauteur) : les vagues paraissent un peu plus raides qu'en vrai.
 - Pas encore de lèvre dessinée pour le déferlement plongeant (front très redressé seulement) : prévu avec le tube.
+- Weggel n'est valable que jusqu'à une pente de 10 % : au-delà, γ est calculé comme pour 10 %.

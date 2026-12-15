@@ -88,7 +88,7 @@ func _vitesse() -> void:
 func _maj_info() -> void:
 	var texte := "Iribarren %.2f : %s\n" % [sim.iribarren, TYPES[sim.type_deferlement]]
 	if sim.i_casse >= 0:
-		texte += "Casse par %.1f m de fond, vague de %.1f m\n" % [sim.h_casse, sim.H_casse]
+		texte += "Casse par %.1f m de fond, vague de %.1f m (H/h %.2f)\n" % [sim.h_casse, sim.H_casse, sim.gamma_casse]
 	texte += "1 px = %.1f m, relief x%.0f" % [sim.dx, p.echelle_verticale_px * sim.dx]
 	info.text = texte.replace(".", ",")
 

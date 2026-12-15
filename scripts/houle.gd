@@ -15,13 +15,17 @@ var dx := 0.0              # mètres par colonne
 var iribarren := 0.0
 var type_deferlement := 0  # 0 glissant, 1 plongeant, 2 frontal
 var i_casse := -1          # première colonne où la vague casse
-var h_casse := 0.0         # profondeur et hauteur au point de déferlement
+var h_casse := 0.0         # profondeur, hauteur et indice γ au point de déferlement
 var H_casse := 0.0
+var gamma_casse := 0.0
 
 var h := PackedFloat32Array()        # profondeur (négative = terre)
 var k := PackedFloat32Array()        # nombre d'onde
 var hauteur := PackedFloat32Array()  # hauteur locale H
+var gamma := PackedFloat32Array()    # hauteur maximale / profondeur à cet endroit
 var phase := PackedFloat32Array()    # θ(x) = ∫k dx
+var pointe := PackedFloat32Array()   # exposant de forme (1 = sinusoïde, grand = crête étroite)
+var moyenne := PackedFloat32Array()  # moyenne de la forme, pour garder le niveau moyen
 var eta := PackedFloat32Array()      # surface à l'instant t (m)
 var mousse := PackedFloat32Array()   # 0..1
 
@@ -34,12 +38,10 @@ func _init(constantes: Dictionary, colonnes: int) -> void:
 	H0 = p.H0_defaut
 	T = p.T_defaut
 	pente = p.pente_defaut
-	h.resize(n)
-	k.resize(n)
-	hauteur.resize(n)
-	phase.resize(n)
-	eta.resize(n)
-	mousse.resize(n)
+	for nom in ["h", "k", "hauteur", "gamma", "phase", "pointe", "moyenne", "eta", "mousse"]:
+		var a: PackedFloat32Array = get(nom)
+		a.resize(n)
+		set(nom, a)   # les Packed*Array se copient : il faut réaffecter
 
 ## Résout ω² = g·k·tanh(k·h) : départ de Fenton et McKee, puis Newton.
 func nombre_onde(prof: float) -> float:
@@ -51,11 +53,18 @@ func nombre_onde(prof: float) -> float:
 		kk -= (g * kk * th - w2) / (g * (th + kk * prof * (1.0 - th * th)))
 	return kk
 
+## Indice de déferlement de Weggel (1972) : γ = b − a·H/(gT²), plus haut sur fond raide.
+func gamma_weggel(H: float) -> float:
+	var m := minf(pente, p.pente_max_weggel)
+	var a := 43.8 * (1.0 - exp(-19.0 * m))
+	var b := 1.56 / (1.0 + exp(-19.5 * m))
+	return b - a * H / (p.g * T * T)
+
 ## À relancer quand H0, T ou la pente changent.
 func recalculer() -> void:
 	var g: float = p.g
 	var hl: float = p.profondeur_large
-	var gamma: float = p.gamma
+	var gamma_surf: float = p.gamma_surf
 	omega = TAU / T
 	L0 = g * T * T / TAU
 	dx = p.metres_par_px                      # échelle fixe : la pente se voit à l'écran
@@ -72,8 +81,9 @@ func recalculer() -> void:
 	var theta := 0.0
 	var k_prec := 0.0
 	var q_prec := 0.0
-	var prof_prec := hl
-	var H_prec := H0
+	var prof_prec := 0.0
+	var H_prec := 0.0
+	var dist_casse := 0.0
 	for i in n:
 		var prof := minf(hl, pente * (x_plage - (i + 0.5) * dx))
 		h[i] = prof
@@ -86,29 +96,46 @@ func recalculer() -> void:
 		var kh := kk * prof
 		var nn := 0.5 if kh > 10.0 else 0.5 * (1.0 + 2.0 * kh / sinh(2.0 * kh))
 		var H := H0 * sqrt(cg0 / (nn * omega / kk))   # shoaling
-		var q := H / (gamma * prof)
+		var gam := gamma_weggel(H)
+		var q := H / (gam * prof)
 		if i_casse < 0 and q >= 1.0:
 			i_casse = i
-			var f := (1.0 - q_prec) / (q - q_prec)   # point exact entre deux colonnes
-			h_casse = lerpf(prof_prec, prof, f)
-			H_casse = lerpf(H_prec, H, f)
+			if q_prec > 0.0:   # point exact entre deux colonnes
+				var f := (1.0 - q_prec) / (q - q_prec)
+				h_casse = lerpf(prof_prec, prof, f)
+				H_casse = lerpf(H_prec, H, f)
+			else:
+				h_casse = prof
+				H_casse = H
+			gamma_casse = H_casse / h_casse
 		q_prec = q
 		prof_prec = prof
 		H_prec = H
 		if i_casse >= 0:
-			H = minf(H, gamma * prof)                 # zone de surf saturée
+			# Après la cassure, la hauteur retombe en une longueur d'onde vers la zone de surf saturée.
+			dist_casse += dx
+			gam = lerpf(gamma_casse, gamma_surf, clampf(dist_casse * kk / TAU, 0.0, 1.0))
+			H = minf(H, gam * prof)
 		theta += 0.5 * (kk + (k_prec if k_prec > 0.0 else kk)) * dx
 		k_prec = kk
 		k[i] = kk
 		hauteur[i] = H
+		gamma[i] = gam
 		phase[i] = theta
+		# Forme : nombre d'Ursell H·L²/h³ → crêtes étroites et creux plats en eau peu profonde (houle cnoïdale).
+		var Lloc := TAU / kk
+		var ursell := H * Lloc * Lloc / (prof * prof * prof)
+		var e := 1.0 + clampf(ursell / p.ursell_echelle, 0.0, p.pointe_max - 1.0)
+		pointe[i] = e
+		var somme := 0.0
+		for j in 32:
+			somme += pow(0.5 + 0.5 * cos(TAU * j / 32.0), e)
+		moyenne[i] = somme / 32.0
 
 ## Surface et mousse à l'instant t.
 func echantillonner(t: float) -> void:
-	var gamma: float = p.gamma
 	var penche_max: float = p.penche_max[type_deferlement]
 	var penche_brise: float = p.penche_brise
-	var pointe_max: float = p.cretes_pointues_max
 	var decalage: float = p.mousse_decalage
 	var trainee: float = p.mousse_trainee
 	var dist_glissant: float = p.mousse_distance_glissant
@@ -118,13 +145,12 @@ func echantillonner(t: float) -> void:
 			eta[i] = 0.0
 			mousse[i] = 0.0
 			continue
-		var r := clampf(H / (gamma * h[i]), 0.0, 1.0)
+		var r := clampf(H / (gamma[i] * h[i]), 0.0, 1.0)
 		var casse := i_casse >= 0 and i >= i_casse
 		var b := penche_brise if casse else penche_max * r * r * r   # front qui se redresse
-		var s := pointe_max * r * r                                   # crête pointue, creux plat
 		var phi := phase[i] - omega * t
 		var psi := phi - b * cos(phi)
-		eta[i] = 0.5 * H * (cos(psi) + s * cos(2.0 * psi))
+		eta[i] = H * (pow(0.5 + 0.5 * cos(psi), pointe[i]) - moyenne[i])
 		if casse:
 			var croissance := 1.0
 			if type_deferlement == 0:

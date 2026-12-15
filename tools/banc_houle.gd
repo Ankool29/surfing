@@ -26,7 +26,7 @@ func _init() -> void:
 		sim.T = cas[1]
 		sim.pente = cas[2]
 		sim.recalculer()
-		print("CASSE H0=%s T=%s pente=%s : h=%.3f H=%.3f Ir=%.3f type=%d" % [cas[0], cas[1], cas[2], sim.h_casse, sim.H_casse, sim.iribarren, sim.type_deferlement])
+		print("CASSE H0=%s T=%s pente=%s : h=%.3f H=%.3f Ir=%.3f type=%d gamma=%.3f" % [cas[0], cas[1], cas[2], sim.h_casse, sim.H_casse, sim.iribarren, sim.type_deferlement, sim.gamma_casse])
 
 	var debut := Time.get_ticks_usec()
 	for i in 200:
