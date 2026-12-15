@@ -11,8 +11,8 @@ Voir la vague comme le surfeur la vivra : de face, depuis le bord, un peu en hau
 - Hypothèse : chaque tranche de la vague (perpendiculaire à la plage) vit le même déferlement que la simulation 2D, avec un retard qui dépend de sa position : retard = distance le long de la crête / v_d. C'est l'approximation dite « quasi 2D » ; elle ne simule pas les courants le long de la plage.
 
 ## Contenu
-1. **Mémoire du déroulé** : la simulation de l'étape 2 tourne en continu ; on garde ses dernières images (masse et écume) dans une texture à couches (anneau d'environ 4 s, 64 couches mises à jour une par une), sur le GPU.
-2. **Rendu de face** (shader) : chaque colonne de l'écran = une tranche le long de la plage ; elle lit la couche correspondant à son retard. Pour chaque pixel, un lancer de rayon traverse la tranche depuis le bord vers le large, avec une caméra inclinée (3/4), et s'arrête sur la première eau rencontrée : face, lèvre repliée, intérieur sombre du tube, mousse, embruns. Pixel art : basse résolution, palette tramée comme les vues précédentes.
+1. **Mémoire du déroulé** (révisé le 2026-12-15) : à chaque image, la simulation calcule pour chaque colonne le profil de l'eau (dessus, dessous de la lèvre, face sous la lèvre, écume) ; ces profils sont gardés dans un anneau d'environ 25 s (une couche toutes les 0,05 s).
+2. **Rendu de face** (révisé) : une vraie nappe d'eau 3D (trois surfaces : dessus, dessous de la lèvre, face dans le tube) dont chaque rangée le long de la plage lit le profil retardé, avec mélange entre deux couches. Ciel, horizon, mer au loin, soleil, rendu basse résolution en pixel art. **La caméra suit la cassure** : la cassure reste au centre, l'image se rafraîchit à chaque nouvelle vague. Premier essai abandonné : lancer de rayon par pixel dans la tranche, illisible sur téléphone (aplats et traînées).
 3. **Curseur « Angle de déroulement »** (30° à 80°) et choix du sens (vague gauche / droite).
 4. **Bouton de vue** qui passe par : Vue large → Vue rapprochée (coupe) → Vue de face.
 5. Constantes (angle par défaut, inclinaison de la caméra, nombre de couches, cadence d'enregistrement) dans `data/face.json`.

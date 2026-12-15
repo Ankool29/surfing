@@ -3,7 +3,8 @@
 
 // MLS-MPM 2D (Hu et al. 2018) : l'eau de la zone de déferlement.
 // Unités : cellules de grille et secondes. Modes : 0 vider la grille, 1 particules → grille,
-// 2 mise à jour de la grille, 3 grille → particules, 4 export masse/écume pour l'affichage.
+// 2 mise à jour de la grille, 3 grille → particules, 4 export masse/écume pour l'affichage,
+// 5 profil de chaque colonne (surfaces de l'eau, lèvre comprise) pour la vue de face.
 layout(local_size_x = 64) in;
 
 struct Particule { vec2 x; vec2 v; vec4 C; vec4 e; };   // e.x = J (volume relatif), e.y = écume
@@ -12,6 +13,7 @@ layout(set = 0, binding = 0, std430) restrict buffer Parts { Particule p[]; } P;
 layout(set = 0, binding = 1, std430) restrict buffer GrilleI { int g[]; } GI;   // 4 entiers par nœud : qx, qy, masse, écume
 layout(set = 0, binding = 2, std430) restrict buffer GrilleV { vec2 v[]; } GV;
 layout(set = 0, binding = 3, std430) restrict buffer Sortie { vec2 d[]; } S;
+layout(set = 0, binding = 4, std430) restrict buffer Profils { vec4 c[]; } PR;   // par colonne : face, dessous de lèvre, dessus, écume
 
 layout(push_constant, std430) uniform Params {
 	int mode; int n_part; int nx; int ny;
@@ -133,8 +135,33 @@ void main() {
 		q.C = vec4(nC[0], nC[1]);
 		P.p[i] = q;
 
-	} else {
+	} else if (pc.mode == 4) {
 		if (i >= n_noeuds) return;
 		S.d[i] = vec2(float(GI.g[i * 4 + 2]), float(GI.g[i * 4 + 3])) / ECHELLE;
+
+	} else {
+		// Colonne x parcourue de haut en bas : dessus de l'eau (c3), dessous d'une lèvre (c2), face sous la lèvre (c1).
+		if (i >= pc.nx) return;
+		float c1 = -1.0, c2 = -1.0, c3 = -1.0, ecume = 0.0, m_av = 0.0;
+		int etat = 0;
+		for (int y = pc.ny - 1; y >= 0; y--) {
+			float m = S.d[y * pc.nx + i].x;
+			float coupe = float(y) + (0.5 - m) / (m_av - m + 1e-6);   // passage à 0,5 entre y et y + 1
+			if (etat == 0 && m > 0.5) {
+				c3 = coupe; etat = 1;
+				ecume = S.d[y * pc.nx + i].y / max(m, 1e-3);
+			} else if (etat == 1 && m < 0.5 && y > 0 && S.d[(y - 1) * pc.nx + i].x < 0.5) {
+				c2 = float(y) + 1.0 - (0.5 - m) / (m_av - m + 1e-6); etat = 2;
+			} else if (etat == 2 && m > 0.5) {
+				c1 = coupe; etat = 3;
+				break;
+			}
+			m_av = m;
+		}
+		float b = fond(float(i));
+		if (etat == 0) { c3 = b; c2 = b; c1 = b; }
+		else if (etat == 1) { c2 = c3; c1 = c3; }
+		else if (etat == 2) { c1 = b; }
+		PR.c[i] = vec4(c1, c2, c3, ecume);
 	}
 }

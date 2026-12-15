@@ -22,10 +22,8 @@ var ecran_proche: ColorRect
 var bouton_vue: Button
 var vue := 0                     # 0 large, 1 rapprochée, 2 de face
 var fj: Dictionary               # data/face.json
-var mat_face: ShaderMaterial
-var ecran_face: ColorRect
-var historique: Texture2DArray   # dernières images de la simulation, en anneau
-var tete := 0
+var vue_face: VueFace
+var ecran_face: TextureRect
 var prochain := 0.0
 var angle := 50.0
 var sens := 1.0
@@ -62,18 +60,9 @@ func _ready() -> void:
 	add_child(ecran_proche)
 	fj = JSON.parse_string(FileAccess.get_file_as_string("res://data/face.json"))
 	angle = fj.angle_defaut
-	mat_face = ShaderMaterial.new()
-	mat_face.shader = load("res://shaders/face.gdshader")
-	mat_face.set_shader_parameter("taille", taille)
-	mat_face.set_shader_parameter("couches", int(fj.couches))
-	mat_face.set_shader_parameter("cadence", fj.cadence_s)
-	mat_face.set_shader_parameter("m_par_px", fj.largeur_m / taille.x)
-	mat_face.set_shader_parameter("inclinaison", deg_to_rad(fj.inclinaison_deg))
-	mat_face.set_shader_parameter("pas_rayon", fj.pas_rayon)
-	mat_face.set_shader_parameter("pas_max", int(fj.pas_max))
-	ecran_face = ColorRect.new()
+	ecran_face = TextureRect.new()
 	ecran_face.set_anchors_preset(PRESET_FULL_RECT)
-	ecran_face.material = mat_face
+	ecran_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ecran_face.mouse_filter = MOUSE_FILTER_IGNORE
 	ecran_face.visible = false
 	add_child(ecran_face)
@@ -170,19 +159,15 @@ func _basculer_vue() -> void:
 		mat_proche.set_shader_parameter("densite", texture_proche)
 		mat_proche.set_shader_parameter("grille", Vector2(tube.nx, tube.ny))
 		mat_proche.set_shader_parameter("seuil_eau", f.seuil_eau)
-		var vides: Array[Image] = []
-		for _i in int(fj.couches):
-			vides.append(Image.create(tube.nx, tube.ny, false, Image.FORMAT_RGF))
-		historique = Texture2DArray.new()
-		historique.create_from_images(vides)
-		mat_face.set_shader_parameter("historique", historique)
-		mat_face.set_shader_parameter("grille", Vector2(tube.nx, tube.ny))
-		mat_face.set_shader_parameter("seuil_eau", f.seuil_eau)
-		mat_face.set_shader_parameter("cellule", tube.cellule)
+		vue_face = VueFace.new(fj, Vector2i(size), tube.nx)
+		add_child(vue_face)
+		ecran_face.texture = vue_face.get_texture()
 	if avant == 0 and proche:
 		_relancer_tube()
 	ecran_proche.visible = vue == 1
 	ecran_face.visible = vue == 2
+	if vue_face != null:
+		vue_face.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vue == 2 else SubViewport.UPDATE_DISABLED
 	bouton_vue.text = ["Vue rapprochée", "Vue de face", "Vue large"][vue]
 	if vue == 0:
 		_maj_info()
@@ -194,16 +179,16 @@ func _changer_sens() -> void:
 
 ## Vitesse de déroulement le long de la crête : v = c / tan(α), c = √(g·h) au point de déferlement.
 func _maj_face() -> void:
-	mat_face.set_shader_parameter("v_deroule", sqrt(9.81 * maxf(sim.h_casse, 0.3)) / tan(deg_to_rad(angle)))
-	mat_face.set_shader_parameter("sens", sens)
+	if vue_face != null:
+		vue_face.regler_deroulement(angle, sens, sim.h_casse)
 
 func _relancer_tube() -> void:
 	tube.demarrer_houle(sim)
 	prochain = 0.0
-	for mat in [mat_proche, mat_face]:
-		mat.set_shader_parameter("x_debut", 2.0 * tube.x_piston)
-		for nom in ["y_mer", "hl", "pente", "xp", "xq", "pente_abs"]:
-			mat.set_shader_parameter(nom, tube.get(nom))
+	mat_proche.set_shader_parameter("x_debut", 2.0 * tube.x_piston)
+	for nom in ["y_mer", "hl", "pente", "xp", "xq", "pente_abs"]:
+		mat_proche.set_shader_parameter(nom, tube.get(nom))
+	vue_face.configurer(tube, sim)
 	_maj_face()
 
 func _exit_tree() -> void:
@@ -217,11 +202,9 @@ func _process(delta: float) -> void:
 		if tube.densite().size() > 0:
 			image_proche.set_data(tube.nx, tube.ny, false, Image.FORMAT_RGF, tube.densite())
 			texture_proche.update(image_proche)
-			if tube.t >= prochain:   # une couche de l'anneau toutes les `cadence_s` secondes simulées
-				tete = (tete + 1) % int(fj.couches)
-				historique.update_layer(image_proche, tete)
-				mat_face.set_shader_parameter("couche_recente", tete)
-				prochain = tube.t + fj.cadence_s
+			if tube.t >= prochain:   # un profil dans l'anneau toutes les `cadence_s` secondes simulées
+				vue_face.enregistrer(tube.profils(), prochain)
+				prochain += fj.cadence_s   # grille fixe : l'anneau suppose un pas régulier
 		info.text = ("Simulation : %d particules, calcul %.1f ms, temps réel x%.2f\n1 px = %.2f m, sans exagération" % [
 			tube.n_part, tube.duree_calcul_ms, tube.temps_simule / maxf(delta, 0.001), tube.cellule * (tube.nx - 2.0 * tube.x_piston) / size.x]).replace(".", ",")
 		return

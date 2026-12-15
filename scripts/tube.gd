@@ -39,6 +39,8 @@ var _pipeline: RID
 var _buffers: Array[RID] = []
 var _jeu: RID
 var _densite := PackedByteArray()
+var _profils := PackedFloat32Array()
+var x_casse := 0.0           # point de déferlement prévu par HouleSim, en cellules de la fenêtre
 
 static func charger_constantes(chemin := "res://data/fluide.json") -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(chemin))
@@ -67,6 +69,7 @@ func demarrer_houle(sim: HouleSim) -> bool:
 	var x_droite := minf(x_plage + f.plage_m, x_b + f.apres_casse_m)
 	var x_gauche := maxf(0.0, x_droite - nx * cellule)
 	var col := int(x_gauche / sim.dx)
+	x_casse = (x_b - x_gauche) / cellule
 	hl = sim.p.profondeur_large / cellule
 	pente = sim.pente
 	xp = (x_plage - x_gauche) / cellule
@@ -125,9 +128,9 @@ func _creer(parts: PackedFloat32Array) -> bool:
 	_liberer_buffers()
 	n_part = parts.size() / FLOTTANTS_PAR_PARTICULE
 	t = 0.0
-	var tailles := [parts.size() * 4, nx * ny * 16, nx * ny * 8, nx * ny * 8]
+	var tailles := [parts.size() * 4, nx * ny * 16, nx * ny * 8, nx * ny * 8, nx * 16]
 	var uniformes: Array[RDUniform] = []
-	for b in 4:
+	for b in 5:
 		var rid := rd.storage_buffer_create(tailles[b], parts.to_byte_array() if b == 0 else PackedByteArray())
 		_buffers.append(rid)
 		var u := RDUniform.new()
@@ -158,16 +161,24 @@ func avancer(duree: float) -> void:
 		t += dt
 	_constantes(liste, 4)
 	rd.compute_list_dispatch(liste, groupes_grille, 1, 1)
+	rd.compute_list_add_barrier(liste)
+	_constantes(liste, 5)
+	rd.compute_list_dispatch(liste, ceili(nx / 64.0), 1, 1)
 	rd.compute_list_end()
 	rd.submit()
 	rd.sync()
 	_densite = rd.buffer_get_data(_buffers[3])
+	_profils = rd.buffer_get_data(_buffers[4]).to_float32_array()
 	duree_calcul_ms = (Time.get_ticks_usec() - debut) / 1000.0
 	temps_simule = n_pas * dt
 
 ## Masse et écume par nœud (2 flottants), prêt pour une Image FORMAT_RGF nx × ny.
 func densite() -> PackedByteArray:
 	return _densite
+
+## Par colonne x : (face, dessous de lèvre, dessus, écume) en cellules ; sans lèvre les trois hauteurs sont égales.
+func profils() -> PackedFloat32Array:
+	return _profils
 
 ## Positions et vitesses des particules (banc d'essai).
 func particules() -> PackedFloat32Array:

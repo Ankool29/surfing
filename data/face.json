@@ -1,11 +1,19 @@
 {
-	"couches": 96,
-	"cadence_s": 0.0625,
-	"largeur_m": 25.0,
-	"inclinaison_deg": 16.0,
+	"couches": 512,
+	"cadence_s": 0.05,
+	"longueur_m": 40.0,
+	"mailles_long": 200,
+	"mailles_travers": 240,
 	"angle_defaut": 50.0,
 	"angle_min": 30.0,
 	"angle_max": 80.0,
-	"pas_rayon": 1.5,
-	"pas_max": 300
+	"camera_recul_m": 14.0,
+	"camera_hauteur_m": 4.5,
+	"camera_decalage_m": 9.0,
+	"champ_deg": 55.0,
+	"soleil": [
+		-0.5,
+		0.8,
+		0.35
+	]
 }
