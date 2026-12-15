@@ -19,7 +19,11 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, cible Gal
 - Pixel art : rendu basse résolution (480×270), filtre « nearest ». Graphismes PixelLab ; ne jamais mettre la clé PixelLab dans le dépôt.
 
 ## Plan du code
-(vide : aucun code avant validation de l'étape 1)
+- `scripts/houle.gd` (`HouleSim`) : physique en coupe, une valeur par colonne (dispersion par Newton, shoaling, point de déferlement interpolé, type par Iribarren, surface η et mousse à l'instant t). Aucun nœud.
+- `scripts/coupe.gd` : écran de l'étape 1 (shader plein écran, curseurs houle / période / pente, vitesse du temps) ; passe le profil au shader par une texture 1 pixel de haut (r = η, g = profondeur, b = mousse).
+- `shaders/coupe.gdshader` : coloriage pixel art (ciel, eau tramée, mousse, sable).
+- `data/physique.json` : toutes les constantes (γ, seuils d'Iribarren, échelles, bornes des curseurs).
+- `tools/banc_houle.gd` : banc d'essai chiffré sans écran. `tools/capture.gd` : captures (xvfb-run, `--rendering-method gl_compatibility`).
 
 ## Ailleurs
 - `docs/CONCEPTION.md` : décisions de conception et physique retenue. `docs/ETAPEx.md` : cahiers d'étape (lire seulement le dernier). `docs/A_CORRIGER.md` : défauts connus.
