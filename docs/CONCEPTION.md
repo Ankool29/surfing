@@ -17,6 +17,12 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 6. **Zone de surf en 2D** (plus tard) : équations « shallow water » sur une petite grille pour la mousse, le retour de l'eau et le déroulement de la vague le long du spot.
 7. **Surfeur** (plus tard) : glisse sur η(x, t) ; gravité, pente, poussée, frottements, carre.
 
+## Vue du jeu (décidée le 2026-12-15)
+- **Vue de face en 3/4** : on regarde la face de la vague depuis le bord, un peu en hauteur ; le surfeur se déplace le long de la face et la lèvre se replie vers le joueur.
+- La face est construite à partir de la simulation 2D (étape 2) : chaque tranche le long de la plage rejoue le même déferlement avec un retard fixé par l'angle de déroulement (vague qui « déroule »).
+- La vue de côté (coupe) reste un outil de réglage et de vérification de la physique.
+- Écartée : vraie 3D vue de derrière (simulation 3D trop lourde pour le téléphone, s'éloigne du pixel art).
+
 ## Rendu
 - Basse résolution 480×270, filtre nearest, mise à l'échelle sur l'écran du téléphone.
 - La physique calcule une valeur par colonne de pixels (480 valeurs par image) ; un shader colore les pixels (eau, profondeur, écume, ciel).
@@ -28,7 +34,6 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 
 ## Plus tard
 - Formation de la houle par le vent (spectre JONSWAP), séries de vagues (groupes).
-- Choix de la vue du jeu final : coupe de côté, de derrière ou 3/4 (à décider après le prototype).
 - Spots avec fond réel (banc de sable, reef, point break), réfraction.
-- Zone de surf en 2D (vue du spot), déroulement de la vague.
+- Courants le long de la plage, vagues de forme différente d'une tranche à l'autre.
 - Surfeur : take-off, trim, virages, tube, chute.
