@@ -20,6 +20,7 @@ var dx: float
 var dz: float
 var h := PackedFloat32Array()        # profondeur (m)
 var phase := PackedFloat32Array()
+var hauteurs := PackedFloat32Array()
 var x_casse := PackedFloat32Array()  # par rangée, −1 si la vague n'y casse pas
 var H_casse := PackedFloat32Array()
 var h_casse := PackedFloat32Array()
@@ -130,6 +131,7 @@ func propager() -> void:
 		tk.append(k)
 		tcg.append(0.5 * (1.0 + 2.0 * k * prof / sinh(minf(2.0 * k * prof, 60.0))) * w / k)
 	phase.resize(nx * nz)
+	hauteurs.resize(nx * nz)
 	flux.clear()
 	for nom in ["x_casse", "H_casse", "h_casse", "theta", "pente"]:
 		var vide := PackedFloat32Array()
@@ -203,6 +205,7 @@ func propager() -> void:
 				f[j] = hauteur * hauteur * cg * cosinus
 			q_prec[j] = rapport
 			haut[j] = hauteur
+			hauteurs[ij] = hauteur
 			ft[j] = f[j] * s / cosinus
 		flux.append(total)
 	_lisser_ligne()

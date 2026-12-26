@@ -1,0 +1,15 @@
+{
+	"hauteur_px": 240,
+	"rivage_m": 600.0,
+	"serre_x": 0.5,
+	"relief": 1.7,
+	"champ_deg": 30.0,
+	"champ_jumelles_deg": 11.0,
+	"oeil": [58.0, 17.0],
+	"plongee_deg": 7.2,
+	"panoramique_deg": 34.0,
+	"soleil": [-0.94, 0.085, -0.30],
+	"gouttes": 20000,
+	"herbes": 5200,
+	"surfeurs": 6
+}

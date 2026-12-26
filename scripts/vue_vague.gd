@@ -88,7 +88,7 @@ func _ajouter(mesh: Mesh, shader: String, position := Vector3.ZERO) -> ShaderMat
 	return mat
 
 ## Un petit carré par goutte ; UV2.x = numéro de la goutte.
-func _gouttes(n: int) -> ArrayMesh:
+static func _gouttes(n: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:

@@ -1,6 +1,6 @@
 # Étape 8 — Trouver le meilleur spot du jour
 
-Statut : En cours (cahier à valider)
+Statut : En cours (cahier validé le 2026-12-26)
 
 ## Objectif
 Un vrai jeu : une météo tirée au hasard, plusieurs spots, et une seule bonne question, « où aller surfer aujourd'hui ? ». On répond comme un vrai surfeur : on va sur la plage et on regarde casser les vagues.
@@ -41,6 +41,10 @@ Secondes debout, secondes dans le tube comptées plus fort, rollers, vitesse max
 2. Après accord : journée, choix, score et verdict.
 
 Technique : une seule nappe et un shader qui lit une petite texture donnée par `SpotSim` (phase, hauteur, distance à la cassure). Le décor est fait par script ; PixelLab seulement pour les éléments dessinés (rochers, herbes), si le rendu par script ne suffit pas.
+
+## Avancement
+Branche `claude/etape-8` : essai isolé de la vue de la plage (`scripts/vue_plage.gd`, `shaders/plage_*.gdshader`, `data/plage.json`, outil `tools/film_plage.gd`). Reste, après accord du joueur : orientation des côtes, journée, choix du spot, score, verdict.
+Mise en scène : profondeur de la plage resserrée de moitié et vagues dessinées 1,7 fois plus hautes, sinon une vague de 2 m à 300 m ne ferait que 2 ou 3 pixels. Place et heure de la cassure restent celles du calcul.
 
 ## Hors étape
 Marée, vent qui tourne dans la journée, séries de grosses vagues, lumières du matin et de midi, sons, sauvegarde des records, plusieurs jours enchaînés. Le vent qui tourne était prévu ici : je propose de le garder pour plus tard, l'étape est déjà grande.

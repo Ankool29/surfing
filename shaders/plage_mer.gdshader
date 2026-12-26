@@ -1,0 +1,89 @@
+// La mer vue de la plage : la nappe donne le relief, chaque pixel recalcule la vague pour un dessin net.
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://shaders/ciel.gdshaderinc"
+#include "res://shaders/plage_champ.gdshaderinc"
+uniform float x_large = -1400.0;
+varying vec3 v_pos;
+
+void vertex() {
+	float u = 1.0 - UV.y;
+	vec2 v = vec2(mix(3.0, x_large, pow(u, 2.6)), (UV.x - 0.5) * mix(700.0, 3600.0, pow(u, 2.0)));
+	vec4 c, f;
+	vec4 o = onde(metres(v), c, f);
+	v_pos = vec3(v.x, o.x * relief * smoothstep(1.0, -6.0, v.x), v.y);
+	VERTEX = v_pos;
+}
+
+void fragment() {
+	vec2 v = v_pos.xz;
+	vec2 m = metres(v);
+	vec3 vers = v_pos - CAMERA_POSITION_WORLD;
+	float dist = length(vers);
+	vec3 V = -vers / dist;
+	vec4 c, f, c1, f1;
+	vec4 o = onde(m, c, f);
+	float d = 0.6 + dist * 0.0022;
+	float ex = onde(m + vec2(d, 0.0), c1, f1).x - onde(m - vec2(d, 0.0), c1, f1).x;
+	float ez = onde(m + vec2(0.0, d * 2.0), c1, f1).x - onde(m - vec2(0.0, d * 2.0), c1, f1).x;
+	vec3 N = vec3(-ex * relief / (2.0 * d), 1.0, -ez * relief / (4.0 * d));
+
+	// Risées, clapot.
+	vec2 q = vec2(m.y, m.x);
+	vec2 der = vent.yx * temps * 0.12;
+	vec4 t1 = texture(eau, (q - der) * vec2(0.030, 0.055) + vec2(0.0, temps * 0.010));
+	vec4 t2 = texture(eau, (q - der * 1.4) * vec2(0.085, 0.16) + vec2(0.3, -temps * 0.014));
+	float loin = smoothstep(120.0, 900.0, dist);
+	vec2 r = ((t1.rg - 0.5) * 0.55 + (t2.rg - 0.5) * 0.45) * mix(0.55, 1.5, clapot) * mix(1.0, 0.45, loin);
+	N = normalize(N + vec3(r.y, 0.0, r.x) * 0.55);
+
+	float s = o.y;
+	float H = o.w;
+	float face = smoothstep(2.2 * H + 2.0, 0.2, s) * step(0.0, s) * smoothstep(-45.0, 0.0, c.z);   // face creuse, devant la crête
+	float ndv = clamp(dot(N, V), 0.0, 1.0);
+	float fresnel = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
+	vec3 R = reflect(-V, N);
+	R.y = abs(R.y) + 0.015;
+	vec3 reflet = ciel(normalize(R), soleil, eau, temps, 0.5);
+	// Corps de l'eau : bleu nuit au large, turquoise sur les hauts-fonds, vert lumineux dans la face mince.
+	float bas = exp(-f.x * 0.55) * (1.0 - loin);
+	vec3 corps = mix(vec3(0.055, 0.145, 0.235), vec3(0.10, 0.36, 0.38), bas);
+	float mince = face * smoothstep(0.35, 1.0, o.x / max(H, 0.1));
+	corps = mix(corps, vec3(0.05, 0.13, 0.20), face * 0.8);
+	corps = mix(corps, vec3(0.20, 0.55, 0.47), mince * 0.85);
+	vec3 col = mix(corps, reflet, fresnel * mix(0.85, 0.35, face));
+	// Chemin de lumière sous le soleil.
+	float az = dot(normalize(vers.xz), normalize(soleil.xz));
+	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 60.0);
+	float route = smoothstep(0.985, 1.0, az);
+	col += vec3(1.0, 0.62, 0.28) * (eclat * 0.9 + route * smoothstep(0.52, 0.70, t2.a * 0.5 + t1.a * 0.5 + route * 0.06) * 0.55) * (1.0 - face);
+
+	// Mousse : la lèvre et le rouleau, puis la dentelle laissée derrière, que la vague suivante efface.
+	float reseau = t1.b * 0.4 + t2.b * 0.6;
+	float cass = o.z;
+	float ouverte = smoothstep(26.0, 0.0, c.z);
+	float rouleau = cass * smoothstep(-(4.0 * H + 5.0), -1.0, s) * smoothstep(1.5 * H + 2.0, 0.6 * H, s);
+	float derriere = s < 0.0 ? exp(s / 26.0) : 0.0;
+	float avant = s > 0.0 ? 0.30 * exp(-(7.0 * 14.0 - s) / 40.0) : 0.0;
+	float ec = max(rouleau * 1.15, cass * max(derriere * 0.78, avant) * smoothstep(0.0, 25.0, c.z + 8.0));
+	float dense = smoothstep(0.0, 0.18, reseau - (1.0 - ec) * 0.98);
+	// Tube : ombre sous la lèvre juste après la cassure, liseré clair sur la crête qui va casser.
+	float tube = ouverte * cass * smoothstep(0.35, 1.0, c.w) * smoothstep(0.3 * H, 0.8 * H, s) * smoothstep(2.0 * H + 1.5, 1.0 * H, s);
+	dense *= 1.0 - 0.85 * tube;
+	col = mix(col, vec3(0.05, 0.06, 0.13), tube * 0.85);
+	float lisere = smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(420.0, 200.0, dist);
+	dense = max(dense, lisere * 0.8);
+	// Moutons du vent de mer.
+	float mouton = smoothstep(0.0, 0.14, texture(eau, (q - der) * vec2(0.034, 0.10)).a - mix(1.0, 0.57, clapot));
+	dense = max(dense, smoothstep(0.0, 0.16, reseau - (1.0 - mouton * 0.70)));
+
+	float lum = clamp(dot(N, normalize(soleil + vec3(0.35, 0.75, 0.0))) * 0.7 + 0.30, 0.0, 1.0) * (0.72 + 0.5 * t2.b);
+	lum *= mix(1.0, 0.60, smoothstep(0.0, 1.2 * H + 1.0, s) * cass);        // le devant du rouleau est à l'ombre
+	vec3 mousse = mix(vec3(0.33, 0.29, 0.47), vec3(0.76, 0.64, 0.66), smoothstep(0.10, 0.45, lum));
+	mousse = mix(mousse, vec3(1.0, 0.88, 0.70), smoothstep(0.42, 0.75, lum));
+	col = mix(col, mousse, dense * 0.96);
+
+	vec3 horizon = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);
+	col = mix(col, horizon * vec3(0.78, 0.70, 0.78), 0.85 * (1.0 - exp(-pow(dist / 1100.0, 1.4))));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+}
