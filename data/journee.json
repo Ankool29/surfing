@@ -1,0 +1,10 @@
+{
+	"spots": 4,
+	"vagues": 3,
+	"orientation_max": 40.0,
+	"taille_habituelle": [1.0, 2.6],
+	"note_mini": 20.0,
+	"essais": 12,
+	"score": {"seconde": 10.0, "tube": 25.0, "roller": 30.0, "vitesse": 3.0, "vitesse_min": 20.0},
+	"noms": ["des Goélands", "du Phare", "des Embruns", "de la Vieille", "du Large", "des Ajoncs", "du Naufrage", "des Bruyères", "de l'Ancre", "du Vent", "des Sternes", "de la Lune", "du Couchant", "des Galets"]
+}

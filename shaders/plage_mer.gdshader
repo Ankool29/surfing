@@ -74,7 +74,7 @@ void fragment() {
 	float lisere = smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(420.0, 200.0, dist);
 	dense = max(dense, lisere * 0.8);
 	// Moutons du vent de mer.
-	float mouton = smoothstep(0.0, 0.14, texture(eau, (q - der) * vec2(0.034, 0.10)).a - mix(1.0, 0.57, clapot));
+	float mouton = smoothstep(0.0, 0.14, textureLod(eau, (q - der) * vec2(0.034, 0.10), 0.0).a - mix(1.0, 0.57, clapot));
 	dense = max(dense, smoothstep(0.0, 0.16, reseau - (1.0 - mouton * 0.70)));
 
 	float lum = clamp(dot(N, normalize(soleil + vec3(0.35, 0.75, 0.0))) * 0.7 + 0.30, 0.0, 1.0) * (0.72 + 0.5 * t2.b);

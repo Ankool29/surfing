@@ -38,7 +38,6 @@ func _init(taille_ecran: Vector2) -> void:
 	var tex := ImageTexture.create_from_image(eau)
 	for m in mats:
 		m.set_shader_parameter("eau", tex)
-		m.set_shader_parameter("soleil", Vector3(fp.soleil[0], fp.soleil[1], fp.soleil[2]).normalized())
 		m.set_shader_parameter("serre", fp.serre_x)
 		m.set_shader_parameter("relief", fp.relief)
 		m.set_shader_parameter("rivage", fp.rivage_m)
@@ -47,16 +46,25 @@ func _init(taille_ecran: Vector2) -> void:
 	camera.far = 9000.0
 	add_child(camera)
 	var corps := CapsuleMesh.new()
-	corps.radius = 0.5
-	corps.height = 2.4      # un peu grands, pour rester visibles
+	corps.radius = 0.7
+	corps.height = 3.2      # un peu grands, pour rester visibles
 	var encre := StandardMaterial3D.new()
 	encre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	encre.albedo_color = Color("251b38")
+	var blanc := encre.duplicate()
+	blanc.albedo_color = Color("fff1d6")
 	for i in int(fp.surfeurs):
 		var s := MeshInstance3D.new()
 		s.mesh = corps
 		s.material_override = encre
 		add_child(s)
+		var planche := MeshInstance3D.new()
+		planche.mesh = corps
+		planche.material_override = blanc
+		planche.rotation = Vector3(PI / 2.0, 0.0, 0.0)
+		planche.scale = Vector3(0.45, 1.5, 0.45)
+		planche.position = Vector3(0.6, -0.7, 0.0)
+		s.add_child(planche)
 		_surfeurs.append(s)
 
 func _ajouter(mesh: Mesh, shader: String) -> void:
@@ -92,9 +100,8 @@ func _herbes(n: int) -> ArrayMesh:
 			st.add_vertex(p + Vector3(0, v.y, v.x))
 	return st.commit()
 
-## Donne à voir un spot : ses champs deviennent deux petites textures, prolongées jusqu'au rivage.
-func regler(spot: SpotSim) -> void:
-	_spot = spot
+## Les champs d'un spot, prolongés jusqu'au rivage, pour deux petites textures (peut tourner en tâche de fond).
+static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 	var nz := spot.nz
 	var nl := int(fp.rivage_m / spot.dx) + 1
 	var a := PackedFloat32Array()
@@ -108,6 +115,12 @@ func regler(spot: SpotSim) -> void:
 	for j in nz:
 		var xc := spot.x_casse[j]
 		var der := (spot.nx - 1) * nz + j
+		# Où commence le haut-fond rocheux sur cette ligne : la terre s'y accroche, quelle que soit la houle.
+		var x_roche := 1e6
+		for i in spot.nx:
+			if spot.h[i * nz + j] < 1.0:
+				x_roche = i * spot.dx
+				break
 		var kf := (spot.phase[der] - spot.phase[der - 4 * nz]) / (4.0 * spot.dx)
 		# Après la cassure, les rouleaux filent vers la plage en s'usant, à une allure régulière.
 		var ic := int(xc / spot.dx)
@@ -130,18 +143,28 @@ func regler(spot: SpotSim) -> void:
 				a[o + 1] = spot.H_casse[j] * (0.86 * exp(-apres / 85.0) + 0.14) * (1.0 - 0.7 * fin)
 			b[o] = prof
 			b[o + 2] = k0
-			# Terre ferme : la pointe derrière sa ligne de cassure ; quelques têtes de roche sur le récif.
-			var loin: float = a[o + 2]
-			if spot.famille == 0 and xc >= 0.0 and xc < 470.0:
-				b[o + 1] = 13.0 * smoothstep(95.0, 210.0, loin)
-			elif spot.famille == 1 and xc >= 0.0 and xc < 470.0:
-				b[o + 1] = 2.6 * smoothstep(0.12, 0.45, bruit.get_noise_2d(x, j * spot.dz)) * smoothstep(120.0, 190.0, loin)
+			# Terre ferme : la pointe derrière son haut-fond ; quelques têtes de roche sur le récif.
+			var loin := x - x_roche
+			if spot.famille == 0:
+				b[o + 1] = 13.0 * smoothstep(85.0, 200.0, loin)
+			elif spot.famille == 1:
+				b[o + 1] = 2.6 * smoothstep(0.12, 0.45, bruit.get_noise_2d(x, j * spot.dz)) * smoothstep(110.0, 180.0, loin)
 			b[o + 3] = 0.0
-	var ta := ImageTexture.create_from_image(Image.create_from_data(nz, nl, false, Image.FORMAT_RGBAF, a.to_byte_array()))
-	var tb := ImageTexture.create_from_image(Image.create_from_data(nz, nl, false, Image.FORMAT_RGBAF, b.to_byte_array()))
+	return [a.to_byte_array(), b.to_byte_array(), nz, nl]
+
+## Donne à voir un spot. orientation : angle de la côte (°), qui déplace le soleil.
+func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
+	_spot = spot
+	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))
+	var tb := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[1]))
+	var soleil := Vector3(fp.soleil[0], fp.soleil[1], fp.soleil[2]).normalized().rotated(Vector3.UP, deg_to_rad(orientation))
+	regard = 0.45 * spot.cote if spot.famille == 0 else 0.0
+	zoom = 0.0
+	var nz := spot.nz
 	var v := Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force
 	for m in mats:
 		m.set_shader_parameter("champ", ta)
+		m.set_shader_parameter("soleil", soleil)
 		m.set_shader_parameter("fond", tb)
 		m.set_shader_parameter("periode", spot.sim.T)
 		m.set_shader_parameter("vent", v)

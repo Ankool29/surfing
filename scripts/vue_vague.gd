@@ -4,6 +4,8 @@
 class_name VueVague
 extends SubViewport
 
+signal vague_finie            # juste avant que la suivante arrive
+
 var fv: Dictionary
 var camera: Camera3D
 var ciel: MeshInstance3D
@@ -110,6 +112,22 @@ func regler(ride: Dictionary) -> void:
 		m.set_shader_parameter("tf", forme.tf)
 		m.set_shader_parameter("c_onde", forme.c)
 
+## Passage en pixel art d'une vue 3D : palette et tramage.
+static func materiau_pixel(taille: Vector2i) -> ShaderMaterial:
+	var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json"))
+	var pixel := ShaderMaterial.new()
+	pixel.shader = load("res://shaders/pixel.gdshader")
+	pixel.set_shader_parameter("taille", Vector2(taille))
+	var couleurs := PackedVector3Array()
+	for ligne in FileAccess.get_file_as_string("res://data/palette.txt").split("\n", false):
+		var c := Color.html(ligne)
+		couleurs.append(Vector3(c.r, c.g, c.b))
+	pixel.set_shader_parameter("palette", couleurs)
+	pixel.set_shader_parameter("n_palette", couleurs.size())
+	pixel.set_shader_parameter("tramage", conf.tramage)
+	pixel.set_shader_parameter("palette_force", conf.palette_force)
+	return pixel
+
 static func clapot_de(v: Vector2) -> float:
 	return smoothstep(1.0, 13.0, v.x + 0.45 * absf(v.y)) if v.x > -2.0 else 0.35 * smoothstep(4.0, 14.0, absf(v.y))
 
@@ -134,6 +152,7 @@ func recommencer(depuis: float) -> void:
 func avancer(delta: float) -> void:
 	surfeur.avancer(delta)
 	if (surfeur.etat == Surfeur.CHUTE or surfeur.etat == Surfeur.FINI) and surfeur.t_etat > surfeur.fs.reprise_s:
+		vague_finie.emit()
 		recommencer(surfeur.fs.reprise_t)
 	corps.actualiser(delta)
 	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)

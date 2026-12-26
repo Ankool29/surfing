@@ -13,21 +13,14 @@ func _initialize() -> void:
 	ecran.size = Vector2(1170, 540)
 	ecran.stretch_mode = TextureRect.STRETCH_SCALE
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	var pixel := ShaderMaterial.new()
-	pixel.shader = load("res://shaders/pixel.gdshader")
-	pixel.set_shader_parameter("taille", Vector2(vue.size))
-	var couleurs := PackedVector3Array()
-	for ligne in FileAccess.get_file_as_string("res://data/palette.txt").split("\n", false):
-		var c := Color.html(ligne)
-		couleurs.append(Vector3(c.r, c.g, c.b))
-	pixel.set_shader_parameter("palette", couleurs)
-	pixel.set_shader_parameter("n_palette", couleurs.size())
-	ecran.material = pixel
+	ecran.material = VueVague.materiau_pixel(vue.size)
 	root.add_child(ecran)
 	var sim := HouleSim.new(HouleSim.charger_constantes(), 8)
 	sim.H0 = 1.75
 	sim.T = 12.5
 	var spot := SpotSim.new(sim)
+	# HOULE : hauteur appliquée après le choix du fond (6 = tout ferme).
+	var houle := OS.get_environment("HOULE")
 	var film := OS.get_environment("FILM")
 	var k := 0
 	for cas in OS.get_environment("CAS").split(";"):
@@ -35,7 +28,11 @@ func _initialize() -> void:
 		spot.vent.force = v[2]
 		spot.vent.direction = v[3]
 		spot.nouveau(int(v[0]), int(v[1]))
-		vue.regler(spot)
+		if houle != "":
+			sim.H0 = float(houle)
+			spot.propager()
+			sim.H0 = 1.75
+		vue.regler(spot, VuePlage.champs(spot, vue.fp))
 		vue.regard = v[4]
 		vue.zoom = v[5]
 		vue.temps = v[6]

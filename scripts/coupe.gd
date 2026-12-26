@@ -23,7 +23,10 @@ var bouton_vue: Button
 var vue := 0                     # 0 large, 1 rapprochée, 2 de face
 var vue_vague: VueVague
 var ecran_face: TextureRect
-var spot: SpotSim
+var spot: SpotSim                # spot surfé : celui du mode libre ou un spot de la journée
+var spot_libre: SpotSim
+var journee: EcranJournee
+var libres: Array[Control] = []  # boutons du mode libre
 var i_ride := 0                  # vague choisie parmi celles du spot
 var sens := 1.0                  # 1 : droite, −1 : gauche (image en miroir)
 var carte: CarteSpot
@@ -93,6 +96,11 @@ func _ready() -> void:
 	bouton_reglages.position = Vector2(taille.x - 50, 2)
 	bouton_reglages.pressed.connect(func() -> void: boite.visible = not boite.visible)
 	add_child(bouton_reglages)
+	var bouton_journee := Button.new()
+	bouton_journee.text = "Journée"
+	bouton_journee.icon = EcranJournee.icone()
+	bouton_journee.position = Vector2(taille.x - 144, 2)
+	add_child(bouton_journee)
 	boite = VBoxContainer.new()
 	boite.visible = false
 	boite.position = Vector2(taille.x - 146, 20)
@@ -113,6 +121,7 @@ func _ready() -> void:
 	bouton_carte.position = Vector2(taille.x - 78, 2)
 	bouton_carte.pressed.connect(func() -> void: carte.visible = not carte.visible)
 	add_child(bouton_carte)
+	libres = [bouton_reglages, bouton_carte, bouton_journee]
 	carte = CarteSpot.new(spot.fs.familles)
 	carte.visible = false
 	carte.position = Vector2(4, 28)
@@ -132,9 +141,18 @@ func _ready() -> void:
 	carte.sens_change.connect(_changer_sens)
 	carte.tempete_changee.connect(_changer_tempete)
 	spot.nouveau(int(spot.fs.depart.famille), int(spot.fs.depart.graine))
+	spot_libre = spot
 	_maj_info()
 	vue = 1   # le jeu s'ouvre sur la vague en 3D
-	_basculer_vue.call_deferred()
+	_basculer_vue()
+	journee = EcranJournee.new(taille)
+	add_child(journee)
+	bouton_journee.pressed.connect(journee.revenir)
+	journee.surfer.connect(_surfer_spot)
+	journee.libre.connect(_mode_libre)
+	journee.retour_plage.connect(_a_la_plage)
+	vue_vague.vague_finie.connect(func() -> void: journee.compter(vue_vague.surfeur))
+	_a_la_plage()
 
 func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:
 	var lab := Label.new()
@@ -195,18 +213,7 @@ func _basculer_vue() -> void:
 		vue_vague = VueVague.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json")), size)
 		add_child(vue_vague)
 		ecran_face.texture = vue_vague.get_texture()
-		var pixel := ShaderMaterial.new()
-		pixel.shader = load("res://shaders/pixel.gdshader")
-		pixel.set_shader_parameter("taille", Vector2(vue_vague.size))
-		var couleurs := PackedVector3Array()
-		for ligne in FileAccess.get_file_as_string("res://data/palette.txt").split("\n", false):
-			var c := Color.html(ligne)
-			couleurs.append(Vector3(c.r, c.g, c.b))
-		pixel.set_shader_parameter("palette", couleurs)
-		pixel.set_shader_parameter("n_palette", couleurs.size())
-		pixel.set_shader_parameter("tramage", vue_vague.fv.tramage)
-		pixel.set_shader_parameter("palette_force", vue_vague.fv.palette_force)
-		ecran_face.material = pixel
+		ecran_face.material = VueVague.materiau_pixel(vue_vague.size)
 	proche = vue == 1
 	if proche:
 		_relancer_tube()
@@ -220,6 +227,38 @@ func _basculer_vue() -> void:
 	_maj_face()
 	if vue == 0:
 		_maj_info()
+
+## La plage occupe l'écran : la vague est mise en pause.
+func _a_la_plage() -> void:
+	while vue != 2:
+		_basculer_vue()
+	for b in libres:
+		b.visible = false
+	carte.visible = false
+	boite.visible = false
+	info.visible = false
+	annonce.visible = false
+	pouce.visible = false
+	vue_vague.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+func _reprendre(s: SpotSim, i: int) -> void:
+	spot = s
+	i_ride = i
+	info.visible = true
+	annonce.visible = true
+	pouce.visible = true
+	vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_maj_face()
+
+func _surfer_spot(s: SpotSim, i: int) -> void:
+	_finir_tache()
+	_reprendre(s, i)
+
+func _mode_libre() -> void:
+	for b in libres:
+		b.visible = true
+	_reprendre(spot_libre, 0)
+	carte.visible = true
 
 func _changer_sens() -> void:
 	if tache >= 0:
@@ -315,6 +354,8 @@ func _afficher_ride() -> void:
 				annonce.text += ("\n%.1f s, %d km/h max" % [s.t_ride, roundi(s.v_max * 3.6)]).replace(".", ",")
 				if s.t_tube > 0.3:
 					annonce.text += (", tube %.1f s" % s.t_tube).replace(".", ",")
+				if journee.etat == EcranJournee.SURF:
+					annonce.text += "\n%d points" % journee.jour.score(s)
 
 func _exit_tree() -> void:
 	if tache >= 0:
@@ -323,6 +364,9 @@ func _exit_tree() -> void:
 		tube.liberer()
 
 func _process(delta: float) -> void:
+	if journee.etat == EcranJournee.PLAGE or journee.etat == EcranJournee.VERDICT:
+		journee.avancer(delta)
+		return
 	if tache >= 0 and WorkerThreadPool.is_task_completed(tache):
 		_finir_tache()
 	if vue == 1:

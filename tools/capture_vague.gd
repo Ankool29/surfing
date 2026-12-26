@@ -10,6 +10,7 @@ func _initialize() -> void:
 	while scene.vue != 2:
 		scene._basculer_vue()
 	scene.set_process(false)
+	scene.journee._b_libre.pressed.emit()      # mode libre : la vue de face, sans la journée
 	scene.carte.visible = OS.get_environment("CARTE") != ""
 	var k := 0
 	for cas in OS.get_environment("CAS").split(";"):

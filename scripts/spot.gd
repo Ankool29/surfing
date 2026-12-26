@@ -14,6 +14,7 @@ var vent := VentSim.new()    # vent local, nul au départ
 var direction := 0.0         # d'où vient la houle, en degrés
 var famille := 0
 var graine := 0
+var cote := 1.0             # pointe : 1 si la vague part vers z croissant
 var nx: int
 var nz: int
 var dx: float
@@ -95,7 +96,7 @@ func generer(fam: int, g: int) -> void:
 	var a2 := deg_to_rad(_entre(r, c.angle))
 	var m1: float = _entre(r, c.marche)
 	var m2: float = _entre(r, c.marche)
-	var cote := 1.0 if r.randf() < 0.5 else -1.0
+	cote = 1.0 if r.randf() < 0.5 else -1.0
 	var x0 := r.randf_range(130.0, 170.0) if fam == 0 else r.randf_range(230.0, 290.0)
 	var z0 := (0.5 - cote * r.randf_range(0.28, 0.36)) * large if fam == 0 else large * r.randf_range(0.42, 0.58)
 	for i in nx:

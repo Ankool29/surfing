@@ -1,0 +1,252 @@
+## La journée : observer les spots depuis la plage, choisir, surfer trois vagues, verdict.
+class_name EcranJournee
+extends Control
+
+signal surfer(spot: SpotSim, i_ride: int)
+signal libre
+signal retour_plage
+
+enum { PLAGE, SURF, VERDICT, LIBRE }
+
+var etat := PLAGE
+var jour: Journee
+var vue: VuePlage
+var i_spot := 0
+var i_choisi := -1
+var n_vague := 0
+var meilleur := 0
+var _tache := -1
+var _montre := -1                # spot affiché par la vue
+var _aide := 6.0
+var _ecran: TextureRect
+var _meteo: Label
+var _titre: Label
+var _conseil: Label
+var _bas: HBoxContainer
+var _b_gauche: Button
+var _b_droite: Button
+var _b_libre: Button
+var _b_plage: Button
+var _points: Label
+var _panneau: PanelContainer
+var _liste: VBoxContainer
+
+func _init(taille: Vector2) -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	vue = VuePlage.new(taille)
+	add_child(vue)
+	_ecran = TextureRect.new()
+	_ecran.set_anchors_preset(PRESET_FULL_RECT)
+	_ecran.texture = vue.get_texture()
+	_ecran.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ecran.mouse_filter = MOUSE_FILTER_IGNORE
+	_ecran.material = VueVague.materiau_pixel(vue.size)
+	add_child(_ecran)
+	_meteo = _texte(Vector2(4, 2), 8)
+	_titre = _texte(Vector2(0, 16), 14)
+	_titre.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	_titre.offset_top = 14
+	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_conseil = _texte(Vector2.ZERO, 8)
+	_conseil.text = "Glisse pour regarder autour, vers le haut pour les jumelles"
+	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	_conseil.offset_top = 34
+	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_points = _texte(Vector2.ZERO, 10)
+	_points.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	_points.offset_top = 3
+	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bas = HBoxContainer.new()
+	_bas.add_theme_constant_override("separation", 6)
+	_bas.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
+	_bas.grow_horizontal = GROW_DIRECTION_BOTH
+	_bas.grow_vertical = GROW_DIRECTION_BEGIN
+	_bas.offset_bottom = -6
+	add_child(_bas)
+	_bouton(_bas, "‹ Autre spot").pressed.connect(func() -> void: _aller(-1))
+	_b_gauche = _bouton(_bas, "Surfer la gauche")
+	_b_gauche.pressed.connect(func() -> void: _partir(-1))
+	_b_droite = _bouton(_bas, "Surfer la droite")
+	_b_droite.pressed.connect(func() -> void: _partir(1))
+	_bouton(_bas, "Autre spot ›").pressed.connect(func() -> void: _aller(1))
+	_b_libre = _bouton(self, "Mode libre", CarteSpot.icone())
+	_b_libre.position = Vector2(taille.x - 72, 2)
+	_b_libre.pressed.connect(func() -> void:
+		_passer(LIBRE)
+		libre.emit())
+	_b_plage = _bouton(self, "Plage", icone())
+	_b_plage.position = Vector2(taille.x - 54, 2)
+	_b_plage.pressed.connect(revenir)
+	_panneau = PanelContainer.new()
+	_panneau.add_theme_stylebox_override("panel", CarteSpot.cadre())
+	_panneau.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_panneau.grow_horizontal = GROW_DIRECTION_BOTH
+	_panneau.grow_vertical = GROW_DIRECTION_BOTH
+	add_child(_panneau)
+	_liste = VBoxContainer.new()
+	_liste.add_theme_constant_override("separation", 3)
+	_panneau.add_child(_liste)
+
+func _ready() -> void:
+	nouvelle_journee()
+
+func _texte(p: Vector2, corps: int) -> Label:
+	var l := Label.new()
+	l.position = p
+	l.add_theme_font_size_override("font_size", corps)
+	l.add_theme_color_override("font_outline_color", Color("251b38"))
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+func _bouton(parent: Node, texte: String, image: Texture2D = null) -> Button:
+	var b := Button.new()
+	b.text = texte
+	b.icon = image
+	parent.add_child(b)
+	return b
+
+func nouvelle_journee() -> void:
+	_attendre()
+	jour = Journee.new()
+	jour.tirer(randi())
+	_tache = WorkerThreadPool.add_task(jour.calculer)
+	i_spot = jour.ordre[0]
+	i_choisi = -1
+	meilleur = 0
+	_montre = -1
+	_aide = 6.0
+	_passer(PLAGE)
+
+func _attendre() -> void:
+	if _tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = -1
+
+func _exit_tree() -> void:
+	_attendre()
+
+func _pret(i: int) -> bool:
+	return jour.ordre.find(i) < jour.prets
+
+func _passer(e: int) -> void:
+	etat = e
+	visible = e != LIBRE
+	mouse_filter = MOUSE_FILTER_STOP if e == PLAGE or e == VERDICT else MOUSE_FILTER_IGNORE
+	var plage := e == PLAGE or e == VERDICT
+	_ecran.visible = plage
+	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS if plage else SubViewport.UPDATE_DISABLED
+	_meteo.visible = e == PLAGE
+	_titre.visible = e == PLAGE
+	_bas.visible = e == PLAGE
+	_b_libre.visible = e == PLAGE
+	_b_plage.visible = e == SURF
+	_points.visible = e == SURF
+	_conseil.visible = false
+	_panneau.visible = e == VERDICT
+
+## Retour sur le sable, depuis une vague ou depuis le mode libre.
+func revenir() -> void:
+	_passer(PLAGE)
+	retour_plage.emit()
+
+func _aller(pas: int) -> void:
+	i_spot = posmod(i_spot + pas, jour.spots.size())
+
+func _partir(sens: int) -> void:
+	if not _pret(i_spot):
+		return
+	var s := jour.spots[i_spot]
+	var i := 0
+	for k in s.rides.size():
+		if s.rides[k].sens == sens:
+			i = k
+	if i_choisi != i_spot:
+		meilleur = 0
+	i_choisi = i_spot
+	n_vague = 0
+	_passer(SURF)
+	_ecrire_points()
+	surfer.emit(s, i)
+
+func _ecrire_points() -> void:
+	_points.text = "%s   vague %d sur %d   meilleur score %d" % [jour.noms[i_choisi], mini(n_vague + 1, jour.fj.vagues), jour.fj.vagues, meilleur]
+
+## Appelé quand une vague est finie. Une vague ratée au départ ne compte pas.
+func compter(s: Surfeur) -> void:
+	if etat != SURF or s.t_ride <= 0.0:
+		return
+	n_vague += 1
+	meilleur = maxi(meilleur, jour.score(s))
+	if n_vague >= jour.fj.vagues:
+		_verdict()
+	else:
+		_ecrire_points()
+
+func _verdict() -> void:
+	_attendre()
+	for e in _liste.get_children():
+		e.queue_free()
+	var c := jour.classement()
+	var titre := "Bien vu, tu as trouvé le meilleur spot du jour !" if c[0] == i_choisi else "Le meilleur spot du jour était : %s" % jour.noms[c[0]]
+	_ligne(titre, 11, Color("ffd94a"))
+	for k in c.size():
+		var i := c[k]
+		_ligne("%d.  %s%s : %d sur 100, %s" % [k + 1, jour.noms[i], " (ton choix)" if i == i_choisi else "", roundi(jour.notes[i].note), jour.notes[i].raison], 8, Color.WHITE if i == i_choisi else Color("d9b8a8"))
+	_ligne("Ta meilleure vague : %d points" % meilleur, 11, Color.WHITE)
+	var b := HBoxContainer.new()
+	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.add_theme_constant_override("separation", 6)
+	_liste.add_child(b)
+	_bouton(b, "Nouvelle journée").pressed.connect(nouvelle_journee)
+	_bouton(b, "Retourner à la plage").pressed.connect(revenir)
+	_passer(VERDICT)
+	retour_plage.emit()
+
+func _ligne(t: String, corps: int, couleur: Color) -> void:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", corps)
+	l.add_theme_color_override("font_color", couleur)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if corps > 8 else HORIZONTAL_ALIGNMENT_LEFT
+	_liste.add_child(l)
+
+func avancer(delta: float) -> void:
+	if _tache >= 0 and WorkerThreadPool.is_task_completed(_tache):
+		_attendre()
+	var la := _pret(i_spot)
+	if la and _montre != i_spot:
+		_montre = i_spot
+		vue.regler(jour.spots[i_spot], jour.champs[i_spot], jour.orientations[i_spot])
+	_b_gauche.disabled = not la
+	_b_droite.disabled = not la
+	if la:
+		var sens := jour.spots[i_spot].rides.map(func(r: Dictionary) -> int: return r.sens)
+		_b_gauche.visible = sens.is_empty() or -1 in sens
+		_b_droite.visible = 1 in sens
+		_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
+	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6)]).replace(".", ",")
+	_aide -= delta
+	_titre.text = "%s  (%d sur %d)" % [jour.noms[i_spot], i_spot + 1, jour.spots.size()] if la else "En route vers la plage…"
+	_conseil.visible = etat == PLAGE and _aide > 0.0
+	if _montre >= 0:
+		vue.avancer(delta)
+
+func _gui_input(e: InputEvent) -> void:
+	if etat == PLAGE and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		vue.regard = clampf(vue.regard - e.relative.x / size.x * lerpf(1.8, 0.7, vue.zoom), -1.0, 1.0)
+		vue.zoom = clampf(vue.zoom - e.relative.y / size.y * 1.6, 0.0, 1.0)
+
+## Petite icône de plage : soleil, mer, sable (16 × 14 pixels).
+static func icone() -> Texture2D:
+	var img := Image.create(16, 14, false, Image.FORMAT_RGBA8)
+	for y in range(1, 13):
+		for x in range(1, 15):
+			var c := Color("ff8c3a") if y < 7 else (Color("2b7480") if y < 10 else Color("f6dba4"))
+			if Vector2(x - 9.5, y - 5.5).length() < 2.6 and y < 7:
+				c = Color("fff1d6")
+			if y == 9 and x % 5 < 3:
+				c = Color.WHITE
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)

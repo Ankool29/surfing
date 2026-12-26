@@ -1,6 +1,6 @@
 # Étape 8 — Trouver le meilleur spot du jour
 
-Statut : En cours (cahier validé le 2026-12-26)
+Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
 
 ## Objectif
 Un vrai jeu : une météo tirée au hasard, plusieurs spots, et une seule bonne question, « où aller surfer aujourd'hui ? ». On répond comme un vrai surfeur : on va sur la plage et on regarde casser les vagues.
@@ -42,9 +42,16 @@ Secondes debout, secondes dans le tube comptées plus fort, rollers, vitesse max
 
 Technique : une seule nappe et un shader qui lit une petite texture donnée par `SpotSim` (phase, hauteur, distance à la cassure). Le décor est fait par script ; PixelLab seulement pour les éléments dessinés (rochers, herbes), si le rendu par script ne suffit pas.
 
-## Avancement
-Branche `claude/etape-8` : essai isolé de la vue de la plage (`scripts/vue_plage.gd`, `shaders/plage_*.gdshader`, `data/plage.json`, outil `tools/film_plage.gd`). Reste, après accord du joueur : orientation des côtes, journée, choix du spot, score, verdict.
-Mise en scène : profondeur de la plage resserrée de moitié et vagues dessinées 1,7 fois plus hautes, sinon une vague de 2 m à 300 m ne ferait que 2 ou 3 pixels. Place et heure de la cassure restent celles du calcul.
+## Choix faits en codant
+- Mise en scène de la plage : profondeur resserrée de moitié et vagues dessinées 1,7 fois plus hautes, sinon une vague de 2 m à 300 m ne ferait que 2 ou 3 pixels. Place et heure de la cassure restent celles du calcul.
+- Le doigt glissé sur le côté tourne la tête (la pointe ne tient pas en entier à l'écran) ; on change de spot avec les boutons « Autre spot ».
+- Pas de choix du pic en touchant la mer : deux boutons, « Surfer la gauche » et « Surfer la droite », selon les vagues qui existent.
+- L'atténuation d'une côte de travers n'est pas ajoutée à la main : le calcul de réfraction la contient déjà.
+- Une vague ratée au départ ne compte pas dans les trois. Sur la plage, vent et houle sont donnés sans dire si le vent est de terre : c'est à l'œil de juger.
+- Chaque fond a sa houle de prédilection (1 à 2,6 m) : certains spots marchent petits, d'autres gros.
+
+## Résultats sans écran (2026-12-26)
+50 journées : 48 avec un spot noté au moins 20 sur 100, 20 % de spots insurfables, meilleur spot 11 fois une pointe, 24 un récif, 15 une plage ; note et pilote d'accord sur 53 paires de spots sur 55 ; durée du déroulement sur la plage et dans la vague surfée : rapport médian 1,04.
 
 ## Hors étape
 Marée, vent qui tourne dans la journée, séries de grosses vagues, lumières du matin et de midi, sons, sauvegarde des records, plusieurs jours enchaînés. Le vent qui tourne était prévu ici : je propose de le garder pour plus tard, l'étape est déjà grande.

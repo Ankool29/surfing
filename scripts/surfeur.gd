@@ -29,6 +29,8 @@ var t_etat := 0.0            # temps passé dans l'état
 var t_ride := 0.0
 var t_tube := 0.0
 var v_max := 0.0
+var rollers := 0             # virages en haut de vague réussis
+var _monte := false
 var vent := Vector2.ZERO     # vent du spot (m/s) : x vers la plage, y le long de la crête
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var _mousse := 0.0
@@ -53,6 +55,8 @@ func recommencer(depuis: float) -> void:
 	t_ride = 0.0
 	t_tube = 0.0
 	v_max = 0.0
+	rollers = 0
+	_monte = false
 	_mousse = 0.0
 	_surplomb = 0.0
 	_passif = 0.0
@@ -184,6 +188,12 @@ func _glisser(dt: float) -> void:
 	if etat == DEBOUT:
 		t_ride += dt
 		v_max = maxf(v_max, vitesse_sol())
+		var montee := v.dot(tu)
+		if montee > 1.5 and p.y > 0.55 * vague._h:
+			_monte = true
+		elif _monte and montee < -1.2:
+			_monte = false
+			rollers += 1
 	_regles(dt)
 
 ## Ride fini : il ralentit et la vague passe sous lui.

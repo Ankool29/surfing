@@ -1,6 +1,7 @@
 ## Pilote automatique (banc d'essai et films) : se lève au bon moment, puis vise un âge de déferlement.
 extends RefCounted
 
+var _pret := 0         # images passées prêt à se lever
 var age_vise := -0.8   # < 0 : devant la cassure ; > 0 : dans le tube
 
 func _init(age: float) -> void:
@@ -8,8 +9,11 @@ func _init(age: float) -> void:
 
 func piloter(s: Surfeur) -> void:
 	if s.etat == Surfeur.RAME:
-		if s.pret and s.tu.y > 0.42:
+		# Pente franche, ou une petite vague qui n'en donnera pas plus.
+		_pret = _pret + 1 if s.pret else 0
+		if s.pret and (s.tu.y > 0.42 or _pret > 24):
 			s.se_lever()
+			_pret = 0
 		return
 	if s.t_etat < 0.6:
 		s.commande = Vector2(0.2, -0.5)

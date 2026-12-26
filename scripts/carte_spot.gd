@@ -24,11 +24,7 @@ var texte_vent: Label
 var _famille := 0
 
 func _init(noms: Array) -> void:
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.08, 0.06, 0.14, 0.88)
-	fond.set_corner_radius_all(3)
-	fond.set_content_margin_all(4)
-	add_theme_stylebox_override("panel", fond)
+	add_theme_stylebox_override("panel", cadre())
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 5)
 	add_child(ligne)
@@ -196,6 +192,13 @@ func _repere(img: Image, spot: SpotSim, ride: Dictionary) -> void:
 func _point(img: Image, x: int, y: int, c: Color) -> void:
 	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
 		img.set_pixel(x, y, c)
+
+static func cadre() -> StyleBoxFlat:
+	var fond := StyleBoxFlat.new()
+	fond.bg_color = Color(0.08, 0.06, 0.14, 0.88)
+	fond.set_corner_radius_all(3)
+	fond.set_content_margin_all(4)
+	return fond
 
 ## Petite icône de carte (16 × 14 pixels).
 static func icone() -> Texture2D:
