@@ -1,6 +1,6 @@
 # Étape 6 — Le spot procédural
 
-Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
+Statut : Terminée (2026-12-26, confirmée sur téléphone : 120 images/s, spots jugés différents)
 
 ## Objectif
 Chaque spot a son fond marin, généré. C'est ce fond qui décide où la vague casse, à quelle vitesse elle déroule, si elle creuse ou si elle ferme. Le curseur « angle » de la vague disparaît : l'angle devient un résultat.
