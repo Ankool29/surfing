@@ -1,6 +1,6 @@
 # Étape 5 — Le surfeur
 
-Statut : En cours (cahier validé le 2026-12-26 ; testé sur téléphone le même jour : 121 images/s, « ça semble bien » ; roller ajouté ensuite, à revoir)
+Statut : Terminée (2026-12-26, confirmée sur téléphone : 121 images/s, difficulté validée)
 
 ## Objectif
 Prendre la vague et la surfer : ramer, se lever, descendre la face, remonter, rester devant la mousse, entrer dans le tube. La glisse vient de la physique, pas d'animations toutes faites.
