@@ -209,7 +209,7 @@ func _regles(dt: float) -> void:
 	if u > VagueForme.U_LEVRE - 1.5:
 		if etat == RAME:
 			_fin(FINI, "Trop tard : la vague est passée")
-		elif a > -0.4 and vague.creux > 0.3:
+		elif a > -0.4 and vague.creux_ici > 0.3:
 			_fin(CHUTE, "Emporté par la lèvre")
 		else:
 			_fin(FINI, "Sorti par l'arrière")
@@ -220,7 +220,7 @@ func _regles(dt: float) -> void:
 		return
 	# Lèvre au-dessus ou sur la tête.
 	dans_tube = false
-	if a > 0.0 and vague.creux > 0.3 and u > VagueForme.U_PIED - 8.0:
+	if a > 0.0 and vague.creux_ici > 0.3 and u > VagueForme.U_PIED - 8.0:
 		var taille: float = lerpf(fs.taille, fs.taille_baissee, baisse) if etat == DEBOUT else 0.35
 		var axe := (n + Vector3.UP).normalized()
 		var bout := vague.pt(VagueForme.U_BOUT)
@@ -235,7 +235,7 @@ func _regles(dt: float) -> void:
 					return
 	if dans_tube:
 		t_tube += dt
-	var vise := 1.0 if dans_tube or (a > -0.5 and vague.creux > 0.3 and tu.y > 0.5) else clampf(absf(virage) / 26.0, 0.12, 0.75)
+	var vise := 1.0 if dans_tube or (a > -0.5 and vague.creux_ici > 0.3 and tu.y > 0.5) else clampf(absf(virage) / 26.0, 0.12, 0.75)
 	baisse = move_toward(baisse, vise, dt * 4.5)
 	# Mousse.
 	_mousse = _mousse + dt if vague.ecume(u) > 0.62 and a > 0.2 else maxf(_mousse - dt, 0.0)

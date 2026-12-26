@@ -20,17 +20,19 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, étiremen
 
 ## Plan du code
 - `scripts/houle.gd` (`HouleSim`) : physique en coupe, une valeur par colonne (dispersion par Newton, shoaling, point de déferlement interpolé, type par Iribarren, surface η et mousse à l'instant t). Aucun nœud.
-- `scripts/coupe.gd` : écran de l'étape 1 (shader plein écran, curseurs houle / période / pente, vitesse du temps) ; passe le profil au shader par une texture 1 pixel de haut (r = η, g = profondeur, b = mousse).
+- `scripts/coupe.gd` : écran de l'étape 1 (shader plein écran, curseur de pente, vitesse du temps) ; passe le profil au shader par une texture 1 pixel de haut (r = η, g = profondeur, b = mousse).
 - `shaders/coupe.gdshader` : coloriage pixel art (ciel, eau tramée, mousse, sable).
 - `data/physique.json` : toutes les constantes (γ, seuils d'Iribarren, échelles, bornes des curseurs).
 - `scripts/tube.gd` (`TubeSim`) + `shaders/mpm.glsl` : eau de la zone de déferlement en MLS-MPM 2D sur GPU (RenderingDevice local) ; batteur à piston (méthode de Goring) piloté depuis le CPU, plage absorbante ; lit masse/écume par nœud chaque image. Constantes : `data/fluide.json`.
 - `shaders/rapproche.gdshader` : dessin de la vue rapprochée (surface repliée = tube, écume, embruns, air sous la lame).
-- `scripts/coupe.gd` gère aussi le bouton de vue (large → rapprochée → de face ; le jeu s'ouvre sur la vue de face), le panneau « Réglages » repliable, le déroulement et le sens (miroir de l'image).
+- `scripts/coupe.gd` gère aussi le bouton de vue (large → rapprochée → de face ; le jeu s'ouvre sur la vue de face), le panneau « Réglages » repliable, le spot choisi et le sens (miroir de l'image).
 - `scripts/vue_vague.gd` (`VueVague`, SubViewport 3D de 240 px de haut) : vue de face, vague en vraie 3D avec surplomb. Cycle montée / cassure / déroulement / extinction, caméra sur l'épaule qui suit la cassure. Constantes : `data/vague.json`.
-- `scripts/vague_forme.gd` (`VagueForme`, sans nœud) : la même vague calculée sur le CPU (horloge, âge, ondulations, position d'un point) ; TOUT changement de forme dans `vague3d.gdshader` (`age_en`, `position`, `ondule`) doit y être reporté.
+- `scripts/spot.gd` (`SpotSim`, sans nœud) : fond généré (pointe, récif, bancs), réfraction de la houle rangée par rangée, ligne de cassure, meilleures vagues (`rides`) et leur table : par mètre de crête, heure de cassure, hauteur, creux, casse. Réglages : `data/spots.json`. A sa propre `HouleSim`, car la recherche tourne dans un `WorkerThreadPool`.
+- `scripts/carte_spot.gd` (`CarteSpot`) : panneau du spot (carte vue de dessus, houle, famille, sens). `tools/banc_spot.gd` : banc d'essai (Snell, énergie, plage plane, fonds, pilote).
+- `scripts/vague_forme.gd` (`VagueForme`, sans nœud) : la même vague calculée sur le CPU (horloge, âge, ondulations, position d'un point) ; TOUT changement de forme dans `vague3d.gdshader` (`spot_en`, `age_en`, `position`, `ondule`) doit y être reporté.
 - `scripts/surfeur.gd` (`Surfeur`, sans nœud) : physique de la glisse dans le repère de la vague (eau qui remonte la face, traînée, rail, pesanteur), états RAME / DEBOUT / CHUTE / FINI, tube, chutes. Réglages : `data/surfeur.json`.
 - `scripts/corps_surfeur.gd` (`CorpsSurfeur`) + `shaders/surfeur3d.gdshader` : corps articulé, planche, gerbe du rail. `scripts/pouce.gd` (`Pouce`) : commande à un pouce. Le sillage est dessiné par `vague3d.gdshader` (points envoyés par `VueVague`).
-- `tools/banc_surfeur.gd` : banc d'essai de la glisse (énergie, pilote automatique, dix vagues) ; `tools/pilote.gd` : pilote ; `tools/film_vague.gd` : filme un ride (AGE, DUREE, PENTE, H0, ANGLE).
+- `tools/banc_surfeur.gd` : banc d'essai de la glisse (énergie, pilote automatique, dix vagues) ; `tools/pilote.gd` : pilote ; `tools/film_vague.gd` : filme un ride (AGE, DUREE, FAMILLE, GRAINE, H0, T, AUTRE, HAUT, CARTE).
 - `tools/generer_vague3d.py` → `data/vague3d.bin` (coupe de la vague selon l'âge du déferlement, formes plongeante et glissante, mélangées selon Iribarren ; lèvre = jet balistique) et `art/vague3d/eau.png` (risées, écume). C'est là qu'on change la FORME de la vague ; `python3 tools/generer_vague3d.py planche.png` dessine les coupes.
 - `shaders/vague3d.gdshader` (nappe, eau, mousse), `ciel.gdshaderinc` (ciel commun au fond et aux reflets), `ciel3d.gdshader`, `embruns3d.gdshader` (gouttes sans état), `pixel.gdshader` (palette `data/palette.txt` + tramage). Couleurs écrites en sRGB, converties à la sortie.
 - `tools/enregistrer_profils.gd` : cycles de déferlement enregistrés depuis la simulation (`data/profils/*.bin`), référence de proportions.

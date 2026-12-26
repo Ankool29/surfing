@@ -8,7 +8,7 @@
 	"age_max": 13.0,
 	"mailles_long": 300,
 	"etendue_m": 90.0,
-	"gouttes": 1400,
+	"gouttes": 3600,
 	"champ_deg": 50.0,
 	"camera": [
 		2.7,
@@ -28,7 +28,6 @@
 		-0.33
 	],
 	"montee_s": 5.0,
-	"ride_periodes": 2.0,
 	"fin_s": 7.0,
 	"tramage": 0.05,
 	"palette_force": 1.0,

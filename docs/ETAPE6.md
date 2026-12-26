@@ -1,6 +1,6 @@
 # Étape 6 — Le spot procédural
 
-Statut : En cours (cahier à valider)
+Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
 
 ## Objectif
 Chaque spot a son fond marin, généré. C'est ce fond qui décide où la vague casse, à quelle vitesse elle déroule, si elle creuse ou si elle ferme. Le curseur « angle » de la vague disparaît : l'angle devient un résultat.
@@ -46,6 +46,17 @@ Banc `tools/banc_spot.gd` : loi de Snell sur fond à lignes parallèles (à 2 %)
 - Calcul d'un spot : environ 30 ms sur ordinateur en Python ; à mesurer sur le téléphone.
 - Première pointe essayée, sans plateau : angle de 3 à 21°, presque partout infranchissable. La réfraction couche la vague sur le fond, comme décrit dans la littérature.
 - Avec plateau et marche oblique à 10 % : pointe surtout de 18 à 39°, récif surtout de 25 à 50°. Bancs de sable : de 13 à 64°, irréguliers.
+
+## Choix faits en codant
+- Vitesse de l'onde pour la réfraction : loi linéaire à la profondeur h + H (soit √(g·(h + H)) en eau peu profonde), comme la vague du jeu. Avec h seul, les vagues se couchaient trop sur le fond.
+- Limite de vitesse du surfeur mesurée au pilote : il tient jusqu'à environ 80 % de √(c² + 2gH), soit un angle d'environ 40° ; en dessous, il est rattrapé. Une section est dite surfable jusqu'à 84 % (`v_max_part`).
+- Un spot est généré pour la houle du moment ; si on change ensuite la houle, le fond reste le même.
+- La pente du fond ne se règle plus que pour les vues de côté.
+
+- Dans le tube, la lèvre devient tramée devant le surfeur, pour ne jamais le perdre de vue.
+
+## Résultats sans écran (2026-12-26)
+Snell et énergie à 0,0 % ; plage plane : ferme ; 30 graines sur 30 surfables par famille (voir le banc) ; ride moyen : pointe 25 s, récif 27 s, bancs 8 s ; le pilote tient au moins 90 % du ride sur chaque famille.
 
 ## Risques
 - La forme de la vague est calculée deux fois (shader et `VagueForme`) : les variations le long de la crête doivent être identiques des deux côtés.

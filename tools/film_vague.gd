@@ -1,6 +1,6 @@
 ## Filme un ride du pilote automatique : /tmp/film/XXXX.jpg à 15 images/s.
-## AGE : âge de déferlement visé (−0,8 devant, 0,7 dans le tube) ; DUREE en s ; PENTE, H0, ANGLE facultatifs.
-## GAUCHE=1 : vague gauche ; HAUT=1 : pouce tenu vers le haut une fois debout (rollers).
+## AGE : âge de déferlement visé (−0,8 devant, 0,7 dans le tube) ; DUREE en s ; H0, T, FAMILLE (0 à 2), GRAINE, CARTE=1 facultatifs.
+## AUTRE=1 : l'autre sens du spot ; HAUT=1 : pouce tenu vers le haut une fois debout (rollers).
 extends SceneTree
 
 const Pilote := preload("res://tools/pilote.gd")
@@ -16,13 +16,13 @@ func _initialize() -> void:
 	while scene.vue != 2:
 		scene._basculer_vue()
 	scene.set_process(false)
-	scene.sim.pente = _env("PENTE", 0.08)
-	scene.sim.H0 = _env("H0", 1.5)
-	scene.angle = _env("ANGLE", 50.0)
-	scene.sim.recalculer()
-	if _env("GAUCHE", 0.0) > 0.0:
-		scene._changer_sens()
+	scene.spot.sim.H0 = _env("H0", 1.5)
+	scene.spot.sim.T = _env("T", 10.0)
+	scene.spot.nouveau(int(_env("FAMILLE", 1)), int(_env("GRAINE", 1)))
+	scene.carte.visible = _env("CARTE", 0.0) > 0.0
 	scene._maj_face()
+	if _env("AUTRE", 0.0) > 0.0:
+		scene._changer_sens()
 	var pilote := Pilote.new(_env("AGE", -0.8))
 	for i in int(_env("DUREE", 12.0) * 15.0):
 		for _k in 4:

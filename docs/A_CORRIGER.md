@@ -10,4 +10,6 @@
 - Vue de face 3D : une seule vague à la fois ; la houle suivante ne se voit qu'au loin.
 - Vue de face 3D : les filets de lumière sur la face sont un peu réguliers sur les grosses houles.
 - Surfeur : en réglant très bas la houle, le tube est plus petit que lui ; il n'y est pas compté.
-- Caméra : tout au fond du tube, juste avant la chute, le rideau d'eau peut cacher le surfeur.
+- Spot : la crête est dessinée droite ; sa courbure par la réfraction n'est visible que sur la carte.
+- Spot : les bancs de sable donnent surtout des vagues douces, presque jamais de tube.
+- Spot : pas de vraie diffraction ; derrière un récif, la carte est approximative.

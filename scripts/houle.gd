@@ -54,8 +54,8 @@ func nombre_onde(prof: float) -> float:
 	return kk
 
 ## Indice de déferlement de Weggel (1972) : γ = b − a·H/(gT²), plus haut sur fond raide.
-func gamma_weggel(H: float) -> float:
-	var m := minf(pente, p.pente_max_weggel)
+func gamma_weggel(H: float, pente_locale := pente) -> float:
+	var m := minf(pente_locale, p.pente_max_weggel)
 	var a := 43.8 * (1.0 - exp(-19.0 * m))
 	var b := 1.56 / (1.0 + exp(-19.5 * m))
 	return b - a * H / (p.g * T * T)

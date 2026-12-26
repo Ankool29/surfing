@@ -21,12 +21,13 @@ var mat_proche: ShaderMaterial
 var ecran_proche: ColorRect
 var bouton_vue: Button
 var vue := 0                     # 0 large, 1 rapprochée, 2 de face
-var fj: Dictionary               # data/face.json (angle de déroulement)
 var vue_vague: VueVague
 var ecran_face: TextureRect
-var angle := 50.0
-var sens := 1.0
-var bouton_sens: Button
+var spot: SpotSim
+var i_ride := 0                  # vague choisie parmi celles du spot
+var sens := 1.0                  # 1 : droite, −1 : gauche (image en miroir)
+var carte: CarteSpot
+var tache := -1                  # recherche d'un spot en cours (WorkerThreadPool)
 var pouce: Pouce
 var annonce: Label               # consigne ou raison de la chute, au centre
 var boite: VBoxContainer         # panneau de réglages, repliable
@@ -60,8 +61,6 @@ func _ready() -> void:
 	ecran_proche.mouse_filter = MOUSE_FILTER_IGNORE
 	ecran_proche.visible = false
 	add_child(ecran_proche)
-	fj = JSON.parse_string(FileAccess.get_file_as_string("res://data/face.json"))
-	angle = fj.angle_defaut
 	ecran_face = TextureRect.new()
 	ecran_face.set_anchors_preset(PRESET_FULL_RECT)
 	ecran_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -98,9 +97,6 @@ func _ready() -> void:
 	boite.position = Vector2(taille.x - 146, 20)
 	boite.add_theme_constant_override("separation", 0)
 	add_child(boite)
-	_curseur(boite, "H0", "Houle", p.H0_min, p.H0_max, 0.1, sim.H0, "m")
-	_curseur(boite, "T", "Période", p.T_min, p.T_max, 0.5, sim.T, "s")
-	_curseur(boite, "pente", "Pente du fond", p.pente_min, p.pente_max, 0.005, sim.pente, "")
 	bouton = Button.new()
 	bouton.text = "Temps x1"
 	bouton.pressed.connect(_vitesse)
@@ -109,11 +105,24 @@ func _ready() -> void:
 	bouton_vue.text = "Vue rapprochée"
 	bouton_vue.pressed.connect(_basculer_vue)
 	boite.add_child(bouton_vue)
-	_curseur(boite, "angle", "Déroulement", fj.angle_min, fj.angle_max, 1.0, angle, "°")
-	bouton_sens = Button.new()
-	bouton_sens.text = "Vague droite"
-	bouton_sens.pressed.connect(_changer_sens)
-	boite.add_child(bouton_sens)
+	_curseur(boite, "pente", "Pente (vues de côté)", p.pente_min, p.pente_max, 0.005, sim.pente, "")
+	spot = SpotSim.new(HouleSim.new(p, 8))      # sa propre houle : le calcul peut tourner en tâche de fond
+	var bouton_carte := Button.new()
+	bouton_carte.icon = CarteSpot.icone()
+	bouton_carte.position = Vector2(taille.x - 78, 2)
+	bouton_carte.pressed.connect(func() -> void: carte.visible = not carte.visible)
+	add_child(bouton_carte)
+	carte = CarteSpot.new(spot.fs.familles)
+	carte.visible = false
+	carte.position = Vector2(4, 28)
+	add_child(carte)
+	carte.curseur("H0", "Houle", p.H0_min, p.H0_max, 0.1, sim.H0, "m")
+	carte.curseur("T", "Période", p.T_min, p.T_max, 0.5, sim.T, "s")
+	carte.curseur("direction", "Direction", -spot.fs.direction_max, spot.fs.direction_max, 1.0, 0.0, "°")
+	carte.nouveau.connect(_nouveau_spot)
+	carte.sens_change.connect(_changer_sens)
+	carte.houle_changee.connect(_changer_houle)
+	spot.nouveau(int(spot.fs.depart.famille), int(spot.fs.depart.graine))
 	_maj_info()
 	vue = 1   # le jeu s'ouvre sur la vague en 3D
 	_basculer_vue.call_deferred()
@@ -133,19 +142,10 @@ func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi:
 	s.value_changed.connect(func(v: float) -> void: _regler(cle, v))
 
 func _regler(cle: String, v: float) -> void:
-	if cle == "angle":
-		angle = v
-		_maj_etiquette(cle, v)
-		_maj_face()
-		return
-	match cle:
-		"H0": sim.H0 = v
-		"T": sim.T = v
-		"pente": sim.pente = v
+	sim.pente = v
 	sim.recalculer()
 	_maj_etiquette(cle, v)
 	_maj_info()
-	_maj_face()
 	if proche:
 		_relancer_tube()
 
@@ -213,22 +213,52 @@ func _basculer_vue() -> void:
 		_maj_info()
 
 func _changer_sens() -> void:
-	sens = -sens
-	bouton_sens.text = "Vague droite" if sens > 0.0 else "Vague gauche"
+	if tache >= 0:
+		return
+	i_ride = 1 - i_ride
 	_maj_face()
 
-## Vitesse de la vague qui casse : √(g·(h + H)), l'onde solitaire, plus juste que √(g·h) pour une vague haute.
-func _c_onde() -> float:
-	return sqrt(9.81 * maxf(sim.h_casse + sim.H_casse, 0.6))
+func _nouveau_spot(famille: int) -> void:
+	if tache >= 0:
+		return
+	carte.chercher(famille)
+	tache = WorkerThreadPool.add_task(spot.nouveau.bind(famille, randi() % 1000000))
 
-## Vitesse de déroulement le long de la crête : v = c / tan(α).
-func _v_deroule() -> float:
-	return _c_onde() / tan(deg_to_rad(angle))
+func _finir_tache() -> void:
+	if tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(tache)
+		tache = -1
+		i_ride = 0
+		_maj_face()
+
+## Même fond, autre houle : la vague change, ou disparaît.
+func _changer_houle(cle: String, v: float) -> void:
+	_finir_tache()
+	match cle:
+		"H0":
+			sim.H0 = v
+			spot.sim.H0 = v
+		"T":
+			sim.T = v
+			spot.sim.T = v
+		"direction": spot.direction = v
+	sim.recalculer()
+	spot.propager()
+	i_ride = 0
+	_maj_info()
+	_maj_face()
+	if proche:
+		_relancer_tube()
 
 func _maj_face() -> void:
-	if vue_vague != null:
-		vue_vague.regler(sim, _v_deroule(), _c_onde())
-		ecran_face.flip_h = sens < 0.0
+	if vue_vague == null or tache >= 0:
+		return
+	i_ride = mini(i_ride, maxi(spot.rides.size() - 1, 0))
+	var ride: Dictionary = spot.rides[i_ride] if spot.rides.size() > 0 else spot.secours()
+	sens = ride.sens
+	vue_vague.regler(ride)
+	ecran_face.flip_h = sens < 0.0
+	carte.montrer(spot, ride)
 
 func _relancer_tube() -> void:
 	tube.demarrer_houle(sim)
@@ -258,10 +288,14 @@ func _afficher_ride() -> void:
 					annonce.text += (", tube %.1f s" % s.t_tube).replace(".", ",")
 
 func _exit_tree() -> void:
+	if tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(tache)
 	if tube != null:
 		tube.liberer()
 
 func _process(delta: float) -> void:
+	if tache >= 0 and WorkerThreadPool.is_task_completed(tache):
+		_finir_tache()
 	if vue == 1:
 		if VITESSES[i_vitesse] > 0.0:
 			tube.avancer(delta)
@@ -276,6 +310,7 @@ func _process(delta: float) -> void:
 		vue_vague.surfeur.commande = Vector2(pouce.vecteur.x * -sens, pouce.vecteur.y)
 		vue_vague.avancer(delta * VITESSES[i_vitesse])
 		_afficher_ride()
+		annonce.visible = not carte.visible      # le panneau passe devant les messages
 		return
 	t += delta * VITESSES[i_vitesse]
 	sim.echantillonner(t)

@@ -6,9 +6,10 @@ uniform float temps;
 uniform float H = 2.2;
 uniform float vie = 1.0;
 uniform float creux = 1.0;
-uniform float casse = 1.0;
+uniform sampler2D spot : filter_nearest, repeat_disable;
+uniform float spot_z0 = -100.0;
+uniform float z_vue = 0.0;
 uniform float age_s = 0.0;
-uniform float v_deroule = 4.0;
 uniform float tf = 0.7;
 varying float v_a;
 varying float v_l;
@@ -23,9 +24,16 @@ void vertex() {
 	float t = fract(q) * duree;
 	float ne = age_s - t;                       // heure de naissance, depuis le début de la cassure
 	bool crete = h(id + 0.3) < 0.6;
-	float a = crete ? mix(-0.3, 3.5, h(k + 0.4)) : mix(0.9, 4.5, h(k + 0.4));
-	float z = (ne - a * tf) * v_deroule;
-	vec3 p0 = crete ? vec3(mix(-0.1, 0.5, h(k + 0.5)) * creux, 1.08, 0.0) * H : vec3(mix(0.9, 1.7, h(k + 0.5)), 0.25, 0.0) * H;
+	// Place fixe le long de la crête, dans une fenêtre qui suit la caméra ; la goutte part si la vague y casse.
+	const float LARGE = 44.0;
+	float z = h(k + 0.4) * LARGE;
+	z += LARGE * floor((z_vue - 10.0 - z) / LARGE + 0.5);
+	vec4 s = texelFetch(spot, ivec2(clamp(int(z - spot_z0), 0, textureSize(spot, 0).x - 1), 0), 0);
+	float a = (ne - s.x) / tf;
+	float cr = creux * s.z;
+	bool actif = crete ? (a > -0.3 && a < 3.5) : (a > 0.9 && a < 4.5);
+	float hl = H * s.y;
+	vec3 p0 = crete ? vec3(mix(-0.1, 0.5, h(k + 0.5)) * cr, 1.08, 0.0) * hl : vec3(mix(0.9, 1.7, h(k + 0.5)), 0.25, 0.0) * hl;
 	p0.y *= vie;
 	p0.y *= mix(1.0, 0.72, clamp((a - 1.5) / 3.0, 0.0, 1.0));
 	vec3 vit = crete ? vec3(-3.2 * h(k + 0.6) - 0.6, 0.6 + 2.0 * h(k + 0.7), 1.2 * (h(k + 0.8) - 0.5))
@@ -33,7 +41,7 @@ void vertex() {
 	vit *= sqrt(H / 2.2);
 	vec3 p = p0 + vit * t - vec3(0.0, (crete ? 1.6 : 4.9) * t * t, 0.0);
 	p.z += z;
-	bool vu = ne > a * tf && casse > 0.5 && vie > 0.5 && p.y > 0.0 && (crete || creux > 0.3);
+	bool vu = actif && s.w > 0.5 && vie > 0.5 && p.y > 0.0 && (crete || cr > 0.3);
 	float taille = H * mix(0.010, 0.030, h(k + 0.9)) * (vu ? 1.0 : 0.0);
 	vec3 droite = INV_VIEW_MATRIX[0].xyz;
 	vec3 haut = INV_VIEW_MATRIX[1].xyz;

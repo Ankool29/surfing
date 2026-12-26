@@ -14,9 +14,9 @@ uniform float H = 2.2;          // hauteur de la vague (m)
 uniform float vie = 1.0;        // 0 : houle plate, 1 : pleine hauteur
 uniform float reste = 1.0;       // écume restante, s'efface en fin de vague
 uniform float creux = 1.0;      // 1 : tube, 0 : crête qui s'écroule
-uniform float casse = 1.0;      // 0 : la vague ne casse pas
+uniform sampler2D spot : filter_nearest, repeat_disable;   // par mètre de crête : heure de cassure, hauteur, creux, casse
+uniform float spot_z0 = -100.0;
 uniform float age_s = 0.0;      // secondes depuis le début de la cassure
-uniform float v_deroule = 4.0;
 uniform float tf = 0.7;         // temps de chute de la lèvre (s)
 uniform float c_onde = 5.0;
 uniform float z_vue = 0.0;      // centre du maillage le long de la crête
@@ -30,26 +30,37 @@ uniform vec2 ages = vec2(-7.0, 13.0);
 uniform vec4 sillage[40];
 uniform int n_sillage = 0;
 
+uniform vec4 surfeur = vec4(0.0);   // milieu du corps, et 1 s'il faut le laisser voir à travers le rideau du tube
+
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_mat;             // écume, translucidité, ombre, abscisse de l'eau
 varying float v_bout;           // 1 au bord de la lèvre
 varying float v_haut;
+varying float v_u;              // indice le long de la coupe
 
-float age_en(float z) {
-	float a = (age_s - abs(z) / v_deroule) / tf;
-	float g = textureLod(eau, vec2((z + z_monde) * 0.045, 0.37), 0.0).a - 0.5;   // cassure un peu irrégulière
-	a += g * 1.6 * smoothstep(-3.0, 0.5, a);
-	return mix(min(a, -3.5), a, casse);
+// Le spot à l'abscisse z (même calcul que VagueForme.spot_en).
+vec4 spot_en(float z) {
+	int n = textureSize(spot, 0).x;
+	float x = clamp(z - spot_z0, 0.0, float(n) - 1.001);
+	int i = int(x);
+	return mix(texelFetch(spot, ivec2(i, 0), 0), texelFetch(spot, ivec2(i + 1, 0), 0), x - float(i));
 }
 
-vec4 lire(int plan, int u, float a) {
+float age_en(float z, vec4 s) {
+	float a = (age_s - s.x) / tf;
+	float g = textureLod(eau, vec2((z + z_monde) * 0.045, 0.37), 0.0).a - 0.5;   // cassure un peu irrégulière
+	a += g * 1.6 * smoothstep(-3.0, 0.5, a);
+	return mix(min(a, -3.5), a, s.w);
+}
+
+vec4 lire(int plan, int u, float a, float cr) {
 	float q = clamp((a - ages.x) / (ages.y - ages.x), 0.0, 1.0) * float(na - 1);
 	int i = min(int(q), na - 2);
 	float f = q - float(i);
 	vec4 p = mix(texelFetch(formes, ivec3(u, i, plan), 0), texelFetch(formes, ivec3(u, i + 1, plan), 0), f);
 	vec4 s = mix(texelFetch(formes, ivec3(u, i, plan + 2), 0), texelFetch(formes, ivec3(u, i + 1, plan + 2), 0), f);
-	return mix(s, p, creux);
+	return mix(s, p, cr);
 }
 
 // Une vraie crête n'est pas une règle : bosses et creux le long de la vague (x : avance, y : hauteur, en H).
@@ -60,11 +71,11 @@ vec2 ondule(float z) {
 		0.085 * sin(q * 0.62 + temps * 0.17) + 0.055 * sin(q * 1.43 - temps * 0.29 + 0.7) + 0.028 * sin(q * 3.10 + temps * 0.55 + 2.1));
 }
 
-vec3 position(int u, float z, float a) {
-	vec4 p = lire(0, clamp(u, 0, nu - 1), a);
+vec3 position(int u, float z, float a, vec4 s) {
+	vec4 p = lire(0, clamp(u, 0, nu - 1), a, creux * s.z);
 	// L'épaule s'abaisse en s'éloignant de la cassure.
-	float h = H * vie * mix(0.30, 1.0, exp(min(a + 1.5, 0.0) / 9.0));
-	float l = H * mix(1.25, 1.0, vie);
+	float h = H * s.y * vie * mix(0.30, 1.0, exp(min(a + 1.5, 0.0) / 9.0));
+	float l = H * s.y * mix(1.25, 1.0, vie);
 	vec2 o = ondule(z) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, a));   // plus calme là où ça casse
 	return vec3(p.x * l + o.x * H * vie * smoothstep(0.0, 1.0, p.y), p.y * h * (1.0 + o.y), z);
 }
@@ -76,17 +87,22 @@ void vertex() {
 		v_mat = vec4(0.0, 0.0, 0.0, -v_pos.x);
 		v_bout = 0.0;
 		v_haut = 0.0;
+		v_u = 0.0;
 	} else {
 		int u = int(UV.x * float(nu - 1) + 0.5);
 		float w = UV.y * 2.0 - 1.0;
 		float z = z_vue + sinh(w * 4.2) / sinh(4.2) * etendue;   // mailles serrées autour de la cassure
-		float a = age_en(z);
-		vec3 p = position(u, z, a);
-		vec4 q0 = lire(0, u, a);
-		vec4 q1 = lire(1, u, a);
+		vec4 s = spot_en(z);
+		float cr = creux * s.z;
+		float a = age_en(z, s);
+		vec3 p = position(u, z, a, s);
+		vec4 q0 = lire(0, u, a, cr);
+		vec4 q1 = lire(1, u, a, cr);
 		float dz = 0.12 * H;
-		vec3 du = position(u + 2, z, a) - position(u - 2, z, a);
-		vec3 dv = position(u, z + dz, age_en(z + dz)) - position(u, z - dz, age_en(z - dz));
+		vec3 du = position(u + 2, z, a, s) - position(u - 2, z, a, s);
+		vec4 s1 = spot_en(z + dz);
+		vec4 s0 = spot_en(z - dz);
+		vec3 dv = position(u, z + dz, age_en(z + dz, s1), s1) - position(u, z - dz, age_en(z - dz, s0), s0);
 		vec3 n = cross(du, dv);
 		n = length(n) > 1e-7 ? normalize(n) : vec3(0.0, 1.0, 0.0);
 		float arc = q1.y * H;
@@ -100,8 +116,9 @@ void vertex() {
 		v_pos = p;
 		v_n = n;
 		v_mat = vec4(q0.z * reste, q0.w, q1.x * reste, arc);
-		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, a) : 0.0;
+		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, a) * smoothstep(0.2, 0.35, cr) : 0.0;
 		v_haut = p.y / H;
+		v_u = float(u);
 		VERTEX = p;
 	}
 }
@@ -110,6 +127,15 @@ void fragment() {
 	vec3 vers = v_pos - CAMERA_POSITION_WORLD;
 	float dist = length(vers);
 	vec3 V = -vers / dist;
+	if (surfeur.w > 0.0 && v_u > 82.0) {   // la lèvre seulement, jamais la face
+		// Eau tramée entre la caméra et lui, pleine à 1,5 m autour.
+		vec3 cs = surfeur.xyz - CAMERA_POSITION_WORLD;
+		float loin = length(cs);
+		float ecart = length(cross(cs / loin, -V)) * loin;
+		ivec2 q = ivec2(FRAGCOORD.xy) & ivec2(3);
+		int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
+		if (dist < loin - 0.45 && (float(b) + 0.5) / 16.0 < 0.80 * surfeur.w * smoothstep(1.5, 0.8, ecart)) discard;
+	}
 	vec2 m = vec2(v_pos.z + z_monde, v_mat.w - c_onde * temps);   // l'eau est aspirée vers la crête
 	vec4 t1 = texture(eau, m * vec2(0.10, 0.055));
 	vec4 t2 = texture(eau, m * vec2(0.27, 0.13) + vec2(0.31, temps * 0.02));
@@ -117,7 +143,7 @@ void fragment() {
 	float ec = v_mat.x;
 
 	// Bord de la lèvre déchiqueté.
-	if (v_bout > 0.80 && t2.b * 0.6 + t1.b * 0.4 < (v_bout - 0.80) * 3.2 && creux > 0.3) discard;
+	if (v_bout > 0.80 && t2.b * 0.6 + t1.b * 0.4 < (v_bout - 0.80) * 3.2) discard;
 
 	// Écume : réseau de bulles qui se remplit quand la quantité augmente ; veines étirées sur l'eau aspirée.
 	float reseau = t1.b * 0.55 + t2.b * 0.45;

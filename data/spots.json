@@ -1,0 +1,21 @@
+{
+	"nx": 260,
+	"nz": 150,
+	"dx": 2.0,
+	"dz": 4.0,
+	"lissage": 0.2,
+	"sin_max": 0.78,
+	"saut_max_m": 14.0,
+	"direction_max": 25.0,
+	"v_max_part": 0.84,
+	"v_min": 2.4,
+	"trou_max_m": 12.0,
+	"ride_min_s": 9.0,
+	"ride_max_s": 40.0,
+	"essais": 14,
+	"familles": ["Pointe", "Récif", "Bancs de sable"],
+	"depart": {"famille": 1, "graine": 1},
+	"pointe": {"angle": [58.0, 70.0], "marche": [0.12, 0.18], "plateau": [1.9, 2.1], "bruit": 0.10},
+	"recif": {"angle": [55.0, 70.0], "marche": [0.12, 0.18], "plateau": [1.9, 2.1], "bruit": 0.08},
+	"bancs": {"pente": 0.022, "creux": [1.5, 2.2], "large": [40.0, 60.0], "chenal": 0.5, "long": 85.0, "bruit": 0.12}
+}

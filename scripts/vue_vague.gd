@@ -16,6 +16,8 @@ var _tube := 0.0             # 0 vue de l'épaule, 1 vue dans l'axe du tube
 var _cible := Vector3.ZERO
 var _sillage: Array[Vector4] = []
 var _prochain := 0.0
+var _tex_spot: ImageTexture
+var _voir := 0.0             # transparence du rideau devant le surfeur
 
 func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	fv = config
@@ -96,16 +98,17 @@ func _gouttes(n: int) -> ArrayMesh:
 			st.add_vertex(Vector3.ZERO)
 	return st.commit()
 
-## Réglages venus de la physique (HouleSim), vitesse de déroulement et vitesse de l'onde (m/s).
-func regler(sim: HouleSim, v: float, c: float) -> void:
-	forme.regler(sim, v, c)
+## La vague à surfer (une entrée de SpotSim.rides).
+func regler(ride: Dictionary) -> void:
+	forme.regler(ride)
+	_tex_spot = ImageTexture.create_from_image(Image.create_from_data(SpotSim.N_TABLE, 1, false, Image.FORMAT_RGBAF, forme.table.to_byte_array()))
 	recommencer(-fv.montee_s)
 	for m in mats:
 		m.set_shader_parameter("H", forme.H)
-		m.set_shader_parameter("v_deroule", v)
+		m.set_shader_parameter("spot", _tex_spot)
+		m.set_shader_parameter("spot_z0", float(SpotSim.Z0))
 		m.set_shader_parameter("tf", forme.tf)
-		m.set_shader_parameter("c_onde", c)
-		m.set_shader_parameter("casse", forme.casse)
+		m.set_shader_parameter("c_onde", forme.c)
 
 func recommencer(depuis: float) -> void:
 	surfeur.recommencer(depuis)
@@ -121,6 +124,9 @@ func avancer(delta: float) -> void:
 	if (surfeur.etat == Surfeur.CHUTE or surfeur.etat == Surfeur.FINI) and surfeur.t_etat > surfeur.fs.reprise_s:
 		recommencer(surfeur.fs.reprise_t)
 	corps.actualiser(delta)
+	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
+	var milieu := surfeur.p + Vector3(0, 0.45, 0) + surfeur.n * 0.3
+	mats[0].set_shader_parameter("surfeur", Vector4(milieu.x, milieu.y, milieu.z, _voir))
 	_maj_sillage(delta)
 	var suivi := surfeur.etat == Surfeur.DEBOUT
 	# La caméra suit le surfeur ; avant le départ et après la chute, elle reste où elle est.

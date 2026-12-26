@@ -99,7 +99,7 @@ func _houle(sim: HouleSim, forme: VagueForme, h0: float, periode: float, pente: 
 	sim.pente = pente
 	sim.recalculer()
 	var c := sqrt(9.81 * (sim.h_casse + sim.H_casse))
-	forme.regler(sim, c / tan(deg_to_rad(angle)), c)
+	forme.regler_droite(sim, c / tan(deg_to_rad(angle)), c)
 
 func _verifier(nom: String, obtenu: float, attendu: float, tol: float) -> void:
 	var ecart := absf(obtenu - attendu) / absf(attendu)
