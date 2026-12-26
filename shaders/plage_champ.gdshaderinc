@@ -6,7 +6,8 @@ uniform sampler2D eau : repeat_enable, filter_linear_mipmap;
 uniform vec3 soleil;
 uniform float temps;
 uniform float periode = 12.0;
-uniform float serre = 0.5;
+uniform float serre = 0.35;
+uniform float serre_z = 0.5;
 uniform float relief = 1.7;
 uniform float rivage = 600.0;
 uniform vec2 pas = vec2(2.0, 4.0);
@@ -23,7 +24,7 @@ vec4 lis(sampler2D t, vec2 m) {     // bilinéaire à la main : la phase demande
 }
 
 vec2 metres(vec2 v) {               // écran (x, z) vers la grille du spot
-	return vec2(v.x / serre + rivage, v.y + 0.5 * float(textureSize(champ, 0).x - 1) * pas.y);
+	return vec2(v.x / serre + rivage, v.y / serre_z + 0.5 * float(textureSize(champ, 0).x - 1) * pas.y);
 }
 
 // La vague au point m : hauteur (m), écart à la crête (m, > 0 devant), cassé (0 à 1), H local.

@@ -43,7 +43,8 @@ Secondes debout, secondes dans le tube comptées plus fort, rollers, vitesse max
 Technique : une seule nappe et un shader qui lit une petite texture donnée par `SpotSim` (phase, hauteur, distance à la cassure). Le décor est fait par script ; PixelLab seulement pour les éléments dessinés (rochers, herbes), si le rendu par script ne suffit pas.
 
 ## Choix faits en codant
-- Mise en scène de la plage : profondeur resserrée de moitié et vagues dessinées 1,7 fois plus hautes, sinon une vague de 2 m à 300 m ne ferait que 2 ou 3 pixels. Place et heure de la cassure restent celles du calcul.
+- Retour du joueur (2026-12-26) : de la dune, on ne se rend pas compte des vagues. La vue s'ouvre maintenant au bord de l'eau, un peu après la fin de la vague, d'où on la voit venir et dérouler ; le regard reste sur la cassure quand on marche. La dune et les jumelles restent accessibles d'un geste vertical.
+- Mise en scène : rivage ramené à 60 m derrière la cassure, distances réduites de moitié, hauteur des vagues doublée. Place et heure de la cassure restent celles du calcul.
 - Le doigt glissé sur le côté tourne la tête (la pointe ne tient pas en entier à l'écran) ; on change de spot avec les boutons « Autre spot ».
 - Pas de choix du pic en touchant la mer : deux boutons, « Surfer la gauche » et « Surfer la droite », selon les vagues qui existent.
 - L'atténuation d'une côte de travers n'est pas ajoutée à la main : le calcul de réfraction la contient déjà.

@@ -48,7 +48,7 @@ func _init(taille: Vector2) -> void:
 	_titre.offset_top = 14
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_conseil = _texte(Vector2.ZERO, 8)
-	_conseil.text = "Glisse pour regarder autour, vers le haut pour les jumelles"
+	_conseil.text = "Glisse sur le côté pour marcher, vers le haut pour les jumelles, vers le bas pour monter sur la dune"
 	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_conseil.offset_top = 34
 	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -226,7 +226,7 @@ func avancer(delta: float) -> void:
 		_b_gauche.visible = sens.is_empty() or -1 in sens
 		_b_droite.visible = 1 in sens
 		_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
-	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6)]).replace(".", ",")
+	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h\n%d images/s" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6), Engine.get_frames_per_second()]).replace(".", ",")
 	_aide -= delta
 	_titre.text = "%s  (%d sur %d)" % [jour.noms[i_spot], i_spot + 1, jour.spots.size()] if la else "En route vers la plage…"
 	_conseil.visible = etat == PLAGE and _aide > 0.0
@@ -235,8 +235,7 @@ func avancer(delta: float) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if etat == PLAGE and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		vue.regard = clampf(vue.regard - e.relative.x / size.x * lerpf(1.8, 0.7, vue.zoom), -1.0, 1.0)
-		vue.zoom = clampf(vue.zoom - e.relative.y / size.y * 1.6, 0.0, 1.0)
+		vue.bouger(-e.relative.x / size.x * lerpf(0.7, 0.35, maxf(vue.zoom, 0.0)), -e.relative.y / size.y * 1.6)
 
 ## Petite icône de plage : soleil, mer, sable (16 × 14 pixels).
 static func icone() -> Texture2D:

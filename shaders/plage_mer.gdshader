@@ -3,12 +3,12 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/ciel.gdshaderinc"
 #include "res://shaders/plage_champ.gdshaderinc"
-uniform float x_large = -1400.0;
+uniform float x_large = -1000.0;
 varying vec3 v_pos;
 
 void vertex() {
 	float u = 1.0 - UV.y;
-	vec2 v = vec2(mix(3.0, x_large, pow(u, 2.6)), (UV.x - 0.5) * mix(700.0, 3600.0, pow(u, 2.0)));
+	vec2 v = vec2(mix(3.0, x_large, pow(u, 3.0)), (UV.x - 0.5) * mix(420.0, 3000.0, pow(u, 2.0)));
 	vec4 c, f;
 	vec4 o = onde(metres(v), c, f);
 	v_pos = vec3(v.x, o.x * relief * smoothstep(1.0, -6.0, v.x), v.y);
@@ -51,12 +51,17 @@ void fragment() {
 	float mince = face * smoothstep(0.35, 1.0, o.x / max(H, 0.1));
 	corps = mix(corps, vec3(0.05, 0.13, 0.20), face * 0.8);
 	corps = mix(corps, vec3(0.20, 0.55, 0.47), mince * 0.85);
+	// Filets d'eau aspirés vers la crête : ils dessinent le galbe, comme dans la vague surfée.
+	float haut = o.x / max(H, 0.1);
+	float filet = texture(eau, vec2(m.y * 0.085 + 0.2, haut * 0.10 - temps * 0.05)).a * 0.6 + texture(eau, vec2(m.y * 0.23, haut * 0.16 - temps * 0.08)).a * 0.4;
+	corps *= 1.0 + (filet - 0.5) * 1.9 * face * (1.0 - 0.5 * clapot);
+	corps += vec3(0.05, 0.20, 0.20) * face * smoothstep(0.54, 0.70, filet) * smoothstep(0.15, 0.6, haut);
 	vec3 col = mix(corps, reflet, fresnel * mix(0.85, 0.35, face));
 	// Chemin de lumière sous le soleil.
 	float az = dot(normalize(vers.xz), normalize(soleil.xz));
 	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 60.0);
 	float route = smoothstep(0.985, 1.0, az);
-	col += vec3(1.0, 0.62, 0.28) * (eclat * 0.9 + route * smoothstep(0.52, 0.70, t2.a * 0.5 + t1.a * 0.5 + route * 0.06) * 0.55) * (1.0 - face);
+	col += vec3(1.0, 0.62, 0.28) * (eclat * 0.9 + route * smoothstep(0.52, 0.70, t2.a * 0.5 + t1.a * 0.5 + route * 0.06) * 0.55) * (1.0 - face) * (1.0 - smoothstep(0.08, 0.30, abs(ex) * relief / (2.0 * d)));
 
 	// Mousse : la lèvre et le rouleau, puis la dentelle laissée derrière, que la vague suivante efface.
 	float reseau = t1.b * 0.4 + t2.b * 0.6;
@@ -66,12 +71,13 @@ void fragment() {
 	float derriere = s < 0.0 ? exp(s / 26.0) : 0.0;
 	float avant = s > 0.0 ? 0.30 * exp(-(7.0 * 14.0 - s) / 40.0) : 0.0;
 	float ec = max(rouleau * 1.15, cass * max(derriere * 0.78, avant) * smoothstep(0.0, 25.0, c.z + 8.0));
+	ec *= smoothstep(0.10, 0.55, c.y);                          // les rouleaux usés ne blanchissent plus l'eau
 	float dense = smoothstep(0.0, 0.18, reseau - (1.0 - ec) * 0.98);
 	// Tube : ombre sous la lèvre juste après la cassure, liseré clair sur la crête qui va casser.
 	float tube = ouverte * cass * smoothstep(0.35, 1.0, c.w) * smoothstep(0.3 * H, 0.8 * H, s) * smoothstep(2.0 * H + 1.5, 1.0 * H, s);
 	dense *= 1.0 - 0.85 * tube;
 	col = mix(col, vec3(0.05, 0.06, 0.13), tube * 0.85);
-	float lisere = smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(420.0, 200.0, dist);
+	float lisere = smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(320.0, 150.0, dist);
 	dense = max(dense, lisere * 0.8);
 	// Moutons du vent de mer.
 	float mouton = smoothstep(0.0, 0.14, textureLod(eau, (q - der) * vec2(0.034, 0.10), 0.0).a - mix(1.0, 0.57, clapot));
