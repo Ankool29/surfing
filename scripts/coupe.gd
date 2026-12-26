@@ -27,6 +27,8 @@ var ecran_face: TextureRect
 var angle := 50.0
 var sens := 1.0
 var bouton_sens: Button
+var pouce: Pouce
+var annonce: Label               # consigne ou raison de la chute, au centre
 var boite: VBoxContainer         # panneau de réglages, repliable
 
 func _ready() -> void:
@@ -67,11 +69,25 @@ func _ready() -> void:
 	ecran_face.visible = false
 	add_child(ecran_face)
 
+	mouse_filter = MOUSE_FILTER_IGNORE   # les touchers hors des boutons vont au pouce
+	pouce = Pouce.new()
+	pouce.appui.connect(func() -> void: vue_vague.surfeur.se_lever())
+	add_child(pouce)
+
 	theme = Theme.new()
 	theme.default_font_size = 8
 	info = Label.new()
 	info.position = Vector2(4, 2)
 	add_child(info)
+	annonce = Label.new()
+	annonce.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	annonce.offset_top = 38
+	annonce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	annonce.add_theme_font_size_override("font_size", 14)
+	annonce.add_theme_color_override("font_outline_color", Color("251b38"))
+	annonce.add_theme_constant_override("outline_size", 5)
+	annonce.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(annonce)
 	var bouton_reglages := Button.new()
 	bouton_reglages.text = "Réglages"
 	bouton_reglages.position = Vector2(taille.x - 50, 2)
@@ -187,6 +203,8 @@ func _basculer_vue() -> void:
 		_relancer_tube()
 	ecran_proche.visible = vue == 1
 	ecran_face.visible = vue == 2
+	pouce.visible = vue == 2
+	annonce.visible = vue == 2
 	if vue_vague != null:
 		vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vue == 2 else SubViewport.UPDATE_DISABLED
 	bouton_vue.text = ["Vue rapprochée", "Vue de face", "Vue large"][vue]
@@ -199,13 +217,17 @@ func _changer_sens() -> void:
 	bouton_sens.text = "Vague droite" if sens > 0.0 else "Vague gauche"
 	_maj_face()
 
-## Vitesse de déroulement le long de la crête : v = c / tan(α), c = √(g·h) au point de déferlement.
+## Vitesse de la vague qui casse : √(g·(h + H)), l'onde solitaire, plus juste que √(g·h) pour une vague haute.
+func _c_onde() -> float:
+	return sqrt(9.81 * maxf(sim.h_casse + sim.H_casse, 0.6))
+
+## Vitesse de déroulement le long de la crête : v = c / tan(α).
 func _v_deroule() -> float:
-	return sqrt(9.81 * maxf(sim.h_casse, 0.3)) / tan(deg_to_rad(angle))
+	return _c_onde() / tan(deg_to_rad(angle))
 
 func _maj_face() -> void:
 	if vue_vague != null:
-		vue_vague.regler(sim, _v_deroule())
+		vue_vague.regler(sim, _v_deroule(), _c_onde())
 		ecran_face.flip_h = sens < 0.0
 
 func _relancer_tube() -> void:
@@ -213,6 +235,27 @@ func _relancer_tube() -> void:
 	mat_proche.set_shader_parameter("x_debut", 2.0 * tube.x_piston)
 	for nom in ["y_mer", "hl", "pente", "xp", "xq", "pente_abs"]:
 		mat_proche.set_shader_parameter(nom, tube.get(nom))
+
+func _afficher_ride() -> void:
+	var s := vue_vague.surfeur
+	var texte := "Vague de %.1f m, %d images/s" % [vue_vague.forme.H, Engine.get_frames_per_second()]
+	if s.etat == Surfeur.DEBOUT:
+		texte = "%d km/h   %.1f s" % [roundi(s.vitesse_sol() * 3.6), s.t_ride]
+		if s.t_tube > 0.0:
+			texte += "   tube %.1f s" % s.t_tube
+		texte += "\n%d images/s" % Engine.get_frames_per_second()
+	info.text = texte.replace(".", ",")
+	match s.etat:
+		Surfeur.RAME:
+			annonce.text = "Touche l'écran pour te lever !" if s.pret else ""
+		Surfeur.DEBOUT:
+			annonce.text = "Glisse le pouce pour diriger" if s.t_ride < 2.5 and pouce.vecteur == Vector2.ZERO else ""
+		_:
+			annonce.text = s.message
+			if s.t_ride > 0.0:
+				annonce.text += ("\n%.1f s, %d km/h max" % [s.t_ride, roundi(s.v_max * 3.6)]).replace(".", ",")
+				if s.t_tube > 0.3:
+					annonce.text += (", tube %.1f s" % s.t_tube).replace(".", ",")
 
 func _exit_tree() -> void:
 	if tube != null:
@@ -229,8 +272,10 @@ func _process(delta: float) -> void:
 			tube.n_part, tube.duree_calcul_ms, tube.temps_simule / maxf(delta, 0.001), tube.cellule * (tube.nx - 2.0 * tube.x_piston) / size.x]).replace(".", ",")
 		return
 	if vue == 2:
+		# Le surfeur file vers la gauche de l'écran sur une droite, vers la droite sur une gauche.
+		vue_vague.surfeur.commande = Vector2(pouce.vecteur.x * -sens, pouce.vecteur.y)
 		vue_vague.avancer(delta * VITESSES[i_vitesse])
-		info.text = ("Déferlement %s, vague de %.1f m, déroulement %.1f m/s, %d images/s" % [TYPES[sim.type_deferlement], vue_vague.H, _v_deroule(), Engine.get_frames_per_second()]).replace(".", ",")
+		_afficher_ride()
 		return
 	t += delta * VITESSES[i_vitesse]
 	sim.echantillonner(t)

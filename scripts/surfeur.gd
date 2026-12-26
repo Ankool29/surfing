@@ -1,0 +1,239 @@
+## Physique du surfeur : un point qui glisse sur la nappe de VagueForme. Aucun nœud.
+## Repère de la vague : l'eau y remonte la face. La planche avance par rapport à l'eau, freinée le long de
+## son axe et tenue par le rail en travers ; la pesanteur le long de la pente est le moteur.
+class_name Surfeur
+extends RefCounted
+
+enum { RAME, DEBOUT, CHUTE, FINI }
+
+const PAS := 1.0 / 120.0
+
+var fs: Dictionary
+var vague: VagueForme
+var etat := RAME
+var message := ""            # raison de la fin du ride
+var u := 5.0
+var z := 0.0
+var p := Vector3.ZERO        # pieds, sur l'eau
+var v := Vector3.ZERO        # vitesse dans le repère de la vague
+var n := Vector3.UP          # normale à l'eau
+var tu := Vector3.LEFT       # vers le haut de la face
+var tl := Vector3.BACK       # le long de la crête, vers l'épaule
+var cap := Vector3.RIGHT     # axe de la planche
+var acc := Vector3.ZERO      # accélération ressentie (lissée), pour les postures
+var virage := 0.0            # effort latéral du rail (m/s²)
+var baisse := 0.0            # 0 debout, 1 accroupi
+var dans_tube := false
+var pret := false            # la vague porte : on peut se lever
+var t_etat := 0.0            # temps passé dans l'état
+var t_ride := 0.0
+var t_tube := 0.0
+var v_max := 0.0
+var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
+var _mousse := 0.0
+var _reste := 0.0
+
+func _init(config: Dictionary, forme: VagueForme) -> void:
+	fs = config
+	vague = forme
+	recommencer(-forme.fv.montee_s)
+
+func recommencer(depuis: float) -> void:
+	vague.nouvelle_vague(depuis)
+	_etat(RAME)
+	message = ""
+	z = fs.depart_z
+	commande = Vector2.ZERO
+	dans_tube = false
+	pret = false
+	baisse = 0.0
+	t_ride = 0.0
+	t_tube = 0.0
+	v_max = 0.0
+	_mousse = 0.0
+	virage = 0.0
+	acc = Vector3.ZERO
+	# Placé devant la vague pour que la face arrive sous lui juste avant la cassure.
+	vague.viser(z)
+	var x: float = 1.9 * vague.H + (vague.c - fs.rame_vitesse) * (-1.9 - depuis)
+	u = VagueForme.U_PIED
+	while u > 1.0 and vague.pt(u).x < x:
+		u -= 0.25
+	_reperes()
+	v = tu * (vague.c - fs.rame_vitesse)
+	cap = -tu
+
+func _etat(e: int) -> void:
+	etat = e
+	t_etat = 0.0
+
+func _fin(e: int, raison: String) -> void:
+	message = "Trop tard : la vague a cassé sur toi" if etat == RAME and e == CHUTE else raison
+	_etat(e)
+
+## Appui sur l'écran : se lever.
+func se_lever() -> void:
+	if etat != RAME or tu.y < 0.10:
+		return
+	if not pret:
+		_fin(FINI, "Trop tôt : la vague passe dessous")
+		return
+	_etat(DEBOUT)
+	t_ride = 0.0
+	t_tube = 0.0
+	v_max = 0.0
+
+func vitesse_sol() -> float:
+	return (v + Vector3(vague.c, 0, 0)).length()
+
+func avancer(delta: float) -> void:
+	_reste += delta
+	while _reste >= PAS:
+		_reste -= PAS
+		vague.avancer(PAS)
+		t_etat += PAS
+		if etat == RAME or etat == DEBOUT:
+			_glisser(PAS)
+		elif etat == FINI:
+			_deriver(PAS)
+
+func _reperes() -> void:
+	vague.viser(z + 0.12)
+	var tz := vague.pt(u)
+	vague.viser(z - 0.12)
+	tz -= vague.pt(u)
+	vague.viser(z)
+	p = vague.pt(u)
+	tu = (vague.pt(u + 1.0) - vague.pt(u - 1.0)).normalized()
+	n = tu.cross(tz).normalized()
+	tl = n.cross(tu)
+
+func _eau() -> Vector3:
+	# Écoulement permanent dans le repère de la vague (Bernoulli) : rapide au pied, presque nul en haut.
+	return tu * sqrt(maxf(vague.c * vague.c - 2.0 * fs.g * maxf(p.y, 0.0), 0.6))
+
+func _glisser(dt: float) -> void:
+	var g: float = fs.g
+	var pes := Vector3(0, -g, 0)
+	pes -= n * pes.dot(n)
+	var eau := _eau()
+	var r := v - eau
+	var but := -tu
+	var frein := 0.0
+	var k: float = fs.trainee
+	if etat == DEBOUT:
+		var cmd := commande if commande.length() > fs.zone_morte else Vector2.ZERO
+		var dir := Vector2(cmd.x + fs.biais_avant, cmd.y)
+		if t_etat < 0.7 and cmd == Vector2.ZERO:
+			dir = Vector2(0.6, -0.7)                    # le drop, si on ne touche à rien
+		elif absf(cmd.y) < 0.35:
+			# Aide : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face.
+			var ecart_h: float = (fs.hauteur_ideale - p.y / maxf(vague._h, 0.2)) * fs.aide
+			dir.y += clampf(ecart_h, -0.6, 0.6) * (1.0 - absf(cmd.y) / 0.35)
+		# Trop haut sur une paroi verticale : le rail redescend de lui-même.
+		if tu.y > 0.93 and dir.y > 0.0:
+			dir.y *= clampf((0.995 - tu.y) / 0.065, 0.0, 1.0)
+		if t_etat < 0.6:
+			dir.y = minf(dir.y, -0.35)                  # on descend toujours un peu en se levant
+		# Sous une lèvre qui va partir, on plafonne juste avant l'arête ; sur l'épaule, on peut sortir par le haut.
+		if dir.y > 0.0 and vague.a > -1.3:
+			dir.y *= clampf((0.90 - p.y / maxf(vague._h, 0.2)) / 0.18, 0.0, 1.0)
+		dir = dir.normalized() if dir.length() > 0.05 else Vector2(0.1, -0.1).normalized()
+		# On commande la trajectoire vue de la plage : quel cap, à cette vitesse dans l'eau, la donne,
+		# compte tenu de l'eau qui monte et du léger dérapage dû à la pente ?
+		var route := tl * dir.x + tu * dir.y
+		var derive: Vector3 = eau + pes / fs.accroche
+		var allure := maxf(r.length(), 2.0)
+		var long := route.dot(derive)
+		var avance := long + sqrt(maxf(long * long - derive.length_squared() + allure * allure, 0.0))
+		but = (route * avance - derive).normalized()
+		frein = clampf(-cmd.x - 0.15, 0.0, 1.0) * fs.frein
+	else:
+		k = fs.trainee_couche
+	cap = (cap - n * cap.dot(n)).normalized()
+	var ecart := cap.signed_angle_to(but, n)
+	cap = cap.rotated(n, clampf(ecart, -fs.rotation * dt, fs.rotation * dt))
+	var rl := r.dot(cap)
+	var rt := r - cap * rl
+	var f: Vector3 = pes - cap * signf(rl) * (fs.trainee_fixe + k * (1.0 + frein) * rl * rl + frein)
+	var rail: Vector3 = -rt * minf(fs.accroche, fs.accroche_max / maxf(rt.length(), 0.01))
+	f += rail
+	if etat == RAME:
+		f += cap * fs.rame_poussee * maxf(1.0 - rl / fs.rame_vitesse, 0.0)
+	virage = lerpf(virage, rail.dot(cap.cross(n)), 0.12)
+	acc = acc.lerp(f, 0.08)
+	v += f * dt
+	_deplacer(dt)
+	if etat == DEBOUT:
+		t_ride += dt
+		v_max = maxf(v_max, vitesse_sol())
+	_regles(dt)
+
+## Ride fini : il ralentit et la vague passe sous lui.
+func _deriver(dt: float) -> void:
+	v = v.lerp(tu * (vague.c - 1.0), dt * 2.5)
+	acc = acc.lerp(Vector3.ZERO, dt * 5.0)
+	virage = lerpf(virage, 0.0, dt * 5.0)
+	if u > VagueForme.U_LEVRE - 1.5 and u < 129.0:
+		u = 129.0                                   # de l'autre côté de la crête
+	_deplacer(dt)
+
+## Avance puis se recolle à la nappe, sans perdre d'énergie dans la courbure.
+func _deplacer(dt: float) -> void:
+	var voulu := p + v * dt
+	z += v.z * dt
+	vague.viser(z)
+	for _i in 2:
+		var pas := vague.pt(u + 0.5) - vague.pt(u - 0.5)
+		u = clampf(u + clampf((voulu - vague.pt(u)).dot(pas) / maxf(pas.length_squared(), 1e-6), -2.0, 2.0), 1.0, 172.0 if etat == FINI else 90.0)
+	_reperes()
+	var norme := v.length()
+	v -= n * v.dot(n)
+	if v.length() > 1e-4:
+		v = v.normalized() * norme
+
+func _regles(dt: float) -> void:
+	var a := vague.a
+	pret = etat == RAME and tu.y > fs.pente_depart
+	if vague.t > vague.duree() + 2.5:
+		_fin(FINI, "Vague terminée")
+		return
+	# Passage derrière la crête.
+	if u > VagueForme.U_LEVRE - 1.5:
+		if etat == RAME:
+			_fin(FINI, "Trop tard : la vague est passée")
+		elif a > -0.4 and vague.creux > 0.3:
+			_fin(CHUTE, "Emporté par la lèvre")
+		else:
+			_fin(FINI, "Sorti par l'arrière")
+		return
+	if n.y < 0.02:
+		_fin(CHUTE, "Emporté par la lèvre")
+		return
+	# Lèvre au-dessus ou sur la tête.
+	dans_tube = false
+	if a > 0.0 and vague.creux > 0.3 and u > VagueForme.U_PIED - 8.0:
+		var taille: float = lerpf(fs.taille, fs.taille_baissee, baisse) if etat == DEBOUT else 0.35
+		var axe := (n + Vector3.UP).normalized()
+		var bout := vague.pt(VagueForme.U_BOUT)
+		dans_tube = etat == DEBOUT and a > 0.35 and p.x < bout.x + 0.15 and u > VagueForme.U_PIED - 3.0
+		# Collé à la paroi, il est sous la voûte : seule la partie qui tombe devant lui est dangereuse.
+		var abri: bool = p.x < bout.x - fs.abri and vague.ecume(u) < 0.5
+		for i in (9 if a > 0.3 and not abri else 0):
+			var q := vague.pt(VagueForme.U_LEVRE + 4.0 + i * 2.35)
+			for j in 3:
+				if q.distance_to(p + axe * taille * (0.4 + 0.3 * j)) < fs.marge_levre:
+					_fin(CHUTE, "La lèvre t'est tombée dessus")
+					return
+	if dans_tube:
+		t_tube += dt
+	var vise := 1.0 if dans_tube or (a > -0.5 and vague.creux > 0.3 and tu.y > 0.5) else clampf(absf(virage) / 26.0, 0.12, 0.75)
+	baisse = move_toward(baisse, vise, dt * 4.5)
+	# Mousse.
+	_mousse = _mousse + dt if vague.ecume(u) > 0.62 and a > 0.2 else maxf(_mousse - dt, 0.0)
+	if _mousse > fs.tolerance_mousse_s:
+		_fin(CHUTE, "Rattrapé par la mousse")
+		return
+	# Nez planté : on arrive droit en bas, à pleine vitesse.
+	if etat == DEBOUT and p.y < 0.10 * vague.H and tu.y < 0.25 and v.x > 3.2 and v.normalized().x > 0.90:
+		_fin(CHUTE, "Planche plantée")

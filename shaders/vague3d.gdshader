@@ -26,6 +26,10 @@ uniform int nu = 176;
 uniform int na = 256;
 uniform vec2 ages = vec2(-7.0, 13.0);
 
+// Sillage : derniers passages de la planche (z, abscisse de l'eau, âge en s, force), du plus récent au plus ancien.
+uniform vec4 sillage[40];
+uniform int n_sillage = 0;
+
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_mat;             // écume, translucidité, ombre, abscisse de l'eau
@@ -119,6 +123,23 @@ void fragment() {
 	float reseau = t1.b * 0.55 + t2.b * 0.45;
 	float dense = smoothstep(0.0, 0.16, reseau - (1.0 - ec) * 0.98);
 	dense = max(dense, smoothstep(0.80, 0.95, ec));
+
+	float trace = 0.0;
+	if (!plan_eau) {
+		for (int i = 0; i + 1 < n_sillage; i++) {
+			vec4 s0 = sillage[i];
+			vec4 s1 = sillage[i + 1];
+			vec2 ab = s1.xy - s0.xy;
+			float k = clamp(dot(m - s0.xy, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
+			float age = mix(s0.z, s1.z, k);
+			float largeur = 0.10 + 0.30 * age;
+			float d = length(m - s0.xy - ab * k) / largeur;
+			// Remous blanc sous la planche, qui s'élargit et se troue en vieillissant.
+			float force = mix(s0.w, s1.w, k) * (1.0 - age / 2.8);
+			trace = max(trace, force * (1.0 - d) * mix(1.25, 0.85, clamp(age * 1.5, 0.0, 1.0)));
+		}
+		dense = max(dense, smoothstep(0.08, 0.26, trace - (1.0 - reseau) * 0.62));
+	}
 
 	vec3 N = normalize(v_n);
 	vec2 r = (t1.rg - 0.5) * 1.1 + (t2.rg - 0.5) * 0.8 + (t3.rg - 0.5) * 0.7;

@@ -1,6 +1,6 @@
 # Étape 5 — Le surfeur
 
-Statut : En cours (cahier à valider)
+Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
 
 ## Objectif
 Prendre la vague et la surfer : ramer, se lever, descendre la face, remonter, rester devant la mousse, entrer dans le tube. La glisse vient de la physique, pas d'animations toutes faites.
@@ -36,6 +36,15 @@ Figures aériennes, score et objectifs, choix de planche, son, spots et vent.
 
 ## Contrôle sans écran
 Banc `tools/banc_surfeur.gd` : conservation de l'énergie sans frottement (à 2 %), vitesse en bas de descente comparée à √(c² + 2gH), pilote automatique qui tient une vague entière à 50° et qui échoue à 30° sur petite houle.
+
+## Choix faits en codant
+- Vitesse de l'onde : c = √(g·(h + H)) (onde solitaire) au lieu de √(g·h), trop lente pour une vague haute ; la vague déroule donc un peu plus vite qu'à l'étape 4 (5,1 m/s au lieu de 3,5 par défaut).
+- Aide discrète : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face (`aide`, `hauteur_ideale`).
+- Le pouce commande la trajectoire vue de la plage ; le cap de la planche en est déduit exactement.
+- Au fond du tube, la caméra passe dans l'axe de l'ouverture.
+
+## Résultats sans écran (2026-12-26)
+Énergie conservée à 0,0 % sans frottement ; pilote : 10 vagues sur 10 tenues devant la cassure, 10 sur 10 avec plus de 3 s dans le tube ; vitesses maximales 35 km/h (2 m) et 50 à 56 km/h (4 m) ; échec attendu à 30° sur petite houle.
 
 ## Sources
 - Énergie du surfeur, vitesses par style de vague : D. T. Sandwell (Scripps), *Physics of Surfing* — https://topex.ucsd.edu/ps/energy.pdf.2006

@@ -9,3 +9,5 @@
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
 - Vue de face 3D : une seule vague à la fois ; la houle suivante ne se voit qu'au loin.
 - Vue de face 3D : les filets de lumière sur la face sont un peu réguliers sur les grosses houles.
+- Surfeur : sans rien toucher après s'être levé, on tient la vague par défaut jusqu'au bout (aide peut-être trop forte ; `aide` dans `data/surfeur.json`).
+- Surfeur : en réglant très bas la houle, le tube est plus petit que lui ; il n'y est pas compté.

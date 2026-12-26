@@ -1,5 +1,11 @@
-## Filme la vue de face : /tmp/film/XXXX.jpg à 15 images/s, de T0 à T1 secondes (0 = début de la cassure).
+## Filme un ride du pilote automatique : /tmp/film/XXXX.jpg à 15 images/s.
+## AGE : âge de déferlement visé (−0,8 devant, 0,7 dans le tube) ; DUREE en s ; PENTE, H0, ANGLE facultatifs.
 extends SceneTree
+
+const Pilote := preload("res://tools/pilote.gd")
+
+func _env(nom: String, defaut: float) -> float:
+	return float(OS.get_environment(nom)) if OS.get_environment(nom) != "" else defaut
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/film")
@@ -9,13 +15,17 @@ func _initialize() -> void:
 	while scene.vue != 2:
 		scene._basculer_vue()
 	scene.set_process(false)
-	scene.info.text = ""
-	var v = scene.vue_vague
-	v.t = float(OS.get_environment("T0"))
-	v.temps = 20.0
-	var n := int((float(OS.get_environment("T1")) - v.t) * 15.0)
-	for i in n:
-		v.avancer(1.0 / 15.0)
+	scene.sim.pente = _env("PENTE", 0.08)
+	scene.sim.H0 = _env("H0", 1.5)
+	scene.angle = _env("ANGLE", 50.0)
+	scene.sim.recalculer()
+	scene._maj_face()
+	var pilote := Pilote.new(_env("AGE", -0.8))
+	for i in int(_env("DUREE", 12.0) * 15.0):
+		for _k in 4:
+			pilote.piloter(scene.vue_vague.surfeur)
+			scene.vue_vague.avancer(1.0 / 60.0)
+		scene._afficher_ride()
 		await process_frame
 		await process_frame
 		root.get_texture().get_image().save_jpg("/tmp/film/%04d.jpg" % i, 0.93)

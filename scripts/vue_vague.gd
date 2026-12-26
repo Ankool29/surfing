@@ -8,13 +8,14 @@ var fv: Dictionary
 var camera: Camera3D
 var ciel: MeshInstance3D
 var mats: Array[ShaderMaterial] = []
-var H := 2.2                 # hauteur au déferlement (m)
-var periode := 10.0
-var v_deroule := 4.0
-var t := 0.0                 # secondes depuis le début de la cassure (négatif : la houle monte)
-var temps := 0.0
-var creux := 1.0             # 1 : tube, 0 : crête qui s'écroule
-var _z_monde := 0.0
+var forme: VagueForme        # la vague (horloge, forme), partagée avec la physique du surfeur
+var surfeur: Surfeur
+var corps: CorpsSurfeur
+var _z_cam := 0.0
+var _tube := 0.0             # 0 vue de l'épaule, 1 vue dans l'axe du tube
+var _cible := Vector3.ZERO
+var _sillage: Array[Vector4] = []
+var _prochain := 0.0
 
 func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	fv = config
@@ -22,11 +23,11 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	size = Vector2i(roundi(h * taille_ecran.x / taille_ecran.y), h)
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	t = -fv.montee_s
 
 	var eau: Image = (load("res://art/vague3d/eau.png") as Texture2D).get_image()
 	eau.decompress()
 	eau.generate_mipmaps()
+	forme = VagueForme.new(fv, FileAccess.get_file_as_bytes("res://data/vague3d.bin").to_float32_array(), eau)
 	var tex_eau := ImageTexture.create_from_image(eau)
 	var soleil := Vector3(fv.soleil[0], fv.soleil[1], fv.soleil[2]).normalized()
 
@@ -68,6 +69,9 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	camera.near = 0.1
 	camera.far = 4000.0
 	add_child(camera)
+	surfeur = Surfeur.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur.json")), forme)
+	corps = CorpsSurfeur.new(surfeur, soleil)
+	add_child(corps)
 
 func _ajouter(mesh: Mesh, shader: String, position := Vector3.ZERO) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -92,42 +96,79 @@ func _gouttes(n: int) -> ArrayMesh:
 			st.add_vertex(Vector3.ZERO)
 	return st.commit()
 
-## Réglages venus de la physique (HouleSim) et vitesse de déroulement (m/s).
-func regler(sim: HouleSim, v: float) -> void:
-	H = maxf(sim.H_casse if sim.i_casse >= 0 else sim.H0, 0.3)
-	periode = sim.T
-	v_deroule = v
-	creux = smoothstep(0.3, 0.65, sim.iribarren)   # du glissant au tube bien formé
-	var valeurs := {
-		"H": H, "v_deroule": v, "tf": sqrt(2.0 * H / 9.81), "c_onde": sqrt(9.81 * maxf(sim.h_casse, 0.3)),
-		"casse": 0.0 if sim.type_deferlement == 2 else 1.0,
-	}
+## Réglages venus de la physique (HouleSim), vitesse de déroulement et vitesse de l'onde (m/s).
+func regler(sim: HouleSim, v: float, c: float) -> void:
+	forme.regler(sim, v, c)
+	recommencer(-fv.montee_s)
 	for m in mats:
-		for nom in valeurs:
-			m.set_shader_parameter(nom, valeurs[nom])
+		m.set_shader_parameter("H", forme.H)
+		m.set_shader_parameter("v_deroule", v)
+		m.set_shader_parameter("tf", forme.tf)
+		m.set_shader_parameter("c_onde", c)
+		m.set_shader_parameter("casse", forme.casse)
+
+func recommencer(depuis: float) -> void:
+	surfeur.recommencer(depuis)
+	corps.recommencer()
+	_sillage.clear()
+	_prochain = 0.0
+	_z_cam = 0.0
+	_tube = 0.0
+	_cible = Vector3(fv.camera_cible[0], fv.camera_cible[1], 0.0) * forme.H
 
 func avancer(delta: float) -> void:
-	temps += delta
-	t += delta
-	var ride: float = fv.ride_periodes * periode
-	if t > ride + fv.fin_s:
-		_z_monde += v_deroule * t
-		t = -fv.montee_s
-	var vie := lerpf(0.3, 1.0, smoothstep(-fv.montee_s, 0.0, t)) * lerpf(1.0, 0.3, smoothstep(ride, ride + fv.fin_s, t))
-	# Départ progressif : la caméra rattrape la cassure en deux secondes.
-	var z := v_deroule * (t * smoothstep(0.0, 2.0, t))
+	surfeur.avancer(delta)
+	if (surfeur.etat == Surfeur.CHUTE or surfeur.etat == Surfeur.FINI) and surfeur.t_etat > surfeur.fs.reprise_s:
+		recommencer(surfeur.fs.reprise_t)
+	corps.actualiser(delta)
+	_maj_sillage(delta)
+	var suivi := surfeur.etat == Surfeur.DEBOUT
+	# La caméra suit le surfeur ; avant le départ et après la chute, elle reste où elle est.
+	var lisse := 1.0 - exp(-fv.suivi * delta)
+	if suivi:
+		_z_cam = lerpf(_z_cam, surfeur.z - 1.2, lisse) + surfeur.v.z * delta * exp(-0.5 / maxf(surfeur.t_etat, 0.01))
+	var H := forme.H
 	for m in mats:
-		m.set_shader_parameter("temps", temps)
-		m.set_shader_parameter("age_s", t)
-		m.set_shader_parameter("vie", vie)
-		m.set_shader_parameter("creux", creux * (1.0 - smoothstep(ride - 1.0, ride + 1.5, t)))   # le tube se referme à la fin
-		m.set_shader_parameter("reste", 1.0 - smoothstep(ride + 0.3 * fv.fin_s, ride + fv.fin_s, t))
-		m.set_shader_parameter("z_vue", z)
-		m.set_shader_parameter("z_monde", _z_monde)
+		m.set_shader_parameter("temps", forme.temps)
+		m.set_shader_parameter("age_s", forme.t)
+		m.set_shader_parameter("vie", forme.vie)
+		m.set_shader_parameter("creux", forme.creux)
+		m.set_shader_parameter("reste", forme.reste)
+		m.set_shader_parameter("z_vue", _z_cam)
+		m.set_shader_parameter("z_monde", forme.z_monde)
 	# Caméra sur l'épaule ; elle recule moins vite que la vague ne grandit : une grosse vague paraît grosse.
 	var e: float = fv.camera_base_m + fv.camera_par_m * H
-	var oeil := Vector3(fv.camera[0], fv.camera[1], fv.camera[2]) * e
-	oeil.y += 0.06 * sin(temps * 0.9)
-	var cible := Vector3(fv.camera_cible[0] * H, fv.camera_cible[1] * H, fv.camera_cible[2] * e)
-	camera.look_at_from_position(oeil + Vector3(0, 0, z), cible + Vector3(0, 0, z))
+	# Plus il est loin sous la lèvre, plus la caméra passe dans l'axe du tube : le rideau d'eau ne le cache pas.
+	var fond := smoothstep(0.25, 1.1, forme.age_en(surfeur.z)) if suivi and surfeur.dans_tube else 0.0
+	_tube = lerpf(_tube, fond, 1.0 - exp(-(2.0 if fond > _tube else 0.7) * delta))
+	var oeil := Vector3(fv.camera[0], fv.camera[1], fv.camera[2]).lerp(Vector3(fv.camera_tube[0], fv.camera_tube[1], fv.camera_tube[2]), _tube) * e
+	oeil.y += 0.06 * sin(forme.temps * 0.9)
+	var vise := Vector3(fv.camera_cible[0] * H, fv.camera_cible[1] * H, fv.camera_cible[2] * e)
+	if suivi:
+		vise = vise.lerp(surfeur.p + Vector3(0, 0.7, -_z_cam), lerpf(0.6, 0.85, _tube))
+	_cible = _cible.lerp(vise, lisse)
+	camera.look_at_from_position(oeil + Vector3(0, 0, _z_cam), _cible + Vector3(0, 0, _z_cam))
 	ciel.position = camera.position
+	if surfeur.etat == Surfeur.RAME:
+		corps.visible = surfeur.p.x < oeil.x - 1.2   # il arrive de derrière la caméra
+
+## Points déposés dans l'eau : ils sont ensuite emportés vers la crête avec elle.
+func _maj_sillage(delta: float) -> void:
+	for i in _sillage.size():
+		_sillage[i].z += delta
+	while _sillage.size() > 39 or (_sillage.size() > 0 and _sillage[-1].z > 2.7):
+		_sillage.pop_back()
+	_prochain -= delta
+	var tete: Array[Vector4] = []
+	if surfeur.etat <= Surfeur.DEBOUT:
+		var force := clampf((surfeur.v - surfeur._eau()).length() / 7.0, 0.0, 1.0) * (1.0 if surfeur.etat == Surfeur.DEBOUT else 0.45)
+		force = clampf(force + absf(surfeur.virage) * 0.02, 0.0, 1.2)
+		var ici := Vector4(surfeur.z + forme.z_monde, forme.arc(surfeur.u) - forme.c * forme.temps, 0.0, force)
+		if _prochain <= 0.0:
+			_sillage.push_front(ici)
+			_prochain = 0.07
+		tete.append(ici)
+	var points := PackedVector4Array(tete + _sillage)
+	mats[0].set_shader_parameter("n_sillage", mini(points.size(), 40))
+	points.resize(40)
+	mats[0].set_shader_parameter("sillage", points)

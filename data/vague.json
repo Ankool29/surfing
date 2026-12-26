@@ -31,5 +31,11 @@
 	"ride_periodes": 2.0,
 	"fin_s": 7.0,
 	"tramage": 0.05,
-	"palette_force": 1.0
+	"palette_force": 1.0,
+	"suivi": 4.0,
+	"camera_tube": [
+		1.15,
+		0.42,
+		3.3
+	]
 }

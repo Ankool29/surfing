@@ -18,8 +18,11 @@ func _initialize() -> void:
 		scene.angle = v[3]
 		scene.sim.recalculer()
 		scene._maj_face()
-		scene.vue_vague.t = v[4]
-		scene.vue_vague.temps = 20.0 + v[4]
+		scene.vue_vague.corps.visible = false
+		scene.vue_vague.forme.t = v[4]
+		scene.vue_vague.forme.temps = 20.0 + v[4]
+		scene.vue_vague.forme.avancer(0.0)
+		scene.vue_vague._z_cam = scene.vue_vague.forme.z_cassure()
 		scene.vue_vague.avancer(0.0)
 		for _i in 3:
 			await process_frame
