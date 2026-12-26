@@ -80,6 +80,16 @@ func _init() -> void:
 		print("pouce vers le haut : %s après %.1f s" % [s.message, s.t_ride])
 		if s.t_ride < 2.5:
 			echecs += 1
+	# 5) Sans toucher l'écran une fois debout : l'aide s'efface, on ne doit pas finir la vague.
+	for _essai in 5:
+		s.recommencer(-3.4)
+		while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
+			if s.pret and s.tu.y > 0.36:
+				s.se_lever()
+			s.avancer(1.0 / 60.0)
+		print("sans rien toucher : %s après %.1f s" % [s.message, s.t_ride])
+		if s.message == "Vague terminée" or s.t_ride < 4.0:
+			echecs += 1
 	print("Échecs : %d" % echecs)
 	quit(1 if echecs > 0 else 0)
 

@@ -32,6 +32,7 @@ var v_max := 0.0
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var _mousse := 0.0
 var _surplomb := 0.0
+var _passif := 0.0           # temps passé sans monter ni descendre
 var _reste := 0.0
 
 func _init(config: Dictionary, forme: VagueForme) -> void:
@@ -53,6 +54,7 @@ func recommencer(depuis: float) -> void:
 	v_max = 0.0
 	_mousse = 0.0
 	_surplomb = 0.0
+	_passif = 0.0
 	virage = 0.0
 	acc = Vector3.ZERO
 	# Placé devant la vague pour que la face arrive sous lui juste avant la cassure.
@@ -126,11 +128,12 @@ func _glisser(dt: float) -> void:
 	if etat == DEBOUT:
 		var cmd := commande if commande.length() > fs.zone_morte else Vector2.ZERO
 		var dir := Vector2(cmd.x + fs.biais_avant, cmd.y)
+		_passif = 0.0 if absf(cmd.y) >= 0.35 else _passif + dt
 		if t_etat < 0.7 and cmd == Vector2.ZERO:
 			dir = Vector2(0.6, -0.7)                    # le drop, si on ne touche à rien
 		elif absf(cmd.y) < 0.35:
-			# Aide : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face.
-			var ecart_h: float = (fs.hauteur_ideale - p.y / maxf(vague._h, 0.2)) * fs.aide
+			# Aide : la planche cherche la bonne hauteur sur la face, puis l'aide s'efface si on ne pilote plus.
+			var ecart_h: float = (fs.hauteur_ideale - p.y / maxf(vague._h, 0.2)) * fs.aide * (1.0 - smoothstep(fs.aide_s, fs.aide_s + 1.0, _passif))
 			dir.y += clampf(ecart_h, -0.6, 0.6) * (1.0 - absf(cmd.y) / 0.35)
 		if t_etat < 0.6:
 			dir.y = minf(dir.y, -0.35)                  # on descend toujours un peu en se levant

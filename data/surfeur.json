@@ -4,6 +4,7 @@
 	"trainee": 0.027,
 	"hauteur_ideale": 0.52,
 	"aide": 1.6,
+	"aide_s": 2.0,
 	"trainee_couche": 0.055,
 	"roller_age": -1.8,
 	"roller_avance_s": 0.30,

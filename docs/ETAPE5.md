@@ -39,7 +39,7 @@ Banc `tools/banc_surfeur.gd` : conservation de l'énergie sans frottement (à 2 
 
 ## Choix faits en codant
 - Vitesse de l'onde : c = √(g·(h + H)) (onde solitaire) au lieu de √(g·h), trop lente pour une vague haute ; la vague déroule donc un peu plus vite qu'à l'étape 4 (5,1 m/s au lieu de 3,5 par défaut).
-- Aide discrète : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face (`aide`, `hauteur_ideale`).
+- Aide discrète : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face (`aide`, `hauteur_ideale`). Elle s'efface après 2 s sans monter ni descendre (`aide_s`) et revient dès qu'on pilote.
 - Le pouce commande la trajectoire vue de la plage ; le cap de la planche en est déduit exactement.
 - Roller : en montant avec de l'élan, la planche engage seule le virage avant l'arête (`roller_*`), au lieu d'être emportée par la lèvre.
 - Au fond du tube, la caméra passe dans l'axe de l'ouverture.
