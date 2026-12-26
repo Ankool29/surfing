@@ -41,8 +41,8 @@ void fragment() {
 	float roc;
 	float d = 0.35;
 	float r0;
-	haut(v, r0);
-	vec3 N = normalize(vec3(haut(v - vec2(d, 0.0), roc) - haut(v + vec2(d, 0.0), roc), 2.0 * d, haut(v - vec2(0.0, d), roc) - haut(v + vec2(0.0, d), roc)));
+	float y0 = haut(v, r0);
+	vec3 N = normalize(vec3(y0 - haut(v + vec2(d, 0.0), roc), d, y0 - haut(v + vec2(0.0, d), roc)));
 	vec3 vers = v_pos - CAMERA_POSITION_WORLD;
 	vec4 t = texture(eau, v.yx * vec2(0.12, 0.16));
 	vec4 t2 = texture(eau, v.yx * vec2(0.5, 0.7));

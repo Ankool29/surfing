@@ -66,6 +66,9 @@ Marée, vent qui tourne dans la journée, séries de grosses vagues, lumières d
 5. On a envie de relancer une journée.
 6. Au moins 60 images par seconde sur la plage, et toujours autour de 120 en surfant.
 
+## Allègement de la plage (2026-12-26)
+25 images/s relevées sur le téléphone. Mesure ici (rendu logiciel, deux spots) : 408 → 147 ms et 343 → 120 ms par image, soit environ 2,8 fois moins de travail. Les bandes de vagues hors champ ne sont plus calculées, une ligne de vague l'est 2 fois au lieu de 5, les gouttes naissent directement sur la crête (1 600 au lieu de 20 000), mer et sol ont des maillages plus légers. Images/s sur le téléphone à confirmer (but : 60).
+
 ## Contrôle sans écran
 Banc `tools/banc_journee.gd` : sur 50 journées, au moins un spot surfable, écart net entre le meilleur et le moins bon, meilleur spot différent selon les jours (aucune famille ne gagne presque toujours) ; accord entre la note et les scores du pilote ; heure et place de la cassure identiques sur la plage et dans la vague surfée.
 

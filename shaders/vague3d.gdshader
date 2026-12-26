@@ -98,30 +98,50 @@ vec3 position(int u, float z, float a, vec4 s) {
 	return vec3(p.x * l + o.x * H * vie * smoothstep(0.0, 1.0, p.y), p.y * h * (1.0 + o.y), z);
 }
 
-// Une coupe de la vague vue de la plage. etat : âge, creux, présence (0 : la nappe prend le relais).
-vec3 coupe_plage(int u, float z, float phi, float hasard, out vec3 etat) {
+// Tout ce qui ne dépend que de la ligne (z), calculé une fois pour tous les points de la coupe.
+struct Rang {
+	float x;                    // place de la crête à l'écran
+	float a;
+	float cr;
+	float h;                    // taille à l'écran, 0 : la nappe prend le relais
+	float haut;                 // facteur de hauteur
+	float avance;
+	float z;
+	float present;
+};
+
+Rang rang_plage(float z, float phi, float hasard) {
 	float n = float(textureSize(ligne, 0).x);
 	float q = clamp(z / echelle.y / 4.0 + 0.5 * (n - 1.0), 0.0, n - 1.001);
 	int j = int(q);
-	vec4 l = mix(texelFetch(ligne, ivec2(j, 0), 0), texelFetch(ligne, ivec2(j + 1, 0), 0), q - float(j));
-	float casse = mix(texelFetch(ligne, ivec2(j, 1), 0).x, texelFetch(ligne, ivec2(j + 1, 1), 0).x, q - float(j));
+	q -= float(j);
 	float np = float(textureSize(crete, 0).y);
 	float r = clamp((phi - phases.x) / (phases.y - phases.x) * (np - 1.0), 0.0, np - 1.001);
 	int i = int(r);
-	float x = mix(mix(texelFetch(crete, ivec2(j, i), 0).x, texelFetch(crete, ivec2(j + 1, i), 0).x, q - float(j)),
-		mix(texelFetch(crete, ivec2(j, i + 1), 0).x, texelFetch(crete, ivec2(j + 1, i + 1), 0).x, q - float(j)), r - float(i));
+	float x = mix(mix(texelFetch(crete, ivec2(j, i), 0).x, texelFetch(crete, ivec2(j + 1, i), 0).x, q),
+		mix(texelFetch(crete, ivec2(j, i + 1), 0).x, texelFetch(crete, ivec2(j + 1, i + 1), 0).x, q), r - float(i));
+	vec4 l = mix(texelFetch(ligne, ivec2(j, 0), 0), texelFetch(ligne, ivec2(j + 1, 0), 0), q);
 	float b = x - l.y;                                         // mètres depuis la cassure
+	Rang g;
+	g.x = (x - echelle.w) * echelle.x;
+	g.z = z;
+	g.present = smoothstep(-82.0, -64.0, b) * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
+	if (g.present < 0.14) return g;
+	float casse = mix(texelFetch(ligne, ivec2(j, 1), 0).x, texelFetch(ligne, ivec2(j + 1, 1), 0).x, q);
 	float a = (phi - l.x) / omega / tf;
 	a += (textureLod(eau, vec2(z * 0.03 + hasard * 0.37, 0.37), 0.0).a - 0.5) * 1.6 * smoothstep(-3.0, 0.5, a);
-	a = mix(min(a, -2.5), a, casse);                           // l'épaule reste entière là où rien ne casse
-	float present = smoothstep(-82.0, -64.0, b) * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
-	etat = vec3(a, max(l.w, 0.0), present);
-	vec4 p = lire(0, clamp(u, 0, nu - 1), a, etat.y);
-	float g = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
-	float h = l.z * echelle.z * (1.0 + 0.45 * g) * present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
-	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, a));
-	return vec3((x - echelle.w) * echelle.x + (p.x + o.x * smoothstep(0.0, 1.0, p.y)) * h,
-		p.y * h * mix(0.72, 1.0, exp(min(a + 1.5, 0.0) / 9.0)) * (1.0 + o.y) - 0.10, z);
+	g.a = mix(min(a, -2.5), a, casse);                         // l'épaule reste entière là où rien ne casse
+	g.cr = max(l.w, 0.0);
+	float v = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
+	g.h = l.z * echelle.z * (1.0 + 0.45 * v) * g.present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
+	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, g.a));
+	g.avance = o.x;
+	g.haut = mix(0.72, 1.0, exp(min(g.a + 1.5, 0.0) / 9.0)) * (1.0 + o.y);
+	return g;
+}
+
+vec3 pose(vec4 p, Rang g) {
+	return vec3(g.x + (p.x + g.avance * smoothstep(0.0, 1.0, p.y)) * g.h, p.y * g.h * g.haut - 0.10, g.z);
 }
 
 void vertex() {
@@ -130,27 +150,41 @@ void vertex() {
 		float z = (UV.y - 0.5) * float(textureSize(ligne, 0).x - 1) * 4.0 * echelle.y;
 		float n = premiere + float(INSTANCE_ID) - floor(omega * temps / TAU);
 		float phi = omega * temps + TAU * n;
-		vec3 etat, e;
-		vec3 p = coupe_plage(u, z, phi, n, etat);
-		vec4 q0 = lire(0, u, etat.x, etat.y);
-		vec4 q1 = lire(1, u, etat.x, etat.y);
-		float dz = 0.12 * H;
-		vec3 du = coupe_plage(u + 2, z, phi, n, e) - coupe_plage(u - 2, z, phi, n, e);
-		vec3 dv = coupe_plage(u, z + dz, phi, n, e) - coupe_plage(u, z - dz, phi, n, e);
+		Rang g = rang_plage(z, phi, n);
+		// Hors de l'écran, ou relayée par la nappe : rien d'autre à calculer.
+		vec4 ici = PROJECTION_MATRIX * VIEW_MATRIX * vec4(g.x, 0.0, z, 1.0);
+		if (g.present < 0.14 || abs(ici.x) > max(ici.w, 0.0) * 1.05 + 22.0 * PROJECTION_MATRIX[0][0]) {
+			VERTEX = vec3(g.x, -3.0, z);
+			v_pos = VERTEX;
+			v_n = vec3(0.0, 1.0, 0.0);
+			v_mat = vec4(0.0);
+			v_bout = 0.0;
+			v_haut = 0.0;
+			v_u = 0.0;
+		} else {
+		float dz = 0.24 * H;
+		Rang g1 = rang_plage(z + dz, phi, n);
+		vec4 q0 = lire(0, u, g.a, g.cr);
+		vec4 q1 = lire(1, u, g.a, g.cr);
+		vec3 p = pose(q0, g);
+		vec3 du = pose(lire(0, min(u + 2, nu - 1), g.a, g.cr), g) - pose(lire(0, max(u - 2, 0), g.a, g.cr), g);
+		vec3 dv = g1.present < 0.14 ? vec3(0.0, 0.0, 1.0) : pose(lire(0, u, g1.a, g1.cr), g1) - p;
 		vec3 nor = cross(du, dv);
 		nor = length(nor) > 1e-7 ? normalize(nor) : vec3(0.0, 1.0, 0.0);
 		float arc = q1.y * H;
-		vec2 m = vec2(z, arc - c_onde * temps * 0.55) * grain;
-		float b = textureLod(eau, m * 0.11, 0.0).a + 0.6 * textureLod(eau, m * 0.31 + 0.4, 0.0).b - 0.75;
-		p += nor * b * q1.z * 0.15 * H * etat.z;
-		if (etat.z < 0.14) p.y = -3.0;
+		if (q1.z > 0.01) {
+			vec2 m = vec2(z, arc - c_onde * temps * 0.55) * grain;
+			float b = textureLod(eau, m * 0.11, 0.0).a + 0.6 * textureLod(eau, m * 0.31 + 0.4, 0.0).b - 0.75;
+			p += nor * b * q1.z * 0.15 * H * g.present;
+		}
 		v_pos = p;
 		v_n = nor;
 		v_mat = vec4(q0.z, q0.w, q1.x, arc);
-		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, etat.x) * smoothstep(0.2, 0.35, etat.y) : 0.0;
+		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, g.a) * smoothstep(0.2, 0.35, g.cr) : 0.0;
 		v_haut = p.y / H;
 		v_u = float(u);
 		VERTEX = p;
+		}
 	} else if (plan_eau) {
 		v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		v_n = vec3(0.0, 1.0, 0.0);

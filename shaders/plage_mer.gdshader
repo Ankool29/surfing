@@ -24,8 +24,8 @@ void fragment() {
 	vec4 c, f, c1, f1;
 	vec4 o = onde(m, c, f);
 	float d = 0.6 + dist * 0.0022;
-	float ex = onde(m + vec2(d, 0.0), c1, f1).x - onde(m - vec2(d, 0.0), c1, f1).x;
-	float ez = onde(m + vec2(0.0, d * 2.0), c1, f1).x - onde(m - vec2(0.0, d * 2.0), c1, f1).x;
+	float ex = 2.0 * (onde(m + vec2(d, 0.0), c1, f1).x - o.x);
+	float ez = 2.0 * (onde(m + vec2(0.0, d * 2.0), c1, f1).x - o.x);
 	vec3 N = vec3(-ex * relief / (2.0 * d), 1.0, -ez * relief / (4.0 * d));
 
 	// Risées, clapot.

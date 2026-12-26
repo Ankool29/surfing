@@ -8,6 +8,7 @@ var ciel: MeshInstance3D
 var mats: Array[ShaderMaterial] = []
 var vagues: MultiMeshInstance3D   # les vraies vagues 3D, une instance par crête suivie
 var mat_vague: ShaderMaterial
+var _embruns: MeshInstance3D
 var temps := 0.0
 var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
 var zoom := 0.0              # −1 en haut de la dune, 0 au bord de l'eau, 1 aux jumelles
@@ -24,15 +25,16 @@ func _init(taille_ecran: Vector2) -> void:
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var mer := PlaneMesh.new()
-	mer.subdivide_width = 170
-	mer.subdivide_depth = 800
+	mer.subdivide_width = 110
+	mer.subdivide_depth = 400
 	_ajouter(mer, "res://shaders/plage_mer.gdshader")
 	var terre := PlaneMesh.new()
 	terre.subdivide_width = 260
-	terre.subdivide_depth = 200
+	terre.subdivide_depth = 130
 	_ajouter(terre, "res://shaders/plage_terre.gdshader")
 	_ajouter(_herbes(int(fp.herbes)), "res://shaders/plage_herbe.gdshader")
 	_ajouter(VueVague._gouttes(int(fp.gouttes)), "res://shaders/plage_embruns.gdshader")
+	_embruns = get_child(-1)
 	_creer_vagues()
 	var boite := BoxMesh.new()
 	boite.size = Vector3.ONE * 6000.0
@@ -309,16 +311,20 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 		m.set_shader_parameter("clapot", VueVague.clapot_de(v))
 	var suivies: Vector2 = c[9]
 	vagues.visible = suivies.x < suivies.y
+	_embruns.visible = vagues.visible
 	if vagues.visible:
 		var premiere := floorf((suivies.x - 7.0) / TAU)
 		vagues.multimesh.instance_count = clampi(int(ceilf((suivies.y + 7.0) / TAU) - premiere), 1, 12)
 		for i in vagues.multimesh.instance_count:
 			vagues.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
 		var H: float = spot.rides[0].H if spot.rides.size() > 0 else spot.sim.H0
-		mat_vague.set_shader_parameter("crete", ImageTexture.create_from_image(Image.create_from_data(nz, c[7], false, Image.FORMAT_RF, c[5])))
-		mat_vague.set_shader_parameter("ligne", ImageTexture.create_from_image(Image.create_from_data(nz, 2, false, Image.FORMAT_RGBAF, c[6])))
-		mat_vague.set_shader_parameter("phases", c[8])
-		mat_vague.set_shader_parameter("omega", TAU / spot.sim.T)
+		var t_crete := ImageTexture.create_from_image(Image.create_from_data(nz, c[7], false, Image.FORMAT_RF, c[5]))
+		var t_ligne := ImageTexture.create_from_image(Image.create_from_data(nz, 2, false, Image.FORMAT_RGBAF, c[6]))
+		for m: ShaderMaterial in [mat_vague, _embruns.material_override]:
+			m.set_shader_parameter("crete", t_crete)
+			m.set_shader_parameter("ligne", t_ligne)
+			m.set_shader_parameter("phases", c[8])
+			m.set_shader_parameter("omega", TAU / spot.sim.T)
 		mat_vague.set_shader_parameter("premiere", premiere)
 		mat_vague.set_shader_parameter("echelle", Vector4(fp.serre_x, fp.serre_z, fp.relief, _rivage))
 		mat_vague.set_shader_parameter("H", H * fp.relief)
