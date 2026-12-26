@@ -1,6 +1,6 @@
 {
 	"hauteur_px": 240,
-	"formes": 2,
+	"formes": 3,
 	"plans": 2,
 	"ages": 256,
 	"points": 176,
@@ -8,7 +8,7 @@
 	"age_max": 13.0,
 	"mailles_long": 300,
 	"etendue_m": 90.0,
-	"gouttes": 3600,
+	"gouttes": 11000,
 	"champ_deg": 50.0,
 	"camera": [
 		2.7,

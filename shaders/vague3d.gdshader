@@ -30,6 +30,10 @@ uniform vec2 ages = vec2(-7.0, 13.0);
 uniform vec4 sillage[40];
 uniform int n_sillage = 0;
 
+// Vent du spot (m/s) : x vers la plage, y le long de la crête. clapot : 0 à 1. huile : eau lissée quand l'air est calme.
+uniform vec2 vent = vec2(0.0);
+uniform float clapot = 0.0;
+uniform float huile = 0.0;
 uniform vec4 surfeur = vec4(0.0);   // milieu du corps, et 1 s'il faut le laisser voir à travers le rideau du tube
 
 varying vec3 v_pos;
@@ -60,7 +64,9 @@ vec4 lire(int plan, int u, float a, float cr) {
 	float f = q - float(i);
 	vec4 p = mix(texelFetch(formes, ivec3(u, i, plan), 0), texelFetch(formes, ivec3(u, i + 1, plan), 0), f);
 	vec4 s = mix(texelFetch(formes, ivec3(u, i, plan + 2), 0), texelFetch(formes, ivec3(u, i + 1, plan + 2), 0), f);
-	return mix(s, p, cr);
+	if (cr <= 1.0) return mix(s, p, cr);
+	vec4 g = mix(texelFetch(formes, ivec3(u, i, plan + 4), 0), texelFetch(formes, ivec3(u, i + 1, plan + 4), 0), f);
+	return mix(p, g, cr - 1.0);   // grand tube (vent de terre)
 }
 
 // Une vraie crête n'est pas une règle : bosses et creux le long de la vague (x : avance, y : hauteur, en H).
@@ -68,7 +74,8 @@ vec4 lire(int plan, int u, float a, float cr) {
 vec2 ondule(float z) {
 	float q = (z + z_monde) / H;
 	return vec2(0.16 * sin(q * 0.47 + temps * 0.21 + 1.3) + 0.07 * sin(q * 1.31 - temps * 0.33),
-		0.085 * sin(q * 0.62 + temps * 0.17) + 0.055 * sin(q * 1.43 - temps * 0.29 + 0.7) + 0.028 * sin(q * 3.10 + temps * 0.55 + 2.1));
+		0.085 * sin(q * 0.62 + temps * 0.17) + 0.055 * sin(q * 1.43 - temps * 0.29 + 0.7) + 0.028 * sin(q * 3.10 + temps * 0.55 + 2.1))
+		+ clapot * vec2(0.050 * sin(q * 4.3 - temps * 2.1), 0.045 * sin(q * 5.7 + temps * 2.6 + 0.9));
 }
 
 vec3 position(int u, float z, float a, vec4 s) {
@@ -169,7 +176,16 @@ void fragment() {
 
 	vec3 N = normalize(v_n);
 	vec2 r = (t1.rg - 0.5) * 1.1 + (t2.rg - 0.5) * 0.8 + (t3.rg - 0.5) * 0.7;
-	r *= mix(1.0, 0.35, smoothstep(15.0, 90.0, dist));
+	// Vent : facettes du clapot, qui courent avec lui ; eau d'huile quand il tombe.
+	vec2 mv = v_pos.zx + vec2(z_monde, 0.0) - vent.yx * temps * 0.10;
+	vec4 k1 = texture(eau, mv * vec2(0.17, 0.42) + vec2(0.0, v_pos.y * 0.45));
+	vec4 k2 = texture(eau, mv * vec2(0.45, 1.05) + vec2(0.4, v_pos.y * 1.10));
+	r *= 1.0 - 0.75 * huile;
+	r += ((k1.rg - 0.5) * 1.0 + (k2.rg - 0.5) * 1.3) * clapot;
+	r *= mix(1.0, 0.35 + 0.35 * clapot, smoothstep(15.0, 90.0, dist));
+	// Moutons : crêtes blanches éparses, au large et sur la face.
+	float mouton = smoothstep(0.0, 0.16, texture(eau, mv * vec2(0.12, 0.27) + vec2(0.2, v_pos.y * 0.28)).a - mix(0.95, 0.64, clapot));
+	dense = max(dense, smoothstep(0.0, 0.16, k2.b * 0.6 + t2.b * 0.4 - (1.0 - mouton * 0.62)));
 	vec3 T = vec3(0.0, 0.0, 1.0);
 	vec3 B = normalize(cross(T, N));
 	N = normalize(N + (T * r.x + B * r.y) * mix(0.42, 0.95, dense));
@@ -189,7 +205,8 @@ void fragment() {
 	// Filets d'eau étirés, aspirés vers la crête : ils dessinent le galbe de la face.
 	float filet = texture(eau, m * vec2(0.62, 0.036) + vec2(0.17, 0.0)).a * 0.6 + texture(eau, m * vec2(0.23, 0.018)).a * 0.4;
 	float galbe = smoothstep(0.06, 0.45, v_haut) * smoothstep(-0.2, 0.5, 1.0 - abs(v_n.y));
-	corps *= 1.0 + (filet - 0.5) * mix(0.4, 1.5, galbe);
+	corps *= 1.0 + (filet - 0.5) * mix(0.4, 1.5, galbe) * (1.0 - 0.6 * clapot);
+	corps *= 1.0 + (k1.a - 0.5) * 1.1 * clapot;
 	corps += vec3(0.05, 0.20, 0.20) * galbe * smoothstep(0.56, 0.72, filet);
 
 	vec3 c = mix(corps, reflet, fresnel * 0.85 * (1.0 - 0.75 * v_mat.z));

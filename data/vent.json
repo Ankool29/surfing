@@ -1,0 +1,14 @@
+{
+	"H_sur_h_terre": 0.10,
+	"H_sur_h_mer": 0.10,
+	"H_sur_h_mer_max": 0.40,
+	"aire_calme": 0.34,
+	"aire_terre": 0.42,
+	"aire_mer": 0.20,
+	"W_terre": -0.4,
+	"W_mer": 0.75,
+	"creux_terre_max": 1.8,
+	"transition": 0.45,
+	"allonge_periode": 0.45,
+	"allonge_km": 1500.0
+}

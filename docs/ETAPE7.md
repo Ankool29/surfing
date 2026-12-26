@@ -1,6 +1,6 @@
 # Étape 7 — Le vent
 
-Statut : En cours (cahier à valider)
+Statut : En cours (cahier validé le 2026-12-26)
 
 ## Objectif
 Le vent joue deux fois. Au large, il fabrique la houle. Sur le spot, il rend la même vague propre et creuse, ou molle et hachée. On ne règle plus la houle à la main : elle vient de la météo.
@@ -42,6 +42,10 @@ Comparer plusieurs spots et choisir le meilleur du jour, évolution de la mété
 
 ## Contrôle sans écran
 Banc `tools/banc_vent.gd` : houle comparée au calcul direct des formules ; limites par longueur et par durée ; déplacement de la cassure dans le bon sens et dans les bornes mesurées ; aire du tube entre 0,20 et 0,42·H² ; le pilote tient ses vagues par vent de terre et sans vent, et moins bien par fort vent de mer ; vent nul = exactement la vague de l'étape 6.
+
+## Avancement
+Branche `claude/etape-7` : physique du vent (`scripts/vent.gd`, banc `tools/banc_vent.gd`), grand tube et aspect de l'eau faits. Reste, après accord du joueur sur l'essai en image : tempête, flèche de vent et météo au hasard dans le panneau, effet du clapot et du vent sur la glisse.
+Le tube du jeu était déjà plus grand que nature (0,95·H² sans vent) : on garde les proportions mesurées entre les vents, pas les aires absolues.
 
 ## Risques
 - Le tube agrandi demande une troisième forme dans `data/vague3d.bin`, à reporter à l'identique dans le shader et dans `VagueForme`.

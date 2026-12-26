@@ -6,7 +6,7 @@ x vers la plage (x = 0 sous la crête), y vers le haut. âge < 0 : pas encore ca
 1 : elle touche l'eau ; au-delà : le tube se referme en mousse.
 Lèvre : jet lancé à l'horizontale, x = X·s, y = 1 − s² (chute libre), donc une vraie parabole.
 Coupe = 5 morceaux : eau devant, face, dessous de lèvre, dessus de lèvre, dos.
-Fichier : 2 formes (plongeante, glissante) × 2 plans × NA × NU × 4 flottants.
+Fichier : 3 formes (plongeante, glissante, grand tube par vent de terre) × 2 plans × NA × NU × 4 flottants.
 Plan 0 : x, y, écume, translucidité. Plan 1 : ombre, abscisse curviligne, irrégularité, 0."""
 import numpy as np, sys
 from PIL import Image
@@ -23,17 +23,17 @@ def bez(P, t):
     t = t[:, None]; P = [np.asarray(p, float) for p in P]
     return (1-t)**3*P[0] + 3*(1-t)**2*t*P[1] + 3*(1-t)*t*t*P[2] + t**3*P[3]
 
-def coupe(a, plongeante):
+def coupe(a, plongeante, grand=False):      # grand : tube par vent de terre
     t = [np.linspace(0, 1, n) for n in SEG]
     raide = ss(-7, 0, a); barrel = ss(-0.3, 1.0, a) if plongeante else 0.0
     # Face : cloche douce au large, mur concave à la cassure, voûte du tube ensuite.
     houle = [(4.5, 0), (2.4, 0), (1.5, 1.0), (0, 1.0)]
     mur = [(1.7, -0.07), (0.55, -0.12), (-0.18, 0.40), (0, 1.0)] if plongeante else [(2.0, -0.05), (0.9, -0.05), (0.35, 0.55), (0, 1.0)]
-    tube = [(0.75, -0.07), (-0.15, -0.10), (-0.85, 0.98), (0, 1.0)]
+    tube = [(0.80, -0.08), (-0.35, -0.12), (-1.20, 1.02), (0, 1.0)] if grand else [(0.75, -0.07), (-0.15, -0.10), (-0.85, 0.98), (0, 1.0)]
     P = [mix(mix(np.array(h, float), np.array(m, float), raide), np.array(b, float), barrel) for h, m, b in zip(houle, mur, tube)]
     face = bez(P, t[1])
     # Lèvre : jet balistique, épais à la racine, fin au bout.
-    X = 1.12 if plongeante else 0.22
+    X = (1.30 if grand else 1.12) if plongeante else 0.22
     fin = np.clip(a, 0, 1.0) if plongeante else 0.35 * ss(0, 1, a)
     s = fin * t[2]; c = np.stack([X * s, 1 - s * s], 1)
     n = np.stack([2 * s, np.full_like(s, X)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
@@ -49,11 +49,11 @@ def coupe(a, plongeante):
     yf = P[0][1] * np.exp(-((xf - xt) / 2.5) ** 2)
     if plongeante:
         g = 0.50 * ss(0.95, 2.2, a)
-        yf = yf + g * np.exp(-((xf - (1.35 + 0.12 * max(a - 1, 0))) / 0.34) ** 2)
+        yf = yf + g * np.exp(-((xf - ((1.53 if grand else 1.35) + 0.12 * max(a - 1, 0))) / 0.34) ** 2)
     devant = np.stack([xf, yf], 1)
     pts = np.concatenate([devant, face, dessous, dessus, dos])
     # Effondrement en rouleau de mousse, qui s'use ensuite.
-    k = ss(1.9, 4.6, a) if plongeante else ss(0.2, 5.5, a)
+    k = ss(2.3 if grand else 1.9, 5.0 if grand else 4.6, a) if plongeante else ss(0.2, 5.5, a)
     hb = mix(0.68, 0.36, ss(4, 13, a))
     B = [np.stack([1.75 + 34 * (1 - t[0]) ** 2.4, 0 * t[0]], 1),
          bez([(1.75, 0), (1.65, 0.45 * hb), (1.45, 0.95 * hb), (0.95, hb)], t[1]),
@@ -92,10 +92,10 @@ def coupe(a, plongeante):
     return np.stack([x, y, ec, tr], 1), np.stack([om, arc, ir, 0 * x], 1)
 
 ages = np.linspace(A0, A1, NA)
-sortie = np.zeros((2, 2, NA, NU, 4), np.float32)
-for f, pl in enumerate((True, False)):
+sortie = np.zeros((3, 2, NA, NU, 4), np.float32)
+for f, (pl, gr) in enumerate(((True, False), (False, False), (True, True))):
     for i, a in enumerate(ages):
-        sortie[f, 0, i], sortie[f, 1, i] = coupe(a, pl)
+        sortie[f, 0, i], sortie[f, 1, i] = coupe(a, pl, gr)
 sortie.tofile("data/vague3d.bin")
 
 # Texture d'eau raccordable : R, G = pentes des risées ; B = écume (réseau de bulles) ; A = bruit doux.

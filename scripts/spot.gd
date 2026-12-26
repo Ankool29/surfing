@@ -10,6 +10,7 @@ const N_TABLE := 512
 
 var fs: Dictionary
 var sim: HouleSim            # houle (H0, T) et formules communes
+var vent := VentSim.new()    # vent local, nul au départ
 var direction := 0.0         # d'où vient la houle, en degrés
 var famille := 0
 var graine := 0
@@ -189,7 +190,7 @@ func propager() -> void:
 			var m := 0.0
 			if i >= 4:
 				m = (h[ij - 4 * nz] - prof) / (4.0 * dx) * cosinus - (h[i * nz + mini(j + 1, der)] - h[i * nz + maxi(j - 1, 0)]) / (2.0 * dz) * s
-			var rapport := hauteur / (sim.gamma_weggel(hauteur, maxf(m, 0.0)) * prof)
+			var rapport := hauteur / (sim.gamma_weggel(hauteur, maxf(m, 0.0)) * prof * _tenue(asin(s), prof + hauteur))
 			if rapport >= 1.0:
 				if x_casse[j] < 0.0 and i > 0:
 					var part := clampf((1.0 - q_prec[j]) / maxf(rapport - q_prec[j], 1e-4), 0.0, 1.0)
@@ -313,7 +314,7 @@ func _completer(r: Dictionary) -> void:
 	while j != r.fin:
 		hm += H_casse[j]
 		cm += sqrt(G * (h_casse[j] + H_casse[j]))
-		cr += smoothstep(0.3, 0.65, pente[j] / sqrt(sim.H0 / sim.L0))
+		cr += _creux(j)
 		var p := _pas(j, s)
 		am += p.y
 		long += p.x
@@ -374,5 +375,10 @@ func _derouler(r: Dictionary, s: int) -> Array[Vector4]:
 	return sortie
 
 func _valeur(j: int, r: Dictionary) -> Vector2:
-	var iribarren := pente[j] / sqrt(sim.H0 / sim.L0)
-	return Vector2(clampf(H_casse[j] / r.H, 0.55, 1.4), smoothstep(0.3, 0.65, iribarren))
+	return Vector2(clampf(H_casse[j] / r.H, 0.55, 1.4), _creux(j))
+
+func _creux(j: int) -> float:
+	return vent.creux(pente[j] / sqrt(sim.H0 / sim.L0), vent.relatif(theta[j], sqrt(G * (h_casse[j] + H_casse[j]))))
+
+func _tenue(th: float, prof: float) -> float:
+	return 1.0 if vent.force == 0.0 else vent.facteur_cassure(vent.relatif(th, sqrt(G * prof)))

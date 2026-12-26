@@ -16,6 +16,7 @@ var tf := 0.7
 # État à l'instant présent
 var t := 0.0              # secondes depuis le début de la cassure
 var temps := 0.0
+var clapot := 0.0         # 0 à 1, bosses ajoutées par le vent de mer
 var vie := 1.0
 var creux := 1.0
 var reste := 1.0
@@ -123,6 +124,7 @@ func viser(z: float) -> void:
 	var s := (z + z_monde) / H
 	_o = Vector2(0.16 * sin(s * 0.47 + temps * 0.21 + 1.3) + 0.07 * sin(s * 1.31 - temps * 0.33),
 		0.085 * sin(s * 0.62 + temps * 0.17) + 0.055 * sin(s * 1.43 - temps * 0.29 + 0.7) + 0.028 * sin(s * 3.10 + temps * 0.55 + 2.1))
+	_o += clapot * Vector2(0.050 * sin(s * 4.3 - temps * 2.1), 0.045 * sin(s * 5.7 + temps * 2.6 + 0.9))
 	_o *= lerpf(1.0, 0.55, smoothstep(-2.0, 1.0, a))
 
 func _brut(plan: int, u: int, canal: int) -> float:
@@ -130,7 +132,10 @@ func _brut(plan: int, u: int, canal: int) -> float:
 	var bloc := _nu * _na * 4
 	var p := lerpf(_d[plan * bloc + k], _d[plan * bloc + k + _nu * 4], _f)
 	var s := lerpf(_d[(plan + 2) * bloc + k], _d[(plan + 2) * bloc + k + _nu * 4], _f)
-	return lerpf(s, p, creux_ici)
+	if creux_ici <= 1.0:
+		return lerpf(s, p, creux_ici)
+	var g := lerpf(_d[(plan + 4) * bloc + k], _d[(plan + 4) * bloc + k + _nu * 4], _f)
+	return lerpf(p, g, creux_ici - 1.0)      # grand tube (vent de terre)
 
 func _lu(plan: int, u: float, canal: int) -> float:
 	u = clampf(u, 0.0, _nu - 1.001)
