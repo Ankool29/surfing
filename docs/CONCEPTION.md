@@ -25,8 +25,8 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 4. Vague de face en vraie 3D (terminée).
 5. Le surfeur (terminée).
 6. Spot procédural (terminée) : fond en 2D, réfraction de la houle, ligne de déferlement et angle de déroulement calculés.
-7. Vent (cahier : `ETAPE7.md`) → houle (hauteur, période, direction) et effet du vent local sur la qualité des vagues.
-8. Choix du spot (carte, conditions du jour). Demande du joueur (2026-12-26) : conditions tirées au hasard (houle, période, direction, vent), le but étant de trouver le meilleur spot du jour.
+7. Vent (terminée) → houle (hauteur, période, direction) et effet du vent local sur la qualité des vagues.
+8. Choix du spot (cahier : `ETAPE8.md`) : vue de la plage et conditions du jour. Demande du joueur (2026-12-26) : conditions tirées au hasard (houle, période, direction, vent), le but étant de trouver le meilleur spot du jour.
 
 ## Vue du jeu (décidée le 2026-12-15)
 - **Vue de face en 3/4** : on regarde la face de la vague depuis le bord, un peu en hauteur ; le surfeur se déplace le long de la face et la lèvre se replie vers le joueur.

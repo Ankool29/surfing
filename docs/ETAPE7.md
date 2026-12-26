@@ -1,6 +1,6 @@
 # Étape 7 — Le vent
 
-Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
+Statut : Terminée (2026-12-26, confirmée sur téléphone)
 
 ## Objectif
 Le vent joue deux fois. Au large, il fabrique la houle. Sur le spot, il rend la même vague propre et creuse, ou molle et hachée. On ne règle plus la houle à la main : elle vient de la météo.
