@@ -1,6 +1,6 @@
 # Étape 4 — La vague dessinée en pixel art, à partir de profils enregistrés
 
-Statut : En cours (reprise du 2026-12-26 : vague en vraie 3D, à tester sur téléphone)
+Statut : Terminée (2026-12-26, vague en vraie 3D validée sur téléphone : 121 images/s sur le Galaxy S25 Ultra ; crête ondulée ajoutée ensuite à la demande du joueur)
 
 ## Reprise du 2026-12-26 — vague en vraie 3D
 À la demande du joueur, la vague dessinée (images PixelLab) est remplacée par une nappe 3D avec surplomb. Différence avec la 3D abandonnée à l'étape 3 : la forme ne vient plus de la simulation de fluide (bruitée) mais d'une coupe propre, calculée selon l'âge du déferlement : face concave, lèvre en chute libre (x = X·s, y = 1 − s², temps de chute √(2H/g)), gerbe, effondrement en mousse. Le décalage d'âge le long de la crête vaut distance / vitesse de déroulement.

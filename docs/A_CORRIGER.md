@@ -7,6 +7,5 @@
 - Vue rapprochée : le tube reste petit (lèvre de quelques dizaines de centimètres) ; plus de finesse demanderait des mailles plus petites, donc plus de calcul.
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
-- Vue de face 3D : performances non mesurées sur téléphone (en cas de lenteur : `mailles_long`, `hauteur_px` et `gouttes` dans `data/vague.json`).
 - Vue de face 3D : une seule vague à la fois ; la houle suivante ne se voit qu'au loin.
 - Vue de face 3D : les filets de lumière sur la face sont un peu réguliers sur les grosses houles.

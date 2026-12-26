@@ -48,12 +48,21 @@ vec4 lire(int plan, int u, float a) {
 	return mix(s, p, creux);
 }
 
+// Une vraie crête n'est pas une règle : bosses et creux le long de la vague (x : avance, y : hauteur, en H).
+// Des sinus et non une texture, pour que le jeu puisse refaire le même calcul hors du shader.
+vec2 ondule(float z) {
+	float q = (z + z_monde) / H;
+	return vec2(0.16 * sin(q * 0.47 + temps * 0.21 + 1.3) + 0.07 * sin(q * 1.31 - temps * 0.33),
+		0.085 * sin(q * 0.62 + temps * 0.17) + 0.055 * sin(q * 1.43 - temps * 0.29 + 0.7) + 0.028 * sin(q * 3.10 + temps * 0.55 + 2.1));
+}
+
 vec3 position(int u, float z, float a) {
 	vec4 p = lire(0, clamp(u, 0, nu - 1), a);
 	// L'épaule s'abaisse en s'éloignant de la cassure.
 	float h = H * vie * mix(0.30, 1.0, exp(min(a + 1.5, 0.0) / 9.0));
 	float l = H * mix(1.25, 1.0, vie);
-	return vec3(p.x * l, p.y * h, z);
+	vec2 o = ondule(z) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, a));   // plus calme là où ça casse
+	return vec3(p.x * l + o.x * H * vie * smoothstep(0.0, 1.0, p.y), p.y * h * (1.0 + o.y), z);
 }
 
 void vertex() {
@@ -81,6 +90,9 @@ void vertex() {
 		vec2 m = vec2(z + z_monde, arc - c_onde * temps * 0.55);
 		float b = textureLod(eau, m * 0.11, 0.0).a + 0.6 * textureLod(eau, m * 0.31 + 0.4, 0.0).b - 0.75;
 		p += n * b * q1.z * reste * 0.34 * H * vie;
+		// Clapotis fin sur l'arête, avant la cassure.
+		float arete = smoothstep(0.72, 1.0, q0.y) * (1.0 - q1.z) * vie;
+		p.y += (textureLod(eau, vec2((z + z_monde) * 0.16, arc * 0.05 + temps * 0.05), 0.0).a - 0.5) * 0.16 * H * arete;
 		v_pos = p;
 		v_n = n;
 		v_mat = vec4(q0.z * reste, q0.w, q1.x * reste, arc);

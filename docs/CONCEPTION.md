@@ -21,12 +21,12 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 - **La physique décide, l'art dessine.** La simulation de fluide (étape 2) sert de référence : on enregistre une fois le cycle de déferlement (approche, lèvre, tube, mousse) pour chaque type de fond, sous forme de profils clés. Le jeu dessine la vague en pixel art soigné à partir de ces profils ; il ne calcule plus le fluide en direct. La vue rapprochée reste un outil de réglage.
 - **Boucle de jeu : choisir un bon spot.** Le fond de chaque spot est généré procéduralement (bancs, récifs, pointes). Le vent fabrique la houle (taille, période, direction) et agit aussi sur place (vent de terre : vague propre et creuse ; vent de mer : vague molle et hachée). À partir du fond et de la houle, on calcule où et comment les vagues cassent, et à quelle vitesse elles déroulent (l'angle de déroulement vient de la réfraction sur le fond).
 
-## Ordre des étapes proposé
-4. Vague dessinée en pixel art à partir des profils enregistrés, sur un spot simple (déroulement réglable).
-5. Spot procédural : fond en 2D, réfraction de la houle, ligne de déferlement et angle de déroulement calculés.
-6. Vent → houle (hauteur, période, direction) et effet du vent local sur la qualité des vagues.
-7. Choix du spot (carte, conditions du jour).
-8. Le surfeur.
+## Ordre des étapes (révisé le 2026-12-26 : le surfeur passe avant les spots)
+4. Vague de face en vraie 3D (terminée).
+5. Le surfeur.
+6. Spot procédural : fond en 2D, réfraction de la houle, ligne de déferlement et angle de déroulement calculés.
+7. Vent → houle (hauteur, période, direction) et effet du vent local sur la qualité des vagues.
+8. Choix du spot (carte, conditions du jour).
 
 ## Vue du jeu (décidée le 2026-12-15)
 - **Vue de face en 3/4** : on regarde la face de la vague depuis le bord, un peu en hauteur ; le surfeur se déplace le long de la face et la lèvre se replie vers le joueur.
