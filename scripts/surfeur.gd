@@ -29,6 +29,7 @@ var t_etat := 0.0            # temps passé dans l'état
 var t_ride := 0.0
 var t_tube := 0.0
 var v_max := 0.0
+var vent := Vector2.ZERO     # vent du spot (m/s) : x vers la plage, y le long de la crête
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var _mousse := 0.0
 var _surplomb := 0.0
@@ -124,7 +125,7 @@ func _glisser(dt: float) -> void:
 	var r := v - eau
 	var but := -tu
 	var frein := 0.0
-	var k: float = fs.trainee
+	var k: float = fs.trainee * (1.0 + fs.clapot_frein * vague.clapot)
 	if etat == DEBOUT:
 		var cmd := commande if commande.length() > fs.zone_morte else Vector2.ZERO
 		var dir := Vector2(cmd.x + fs.biais_avant, cmd.y)
@@ -167,8 +168,17 @@ func _glisser(dt: float) -> void:
 	f += rail
 	if etat == RAME:
 		f += cap * fs.rame_poussee * maxf(1.0 - rl / fs.rame_vitesse, 0.0)
+	# Vent : poussée de l'air, comptée en écart avec un air calme (déjà compris dans la traînée).
+	var sol := v + Vector3(vague.c, 0, 0)
+	var air := Vector3(vent.x, 0, vent.y) - sol
+	var pousse: Vector3 = (air * air.length() + sol * sol.length()) * fs.air
+	f += pousse - n * pousse.dot(n)
+	# Clapot : secousses le long de la face, au rythme des bosses traversées.
+	var q := (z + vague.z_monde) * 2.3 + vague.temps * 5.0
+	var secousse: float = fs.clapot_secousse * vague.clapot * minf(r.length() / 6.0, 1.5)
+	f += (tu * sin(q) + tl * 0.6 * sin(q * 1.7 + 1.0)) * secousse
 	virage = lerpf(virage, rail.dot(cap.cross(n)), 0.12)
-	acc = acc.lerp(f, 0.08)
+	acc = acc.lerp(f + n * 2.0 * secousse * sin(q * 1.3 + 2.0), 0.08)
 	v += f * dt
 	_deplacer(dt)
 	if etat == DEBOUT:

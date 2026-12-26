@@ -25,8 +25,6 @@ func _initialize() -> void:
 		scene.i_ride = 0
 		scene._maj_face()
 		var vv = scene.vue_vague
-		if v.size() > 6:
-			vv.regler_vent(Vector2.from_angle(deg_to_rad(v[6])) * v[5] * Vector2(1.0, scene.sens))
 		vv.corps.visible = false
 		vv.forme.t = v[4]
 		vv.forme.temps = 20.0 + v[4]

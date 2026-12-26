@@ -4,7 +4,9 @@ extends PanelContainer
 
 signal nouveau(famille: int)
 signal sens_change
-signal houle_changee(cle: String, valeur: float)
+signal tempete_changee(cle: String, valeur: float)
+signal vent_change(force: float, direction: float)
+signal hasard
 
 const FONDS := ["f6dba4", "b9d9a8", "79bfa0", "469a90", "2b7480", "1f5570", "173c5c", "102847", "0c1a35"]
 const FACILE := ["e8413c", "ff8c3a", "ffd94a", "8fe06a"]     # de « ferme » à « lent »
@@ -15,6 +17,10 @@ var colonne: VBoxContainer
 var texte: Label
 var bouton_sens: Button
 var familles: Array[Button] = []
+var curseurs := {}
+var rose: RoseVent
+var texte_houle: Label
+var texte_vent: Label
 var _famille := 0
 
 func _init(noms: Array) -> void:
@@ -33,6 +39,13 @@ func _init(noms: Array) -> void:
 	gauche.add_theme_constant_override("separation", 3)
 	ligne.add_child(gauche)
 	gauche.add_child(carte)
+	rose = RoseVent.new()
+	rose.set_anchors_preset(PRESET_FULL_RECT)
+	rose.change.connect(func() -> void: vent_change.emit(rose.force, rose.direction))
+	carte.add_child(rose)
+	texte_vent = Label.new()
+	gauche.add_child(texte_vent)
+	rose.bouge.connect(_ecrire_vent)
 	for paire in [[0, 1], [2, 3]]:
 		var rangee := HBoxContainer.new()
 		rangee.add_theme_constant_override("separation", 4)
@@ -71,12 +84,18 @@ func _init(noms: Array) -> void:
 	bouton_sens = Button.new()
 	bouton_sens.pressed.connect(func() -> void: sens_change.emit())
 	actions.add_child(bouton_sens)
+	var b_hasard := Button.new()
+	b_hasard.text = "Météo au hasard"
+	b_hasard.pressed.connect(func() -> void: hasard.emit())
+	colonne.add_child(b_hasard)
 	texte = Label.new()
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texte.custom_minimum_size = Vector2(128, 34)
+	texte.custom_minimum_size = Vector2(150, 24)
 	colonne.add_child(texte)
+	texte_houle = Label.new()
+	colonne.add_child(texte_houle)
 
-func curseur(cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:
+func curseur(cle: String, mini: float, maxi: float, pas: float, valeur: float, ecrire_en: Callable) -> void:
 	var lab := Label.new()
 	colonne.add_child(lab)
 	var s := HSlider.new()
@@ -87,30 +106,34 @@ func curseur(cle: String, nom: String, mini: float, maxi: float, pas: float, val
 	s.custom_minimum_size = Vector2(128, 12)
 	colonne.add_child(s)
 	var ecrire := func(v: float) -> void:
-		var t := ("%.1f %s" % [v, unite]) if pas < 1.0 else ("%d%s" % [int(v), unite])
-		if cle == "direction":
-			t = "de face" if v == 0.0 else "%d° de la %s" % [absi(int(v)), "gauche" if v < 0.0 else "droite"]
-		lab.text = "%s : %s" % [nom, t.replace(".", ",")]
+		lab.text = ecrire_en.call(v)
 	ecrire.call(valeur)
 	s.value_changed.connect(ecrire)
 	s.drag_ended.connect(func(change: bool) -> void:
 		if change:
-			houle_changee.emit(cle, s.value))
+			tempete_changee.emit(cle, s.value))
+	curseurs[cle] = s
 
 ## Recherche en cours : la carte garde l'ancien spot jusqu'au nouveau.
 func chercher(famille: int) -> void:
 	for i in familles.size():
 		familles[i].set_pressed_no_signal(i == famille)
-	texte.text = "Recherche d'un spot…"
+	texte.text = "Recherche…"
+
+func _ecrire_vent() -> void:
+	texte_vent.text = VentSim.nom(rose.force, rose.direction) + " (tourne la flèche)"
 
 func montrer(spot: SpotSim, ride: Dictionary) -> void:
+	rose.regler(spot.vent)
+	_ecrire_vent()
+	texte_houle.text = ("Houle : %.1f m, %d s" % [spot.sim.H0, roundi(spot.sim.T)]).replace(".", ",")
 	_famille = spot.famille
 	for i in familles.size():
 		familles[i].set_pressed_no_signal(i == _famille)
 	bouton_sens.visible = spot.rides.size() > 1
 	bouton_sens.text = "Partir à gauche" if ride.sens > 0 else "Partir à droite"
 	if ride.has("secours"):
-		texte.text = "Rien à surfer avec cette houle : la vague ferme ou ne casse pas ici."
+		texte.text = "Rien à surfer ici avec cette météo : la vague ferme ou ne casse pas."
 	else:
 		texte.text = ("%s de %.1f m, environ %d s\nDéroulement %d°, %s" % ["Droite" if ride.sens > 0 else "Gauche", ride.H, roundi(ride.duree), roundi(ride.angle),
 			"creuse" if ride.creux > 0.7 else ("un peu creuse" if ride.creux > 0.3 else "douce")]).replace(".", ",")

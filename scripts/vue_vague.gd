@@ -110,9 +110,13 @@ func regler(ride: Dictionary) -> void:
 		m.set_shader_parameter("tf", forme.tf)
 		m.set_shader_parameter("c_onde", forme.c)
 
+static func clapot_de(v: Vector2) -> float:
+	return smoothstep(1.0, 13.0, v.x + 0.45 * absf(v.y)) if v.x > -2.0 else 0.35 * smoothstep(4.0, 14.0, absf(v.y))
+
 ## Aspect de l'eau : vent local (x vers la plage, y le long de la crête, dans le sens du ride), en m/s.
 func regler_vent(v: Vector2) -> void:
-	forme.clapot = smoothstep(1.0, 13.0, v.x + 0.45 * absf(v.y)) if v.x > -2.0 else 0.35 * smoothstep(4.0, 14.0, absf(v.y))
+	forme.clapot = clapot_de(v)
+	surfeur.vent = v
 	for m in mats:
 		m.set_shader_parameter("vent", v)
 		m.set_shader_parameter("clapot", forme.clapot)

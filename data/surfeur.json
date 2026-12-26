@@ -26,6 +26,9 @@
 	"tolerance_surplomb_s": 0.3,
 	"zone_morte": 0.15,
 	"biais_avant": 0.6,
+	"air": 0.004,
+	"clapot_frein": 0.35,
+	"clapot_secousse": 2.2,
 	"reprise_s": 1.4,
 	"reprise_t": -3.4
 }

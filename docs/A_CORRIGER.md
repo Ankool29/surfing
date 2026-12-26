@@ -13,3 +13,4 @@
 - Spot : la crête est dessinée droite ; sa courbure par la réfraction n'est visible que sur la carte.
 - Spot : les bancs de sable donnent surtout des vagues douces, presque jamais de tube.
 - Spot : pas de vraie diffraction ; derrière un récif, la carte est approximative.
+- Vent : l'effet du vent de terre sur le tube est complet dès 10 km/h environ (conforme aux mesures) ; au-delà, seuls le panache et la poussée de l'air augmentent.

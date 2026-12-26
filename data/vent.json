@@ -10,5 +10,10 @@
 	"creux_terre_max": 1.8,
 	"transition": 0.45,
 	"allonge_periode": 0.45,
-	"allonge_km": 1500.0
+	"allonge_km": 1500.0,
+	"depart": {"force": 18.0, "taille": 500.0, "duree": 36.0, "distance": 1500.0, "direction": 0.0},
+	"force": [6.0, 30.0],
+	"distance_max": 5000.0,
+	"vent_max": 17.0,
+	"hasard": {"force": [11.0, 27.0], "taille": [200.0, 900.0], "duree": [12.0, 60.0], "direction": 18.0, "H": [0.6, 3.0], "calme": 0.15}
 }

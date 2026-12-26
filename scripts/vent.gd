@@ -39,3 +39,23 @@ func creux(iribarren: float, W: float) -> float:
 	if W < 0.0:
 		return base * (1.0 + (fv.creux_terre_max - 1.0) * clampf(W / fv.W_terre, 0.0, 1.0))
 	return base * (1.0 - 0.22 * clampf(W / fv.W_mer, 0.0, 1.0)) * (1.0 - 0.7 * smoothstep(fv.W_mer, 3.0, W))
+
+## Une météo vraisemblable : la tempête, puis le vent du spot (rangé dans force et direction).
+func tirer(r: RandomNumberGenerator) -> Dictionary:
+	var h: Dictionary = fv.hasard
+	var t := {}
+	for _i in 40:
+		t = {"force": r.randf_range(h.force[0], h.force[1]), "taille": r.randf_range(h.taille[0], h.taille[1]), "duree": r.randf_range(h.duree[0], h.duree[1]),
+			"distance": snappedf(fv.distance_max * pow(r.randf(), 1.7), 100.0), "direction": roundf(r.randfn(0.0, 0.45) * h.direction)}
+		var H := houle(t.force, t.taille, t.duree, t.distance).x
+		if H >= h.H[0] and H <= h.H[1]:
+			break
+	force = 0.0 if r.randf() < h.calme else fv.vent_max * pow(r.randf(), 1.6)
+	direction = r.randf_range(-180.0, 180.0)
+	return t
+
+static func nom(force: float, direction: float) -> String:
+	if force < 0.5:
+		return "Pas de vent"
+	var ecart := absf(angle_difference(0.0, deg_to_rad(direction)))
+	return "%s, %d km/h" % ["Vent de mer" if ecart < PI / 4.0 else ("Vent de terre" if ecart > 0.75 * PI else "Vent de côté"), roundi(force * 3.6)]

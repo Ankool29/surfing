@@ -27,6 +27,7 @@ var spot: SpotSim
 var i_ride := 0                  # vague choisie parmi celles du spot
 var sens := 1.0                  # 1 : droite, −1 : gauche (image en miroir)
 var carte: CarteSpot
+var tempete := {}                # force (m/s), taille (km), duree (h), distance (km), direction (°)
 var tache := -1                  # recherche d'un spot en cours (WorkerThreadPool)
 var pouce: Pouce
 var annonce: Label               # consigne ou raison de la chute, au centre
@@ -116,12 +117,20 @@ func _ready() -> void:
 	carte.visible = false
 	carte.position = Vector2(4, 28)
 	add_child(carte)
-	carte.curseur("H0", "Houle", p.H0_min, p.H0_max, 0.1, sim.H0, "m")
-	carte.curseur("T", "Période", p.T_min, p.T_max, 0.5, sim.T, "s")
-	carte.curseur("direction", "Direction", -spot.fs.direction_max, spot.fs.direction_max, 1.0, 0.0, "°")
+	var fv := spot.vent.fv
+	tempete = fv.depart.duplicate()
+	carte.curseur("force", fv.force[0], fv.force[1], 0.5, tempete.force, func(v: float) -> String: return "Tempête : vent de %d km/h" % roundi(v * 3.6))
+	carte.curseur("distance", 0.0, fv.distance_max, 100.0, tempete.distance, func(v: float) -> String: return "Distance : %d km" % int(v))
+	carte.curseur("direction", -spot.fs.direction_max, spot.fs.direction_max, 1.0, tempete.direction, func(v: float) -> String:
+		return "Direction : de face" if v == 0.0 else "Direction : %d° de la %s" % [absi(int(v)), "gauche" if v < 0.0 else "droite"])
+	carte.vent_change.connect(_changer_vent)
+	carte.hasard.connect(_meteo_hasard)
+	_appliquer_tempete()
+	sim.recalculer()
+	_maj_info()
 	carte.nouveau.connect(_nouveau_spot)
 	carte.sens_change.connect(_changer_sens)
-	carte.houle_changee.connect(_changer_houle)
+	carte.tempete_changee.connect(_changer_tempete)
 	spot.nouveau(int(spot.fs.depart.famille), int(spot.fs.depart.graine))
 	_maj_info()
 	vue = 1   # le jeu s'ouvre sur la vague en 3D
@@ -231,17 +240,36 @@ func _finir_tache() -> void:
 		i_ride = 0
 		_maj_face()
 
-## Même fond, autre houle : la vague change, ou disparaît.
-func _changer_houle(cle: String, v: float) -> void:
+## La houle que la tempête envoie jusqu'au spot.
+func _appliquer_tempete() -> void:
+	var h := spot.vent.houle(tempete.force, tempete.taille, tempete.duree, tempete.distance)
+	for s: HouleSim in [sim, spot.sim]:
+		s.H0 = clampf(h.x, 0.2, 6.0)
+		s.T = maxf(h.y, 2.5)
+	spot.direction = tempete.direction
+
+## Même fond, autre météo : la vague change, ou disparaît.
+func _changer_tempete(cle: String, v: float) -> void:
 	_finir_tache()
-	match cle:
-		"H0":
-			sim.H0 = v
-			spot.sim.H0 = v
-		"T":
-			sim.T = v
-			spot.sim.T = v
-		"direction": spot.direction = v
+	tempete[cle] = v
+	_refaire()
+
+func _changer_vent(force: float, direction: float) -> void:
+	_finir_tache()
+	spot.vent.force = force
+	spot.vent.direction = direction
+	_refaire()
+
+func _meteo_hasard() -> void:
+	_finir_tache()
+	var r := RandomNumberGenerator.new()
+	tempete = spot.vent.tirer(r)
+	for cle: String in carte.curseurs:
+		carte.curseurs[cle].value = tempete[cle]
+	_refaire()
+
+func _refaire() -> void:
+	_appliquer_tempete()
 	sim.recalculer()
 	spot.propager()
 	i_ride = 0
@@ -257,6 +285,7 @@ func _maj_face() -> void:
 	var ride: Dictionary = spot.rides[i_ride] if spot.rides.size() > 0 else spot.secours()
 	sens = ride.sens
 	vue_vague.regler(ride)
+	vue_vague.regler_vent(Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force * Vector2(1.0, sens))
 	ecran_face.flip_h = sens < 0.0
 	carte.montrer(spot, ride)
 

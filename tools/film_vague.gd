@@ -1,5 +1,6 @@
 ## Filme un ride du pilote automatique : /tmp/film/XXXX.jpg à 15 images/s.
 ## AGE : âge de déferlement visé (−0,8 devant, 0,7 dans le tube) ; DUREE en s ; H0, T, FAMILLE (0 à 2), GRAINE, CARTE=1 facultatifs.
+## VENT en m/s, VERS en degrés (0 vers la plage, 180 vers le large).
 ## AUTRE=1 : l'autre sens du spot ; HAUT=1 : pouce tenu vers le haut une fois debout (rollers).
 extends SceneTree
 
@@ -16,6 +17,8 @@ func _initialize() -> void:
 	while scene.vue != 2:
 		scene._basculer_vue()
 	scene.set_process(false)
+	scene.spot.vent.force = _env("VENT", 0.0)
+	scene.spot.vent.direction = _env("VERS", 180.0)
 	scene.spot.sim.H0 = _env("H0", 1.5)
 	scene.spot.sim.T = _env("T", 10.0)
 	scene.spot.nouveau(int(_env("FAMILLE", 1)), int(_env("GRAINE", 1)))
