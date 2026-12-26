@@ -1,6 +1,12 @@
 # Étape 4 — La vague dessinée en pixel art, à partir de profils enregistrés
 
-Statut : En cours (cahier révisé validé le 2026-12-15 ; premier essai livré, à tester sur téléphone)
+Statut : En cours (reprise du 2026-12-26 : vague en vraie 3D, à tester sur téléphone)
+
+## Reprise du 2026-12-26 — vague en vraie 3D
+À la demande du joueur, la vague dessinée (images PixelLab) est remplacée par une nappe 3D avec surplomb. Différence avec la 3D abandonnée à l'étape 3 : la forme ne vient plus de la simulation de fluide (bruitée) mais d'une coupe propre, calculée selon l'âge du déferlement : face concave, lèvre en chute libre (x = X·s, y = 1 − s², temps de chute √(2H/g)), gerbe, effondrement en mousse. Le décalage d'âge le long de la crête vaut distance / vitesse de déroulement.
+Pilotage par la physique : hauteur au déferlement, type (Iribarren), vitesse de déroulement, vitesse de l'onde, durée du cycle (période).
+À vérifier sur téléphone : beauté et lisibilité de la vague, fluidité (images/s affichées), différence tube / glissante, effet de la hauteur.
+Tout ce qui suit décrit l'ancienne version (images PixelLab), gardé pour mémoire.
 
 ## Objectif (révisé le 2026-12-15 après trois maquettes)
 Une vague sublime en pixel art, dans le style de l'image d'ancrage `art/reference/style_ancrage.png` (tube au coucher du soleil, face turquoise rétroéclairée, contre-jour). Le dessin vient d'images PixelLab ; la physique pilote ces images (vitesse de déroulement, taille, type de vague, moment de la cassure). Abandonné : dessiner la vague à partir de la simulation (3D puis 2D), illisible.

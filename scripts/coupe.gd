@@ -27,6 +27,7 @@ var ecran_face: TextureRect
 var angle := 50.0
 var sens := 1.0
 var bouton_sens: Button
+var boite: VBoxContainer         # panneau de réglages, repliable
 
 func _ready() -> void:
 	p = HouleSim.charger_constantes()
@@ -71,8 +72,14 @@ func _ready() -> void:
 	info = Label.new()
 	info.position = Vector2(4, 2)
 	add_child(info)
-	var boite := VBoxContainer.new()
-	boite.position = Vector2(taille.x - 146, 2)
+	var bouton_reglages := Button.new()
+	bouton_reglages.text = "Réglages"
+	bouton_reglages.position = Vector2(taille.x - 50, 2)
+	bouton_reglages.pressed.connect(func() -> void: boite.visible = not boite.visible)
+	add_child(bouton_reglages)
+	boite = VBoxContainer.new()
+	boite.visible = false
+	boite.position = Vector2(taille.x - 146, 20)
 	boite.add_theme_constant_override("separation", 0)
 	add_child(boite)
 	_curseur(boite, "H0", "Houle", p.H0_min, p.H0_max, 0.1, sim.H0, "m")
@@ -92,6 +99,8 @@ func _ready() -> void:
 	bouton_sens.pressed.connect(_changer_sens)
 	boite.add_child(bouton_sens)
 	_maj_info()
+	vue = 1   # le jeu s'ouvre sur la vague en 3D
+	_basculer_vue.call_deferred()
 
 func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:
 	var lab := Label.new()
@@ -141,7 +150,7 @@ func _maj_info() -> void:
 	info.text = texte.replace(".", ",")
 
 ## Vue rapprochée : la zone de déferlement simulée comme un vrai fluide (TubeSim), à l'échelle réelle.
-## Vue de face : la vague dessinée (VueVague), pilotée par la physique (étape 4).
+## Vue de face : la vague en 3D (VueVague), pilotée par la physique (étape 4).
 func _basculer_vue() -> void:
 	vue = (vue + 1) % 3
 	if vue == 1 and tube == null:
@@ -161,6 +170,18 @@ func _basculer_vue() -> void:
 		vue_vague = VueVague.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json")), size)
 		add_child(vue_vague)
 		ecran_face.texture = vue_vague.get_texture()
+		var pixel := ShaderMaterial.new()
+		pixel.shader = load("res://shaders/pixel.gdshader")
+		pixel.set_shader_parameter("taille", Vector2(vue_vague.size))
+		var couleurs := PackedVector3Array()
+		for ligne in FileAccess.get_file_as_string("res://data/palette.txt").split("\n", false):
+			var c := Color.html(ligne)
+			couleurs.append(Vector3(c.r, c.g, c.b))
+		pixel.set_shader_parameter("palette", couleurs)
+		pixel.set_shader_parameter("n_palette", couleurs.size())
+		pixel.set_shader_parameter("tramage", vue_vague.fv.tramage)
+		pixel.set_shader_parameter("palette_force", vue_vague.fv.palette_force)
+		ecran_face.material = pixel
 	proche = vue == 1
 	if proche:
 		_relancer_tube()
@@ -168,7 +189,6 @@ func _basculer_vue() -> void:
 	ecran_face.visible = vue == 2
 	if vue_vague != null:
 		vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vue == 2 else SubViewport.UPDATE_DISABLED
-		vue_vague.process_mode = Node.PROCESS_MODE_INHERIT if vue == 2 else Node.PROCESS_MODE_DISABLED
 	bouton_vue.text = ["Vue rapprochée", "Vue de face", "Vue large"][vue]
 	_maj_face()
 	if vue == 0:
@@ -185,7 +205,8 @@ func _v_deroule() -> float:
 
 func _maj_face() -> void:
 	if vue_vague != null:
-		vue_vague.regler(sim.type_deferlement, _v_deroule(), sens)
+		vue_vague.regler(sim, _v_deroule())
+		ecran_face.flip_h = sens < 0.0
 
 func _relancer_tube() -> void:
 	tube.demarrer_houle(sim)
@@ -208,7 +229,8 @@ func _process(delta: float) -> void:
 			tube.n_part, tube.duree_calcul_ms, tube.temps_simule / maxf(delta, 0.001), tube.cellule * (tube.nx - 2.0 * tube.x_piston) / size.x]).replace(".", ",")
 		return
 	if vue == 2:
-		info.text = ("Vague %s, déroulement %.1f m/s" % [TYPES[sim.type_deferlement], _v_deroule()]).replace(".", ",")
+		vue_vague.avancer(delta * VITESSES[i_vitesse])
+		info.text = ("Déferlement %s, vague de %.1f m, déroulement %.1f m/s, %d images/s" % [TYPES[sim.type_deferlement], vue_vague.H, _v_deroule(), Engine.get_frames_per_second()]).replace(".", ",")
 		return
 	t += delta * VITESSES[i_vitesse]
 	sim.echantillonner(t)

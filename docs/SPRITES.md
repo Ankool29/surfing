@@ -1,5 +1,7 @@
 # Graphismes PixelLab
 
+Depuis le 2026-12-26, la vue de face n'utilise plus ces images (retirées du projet, toujours dans l'historique git) ; seule l'image d'ancrage du style reste.
+
 Compteur : 39 générations utilisées pour ce projet (abonnement : 327,9 restantes sur 2000 avant ce projet, le 2026-12-15). Plafond du joueur : aucun (décision du 2026-12-15).
 
 ## Images

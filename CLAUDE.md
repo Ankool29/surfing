@@ -16,7 +16,7 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, étiremen
 - Simulation séparée de l'affichage : les scripts de physique ne touchent à aucun nœud.
 - Valeurs de jeu et constantes réglables dans `data/` (JSON), pas en dur.
 - Calculs par colonne ou par cellule en GDScript seulement s'ils restent petits (quelques centaines de valeurs par image) ; le coloriage pixel par pixel se fait dans un shader.
-- Pixel art : vues de réglage en 480×270 (les shaders arrondissent au pixel), vue de face en 144 px de haut, filtre « nearest ». Graphismes PixelLab ; ne jamais mettre la clé PixelLab dans le dépôt.
+- Pixel art : vues de réglage en 480×270 (les shaders arrondissent au pixel), vue de face en 240 px de haut, filtre « nearest ». Graphismes PixelLab ; ne jamais mettre la clé PixelLab dans le dépôt.
 
 ## Plan du code
 - `scripts/houle.gd` (`HouleSim`) : physique en coupe, une valeur par colonne (dispersion par Newton, shoaling, point de déferlement interpolé, type par Iribarren, surface η et mousse à l'instant t). Aucun nœud.
@@ -25,9 +25,10 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, étiremen
 - `data/physique.json` : toutes les constantes (γ, seuils d'Iribarren, échelles, bornes des curseurs).
 - `scripts/tube.gd` (`TubeSim`) + `shaders/mpm.glsl` : eau de la zone de déferlement en MLS-MPM 2D sur GPU (RenderingDevice local) ; batteur à piston (méthode de Goring) piloté depuis le CPU, plage absorbante ; lit masse/écume par nœud chaque image. Constantes : `data/fluide.json`.
 - `shaders/rapproche.gdshader` : dessin de la vue rapprochée (surface repliée = tube, écume, embruns, air sous la lame).
-- `scripts/coupe.gd` gère aussi le bouton de vue (large → rapprochée → de face), le curseur « Déroulement » et le sens de la vague.
-- `scripts/vue_vague.gd` (`VueVague`, SubViewport 2D de 144 px de haut, affiché ×10 sur le téléphone) : vue de face de l'étape 4, la vague dessinée (images PixelLab de `art/vague/`) pilotée par la physique : type de vague (Iribarren) → rouleau plongeant / glissant / mousse seule ; vitesse de déroulement → défilement de la mousse ; sens → miroir. Caméra qui suit le rouleau. Constantes : `data/vague.json` ; angle de déroulement : `data/face.json`.
-- `art/vague/brut/` : sorties PixelLab brutes ; `tools/preparer_vague.py` en tire `art/vague/*.png` (fond élargi à 320, bandes de 8 images aux bords tramés, mousse raccordable). Prompts et coûts : `docs/SPRITES.md` ; image d'ancrage du style : `art/reference/style_ancrage.png`.
+- `scripts/coupe.gd` gère aussi le bouton de vue (large → rapprochée → de face ; le jeu s'ouvre sur la vue de face), le panneau « Réglages » repliable, le déroulement et le sens (miroir de l'image).
+- `scripts/vue_vague.gd` (`VueVague`, SubViewport 3D de 240 px de haut) : vue de face, vague en vraie 3D avec surplomb. Cycle montée / cassure / déroulement / extinction, caméra sur l'épaule qui suit la cassure. Constantes : `data/vague.json`.
+- `tools/generer_vague3d.py` → `data/vague3d.bin` (coupe de la vague selon l'âge du déferlement, formes plongeante et glissante, mélangées selon Iribarren ; lèvre = jet balistique) et `art/vague3d/eau.png` (risées, écume). C'est là qu'on change la FORME de la vague ; `python3 tools/generer_vague3d.py planche.png` dessine les coupes.
+- `shaders/vague3d.gdshader` (nappe, eau, mousse), `ciel.gdshaderinc` (ciel commun au fond et aux reflets), `ciel3d.gdshader`, `embruns3d.gdshader` (gouttes sans état), `pixel.gdshader` (palette `data/palette.txt` + tramage). Couleurs écrites en sRGB, converties à la sortie.
 - `tools/enregistrer_profils.gd` : cycles de déferlement enregistrés depuis la simulation (`data/profils/*.bin`), référence de proportions.
 - `scripts/test_gpu.gd` (`TestGPU`) + `shaders/test_gpu.glsl` : test de faisabilité des compute shaders (`tools/test_gpu_cli.gd`).
 - `tools/banc_houle.gd` : banc d'essai chiffré sans écran. `tools/capture.gd` : captures (xvfb-run, `--rendering-method gl_compatibility`).
@@ -37,4 +38,4 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, étiremen
 
 ## Vérification
 `timeout 180 godot --headless --import --path . < /dev/null` puis `timeout 120 godot --headless --path . -s res://tools/verif.gd < /dev/null` (binaire `Godot_v4.8-stable_linux.x86_64`). La même vérification tourne sur GitHub Actions à chaque push.
-Compute shaders : `tools/banc_tube.gd` (barrage + houle, variables PENTE, H0, T, DUREE ; images /tmp/tube_XX.bin) et `tools/capture_tube.gd` (PENTE, T0, T1, VUE = nombre d'appuis sur le bouton de vue ; chercher « SHADER ERROR » dans la sortie, `verif.gd` ne voit pas les shaders) et `tools/capture_vague.gd` (vue de face, trois cas). Installer `mesa-vulkan-drivers` (Vulkan logiciel lavapipe), puis `xvfb-run -a godot --rendering-driver vulkan --path . -s res://tools/test_gpu_cli.gd`.
+Compute shaders : `tools/banc_tube.gd` (barrage + houle, variables PENTE, H0, T, DUREE ; images /tmp/tube_XX.bin) et `tools/capture_tube.gd` (PENTE, T0, T1, VUE = nombre d'appuis sur le bouton de vue ; chercher « SHADER ERROR » dans la sortie, `verif.gd` ne voit pas les shaders) et `tools/capture_vague.gd` (vue de face, variable CAS) et `tools/film_vague.gd` (T0, T1). Installer `mesa-vulkan-drivers` (Vulkan logiciel lavapipe), puis `xvfb-run -a godot --rendering-driver vulkan --path . -s res://tools/test_gpu_cli.gd`.

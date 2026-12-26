@@ -1,0 +1,155 @@
+// Vague 3D (vue de face). Chaque rangée de la nappe est une coupe de data/vague3d.bin, choisie selon l'âge
+// du déferlement à cet endroit de la crête : l'eau passe en surplomb, le tube est un vrai volume.
+// Repère : x vers la plage (la vague est fixe, l'eau défile à la vitesse c), y haut, z le long de la crête.
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://shaders/ciel.gdshaderinc"
+
+uniform bool plan_eau = false;                         // mer au loin : même eau, sans la vague
+uniform sampler2DArray formes : filter_nearest, repeat_disable;
+uniform sampler2D eau : repeat_enable, filter_linear_mipmap;
+uniform vec3 soleil;
+uniform float temps;
+uniform float H = 2.2;          // hauteur de la vague (m)
+uniform float vie = 1.0;        // 0 : houle plate, 1 : pleine hauteur
+uniform float reste = 1.0;       // écume restante, s'efface en fin de vague
+uniform float creux = 1.0;      // 1 : tube, 0 : crête qui s'écroule
+uniform float casse = 1.0;      // 0 : la vague ne casse pas
+uniform float age_s = 0.0;      // secondes depuis le début de la cassure
+uniform float v_deroule = 4.0;
+uniform float tf = 0.7;         // temps de chute de la lèvre (s)
+uniform float c_onde = 5.0;
+uniform float z_vue = 0.0;      // centre du maillage le long de la crête
+uniform float z_monde = 0.0;    // décalage cumulé, pour que l'eau ne saute pas d'une vague à l'autre
+uniform float etendue = 90.0;
+uniform int nu = 176;
+uniform int na = 256;
+uniform vec2 ages = vec2(-7.0, 13.0);
+
+varying vec3 v_pos;
+varying vec3 v_n;
+varying vec4 v_mat;             // écume, translucidité, ombre, abscisse de l'eau
+varying float v_bout;           // 1 au bord de la lèvre
+varying float v_haut;
+
+float age_en(float z) {
+	float a = (age_s - abs(z) / v_deroule) / tf;
+	float g = textureLod(eau, vec2((z + z_monde) * 0.045, 0.37), 0.0).a - 0.5;   // cassure un peu irrégulière
+	a += g * 1.6 * smoothstep(-3.0, 0.5, a);
+	return mix(min(a, -3.5), a, casse);
+}
+
+vec4 lire(int plan, int u, float a) {
+	float q = clamp((a - ages.x) / (ages.y - ages.x), 0.0, 1.0) * float(na - 1);
+	int i = min(int(q), na - 2);
+	float f = q - float(i);
+	vec4 p = mix(texelFetch(formes, ivec3(u, i, plan), 0), texelFetch(formes, ivec3(u, i + 1, plan), 0), f);
+	vec4 s = mix(texelFetch(formes, ivec3(u, i, plan + 2), 0), texelFetch(formes, ivec3(u, i + 1, plan + 2), 0), f);
+	return mix(s, p, creux);
+}
+
+vec3 position(int u, float z, float a) {
+	vec4 p = lire(0, clamp(u, 0, nu - 1), a);
+	// L'épaule s'abaisse en s'éloignant de la cassure.
+	float h = H * vie * mix(0.30, 1.0, exp(min(a + 1.5, 0.0) / 9.0));
+	float l = H * mix(1.25, 1.0, vie);
+	return vec3(p.x * l, p.y * h, z);
+}
+
+void vertex() {
+	if (plan_eau) {
+		v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		v_n = vec3(0.0, 1.0, 0.0);
+		v_mat = vec4(0.0, 0.0, 0.0, -v_pos.x);
+		v_bout = 0.0;
+		v_haut = 0.0;
+	} else {
+		int u = int(UV.x * float(nu - 1) + 0.5);
+		float w = UV.y * 2.0 - 1.0;
+		float z = z_vue + sinh(w * 4.2) / sinh(4.2) * etendue;   // mailles serrées autour de la cassure
+		float a = age_en(z);
+		vec3 p = position(u, z, a);
+		vec4 q0 = lire(0, u, a);
+		vec4 q1 = lire(1, u, a);
+		float dz = 0.12 * H;
+		vec3 du = position(u + 2, z, a) - position(u - 2, z, a);
+		vec3 dv = position(u, z + dz, age_en(z + dz)) - position(u, z - dz, age_en(z - dz));
+		vec3 n = cross(du, dv);
+		n = length(n) > 1e-7 ? normalize(n) : vec3(0.0, 1.0, 0.0);
+		float arc = q1.y * H;
+		// Mousse bosselée : la surface est réellement déplacée.
+		vec2 m = vec2(z + z_monde, arc - c_onde * temps * 0.55);
+		float b = textureLod(eau, m * 0.11, 0.0).a + 0.6 * textureLod(eau, m * 0.31 + 0.4, 0.0).b - 0.75;
+		p += n * b * q1.z * reste * 0.34 * H * vie;
+		v_pos = p;
+		v_n = n;
+		v_mat = vec4(q0.z * reste, q0.w, q1.x * reste, arc);
+		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, a) : 0.0;
+		v_haut = p.y / H;
+		VERTEX = p;
+	}
+}
+
+void fragment() {
+	vec3 vers = v_pos - CAMERA_POSITION_WORLD;
+	float dist = length(vers);
+	vec3 V = -vers / dist;
+	vec2 m = vec2(v_pos.z + z_monde, v_mat.w - c_onde * temps);   // l'eau est aspirée vers la crête
+	vec4 t1 = texture(eau, m * vec2(0.10, 0.055));
+	vec4 t2 = texture(eau, m * vec2(0.27, 0.13) + vec2(0.31, temps * 0.02));
+	vec4 t3 = texture(eau, m * vec2(0.055, 0.022) + vec2(0.6, 0.1));
+	float ec = v_mat.x;
+
+	// Bord de la lèvre déchiqueté.
+	if (v_bout > 0.80 && t2.b * 0.6 + t1.b * 0.4 < (v_bout - 0.80) * 3.2 && creux > 0.3) discard;
+
+	// Écume : réseau de bulles qui se remplit quand la quantité augmente ; veines étirées sur l'eau aspirée.
+	float reseau = t1.b * 0.55 + t2.b * 0.45;
+	float dense = smoothstep(0.0, 0.16, reseau - (1.0 - ec) * 0.98);
+	dense = max(dense, smoothstep(0.80, 0.95, ec));
+
+	vec3 N = normalize(v_n);
+	vec2 r = (t1.rg - 0.5) * 1.1 + (t2.rg - 0.5) * 0.8 + (t3.rg - 0.5) * 0.7;
+	r *= mix(1.0, 0.35, smoothstep(15.0, 90.0, dist));
+	vec3 T = vec3(0.0, 0.0, 1.0);
+	vec3 B = normalize(cross(T, N));
+	N = normalize(N + (T * r.x + B * r.y) * mix(0.42, 0.95, dense));
+
+	float ndv = clamp(dot(N, V), 0.0, 1.0);
+	float fresnel = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
+	vec3 R = reflect(-V, N);
+	R.y = abs(R.y) + 0.02;
+	vec3 reflet = ciel(normalize(R), soleil, eau, temps, 0.6);
+
+	// Corps de l'eau : bleu nuit, vert d'eau quand il s'amincit, doré quand le soleil passe au travers.
+	float mince = v_mat.y * smoothstep(0.05, 0.95, v_haut + (t3.a - 0.5) * 0.35);
+	float contre = pow(clamp(dot(-V, soleil) * 0.5 + 0.5, 0.0, 1.0), 3.0);
+	vec3 corps = mix(vec3(0.055, 0.145, 0.235), vec3(0.075, 0.30, 0.36), smoothstep(0.0, 0.50, mince));
+	corps = mix(corps, vec3(0.17, 0.53, 0.47), smoothstep(0.35, 0.9, mince));
+	corps += vec3(1.0, 0.50, 0.14) * contre * pow(mince, 2.2) * 0.75;
+	// Filets d'eau étirés, aspirés vers la crête : ils dessinent le galbe de la face.
+	float filet = texture(eau, m * vec2(0.62, 0.036) + vec2(0.17, 0.0)).a * 0.6 + texture(eau, m * vec2(0.23, 0.018)).a * 0.4;
+	float galbe = smoothstep(0.06, 0.45, v_haut) * smoothstep(-0.2, 0.5, 1.0 - abs(v_n.y));
+	corps *= 1.0 + (filet - 0.5) * mix(0.4, 1.5, galbe);
+	corps += vec3(0.05, 0.20, 0.20) * galbe * smoothstep(0.56, 0.72, filet);
+
+	vec3 c = mix(corps, reflet, fresnel * 0.85 * (1.0 - 0.75 * v_mat.z));
+	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 220.0);
+	c += vec3(1.0, 0.72, 0.40) * eclat * 1.6 * (1.0 - v_mat.z);
+	c *= 1.0 - 0.60 * v_mat.z;   // ombre dans le tube
+
+	// Mousse : crème au soleil, mauve à l'ombre, lumière qui traverse les crêtes.
+	float lum = clamp(dot(N, normalize(soleil + vec3(0.25, 0.55, 0.0))) * 0.62 + 0.38, 0.0, 1.0);
+	lum *= 0.72 + 0.5 * t1.b;
+	vec3 mousse = mix(vec3(0.27, 0.25, 0.42), vec3(0.72, 0.60, 0.62), smoothstep(0.10, 0.50, lum));
+	mousse = mix(mousse, vec3(1.0, 0.86, 0.66), smoothstep(0.42, 0.85, lum));
+	// Lèvre et crêtes d'écume minces : le soleil les traverse.
+	mousse += vec3(0.62, 0.30, 0.08) * contre * smoothstep(0.35, 1.05, v_haut + (t2.b - 0.5) * 0.5) * (0.35 + 0.65 * v_mat.y);
+	mousse *= 1.0 - 0.45 * v_mat.z;
+	c = mix(c, mousse, dense * 0.96);
+
+	// Brume dorée au loin.
+	vec3 fond = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);
+	c = mix(c, fond * vec3(0.72, 0.66, 0.78), 1.0 - exp(-pow(dist / 260.0, 1.3)));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));   // couleurs écrites en sRGB
+}
