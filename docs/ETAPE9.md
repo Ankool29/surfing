@@ -1,6 +1,6 @@
 # Étape 9 — Le son et les séries de vagues
 
-Statut : À valider (cahier proposé le 2026-12-26)
+Statut : En cours (cahier validé le 2026-12-26 ; extrait sonore à faire écouter)
 
 ## Objectif
 Entendre la mer, et avoir une vraie décision à prendre au pic : partir sur cette vague, ou attendre la plus grosse qui arrive derrière.
