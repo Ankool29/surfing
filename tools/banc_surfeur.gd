@@ -69,6 +69,17 @@ func _init() -> void:
 		print("dix vagues, âge visé %.1f : %d réussies, %s" % [but, reussis, bilan])
 		if reussis < 7:
 			echecs += 1
+	# 4) Pouce tenu vers le haut dès le départ : rollers, pas de chute immédiate.
+	for _essai in 5:
+		s.recommencer(-3.4)
+		while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
+			if s.pret and s.tu.y > 0.36:
+				s.se_lever()
+			s.commande = Vector2(0, 1) if s.etat == Surfeur.DEBOUT else Vector2.ZERO
+			s.avancer(1.0 / 60.0)
+		print("pouce vers le haut : %s après %.1f s" % [s.message, s.t_ride])
+		if s.t_ride < 2.5:
+			echecs += 1
 	print("Échecs : %d" % echecs)
 	quit(1 if echecs > 0 else 0)
 

@@ -152,7 +152,7 @@ func actualiser(delta: float) -> void:
 	var ecart := s.n.angle_to(appui)
 	if ecart > 0.75:
 		appui = s.n.slerp(appui, 0.75 / ecart)
-	_axe = _axe.slerp(appui, 1.0 - exp(-9.0 * delta)).normalized()
+	_axe = _axe.slerp(_redresse(appui, 0.5), 1.0 - exp(-9.0 * delta)).normalized()
 	_leve = move_toward(_leve, 1.0 if s.etat == Surfeur.DEBOUT else 0.0, delta / 0.38)
 	var debout := _debout(o, avant, droite, haut, s.baisse)
 	var j := debout
@@ -184,7 +184,7 @@ func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse:
 	j.genou_av = _plier(j.hanche, j.pied_av, LONGUEUR.cuisse, LONGUEUR.tibia, genoux + avant * 0.4)
 	j.genou_ar = _plier(j.hanche, j.pied_ar, LONGUEUR.cuisse, LONGUEUR.tibia, genoux - avant * 0.25)
 	var penche := lerpf(0.28, 0.85, baisse)
-	var buste := (_axe * cos(penche) + (droite * 0.75 + avant * 0.65).normalized() * sin(penche)).normalized()
+	var buste := _redresse((_axe * cos(penche) + (droite * 0.75 + avant * 0.65).normalized() * sin(penche)).normalized(), 0.42)
 	j.taille = j.hanche + buste * 0.16
 	j.cou = j.hanche + buste * 0.54
 	j.tete = j.cou + (buste * 0.6 + _axe * 0.4).normalized() * 0.20 + avant * 0.03
@@ -252,3 +252,10 @@ func recommencer() -> void:
 	visible = true
 	_leve = 0.0
 	_axe = Vector3.UP
+
+## Sur une paroi verticale, le corps garde la tête plus haute que la planche : montée minimale de la direction.
+func _redresse(dir: Vector3, mini: float) -> Vector3:
+	if dir.y >= mini:
+		return dir
+	var plat := Vector3(dir.x, 0.0, dir.z)
+	return plat.normalized() * sqrt(1.0 - mini * mini) + Vector3.UP * mini if plat.length() > 0.01 else Vector3.UP

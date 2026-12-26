@@ -31,6 +31,7 @@ var t_tube := 0.0
 var v_max := 0.0
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var _mousse := 0.0
+var _surplomb := 0.0
 var _reste := 0.0
 
 func _init(config: Dictionary, forme: VagueForme) -> void:
@@ -51,6 +52,7 @@ func recommencer(depuis: float) -> void:
 	t_tube = 0.0
 	v_max = 0.0
 	_mousse = 0.0
+	_surplomb = 0.0
 	virage = 0.0
 	acc = Vector3.ZERO
 	# Placé devant la vague pour que la face arrive sous lui juste avant la cassure.
@@ -130,14 +132,16 @@ func _glisser(dt: float) -> void:
 			# Aide : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face.
 			var ecart_h: float = (fs.hauteur_ideale - p.y / maxf(vague._h, 0.2)) * fs.aide
 			dir.y += clampf(ecart_h, -0.6, 0.6) * (1.0 - absf(cmd.y) / 0.35)
-		# Trop haut sur une paroi verticale : le rail redescend de lui-même.
-		if tu.y > 0.93 and dir.y > 0.0:
-			dir.y *= clampf((0.995 - tu.y) / 0.065, 0.0, 1.0)
 		if t_etat < 0.6:
 			dir.y = minf(dir.y, -0.35)                  # on descend toujours un peu en se levant
-		# Sous une lèvre qui va partir, on plafonne juste avant l'arête ; sur l'épaule, on peut sortir par le haut.
-		if dir.y > 0.0 and vague.a > -1.3:
-			dir.y *= clampf((0.90 - p.y / maxf(vague._h, 0.2)) / 0.18, 0.0, 1.0)
+		# Roller : l'élan compte, le virage du haut s'engage avant l'arête. Loin sur l'épaule, on peut sortir par le haut.
+		if vague.a > fs.roller_age:
+			var elan: float = maxf(v.dot(tu), 0.0) * fs.roller_avance_s
+			vague.viser(z)
+			var prevu: float = vague.pt(minf(u + elan / maxf(vague.pt(u + 0.5).distance_to(vague.pt(u - 0.5)), 0.01), VagueForme.U_LEVRE)).y / maxf(vague._h, 0.2)
+			var exces: float = smoothstep(fs.roller_bas, fs.roller_haut, maxf(prevu, (p.y + elan * tu.y) / maxf(vague._h, 0.2)))
+			exces = maxf(exces, smoothstep(0.92, 0.985, tu.y))   # paroi qui devient verticale : on redescend
+			dir.y = lerpf(dir.y, minf(dir.y, -0.9), exces)
 		dir = dir.normalized() if dir.length() > 0.05 else Vector2(0.1, -0.1).normalized()
 		# On commande la trajectoire vue de la plage : quel cap, à cette vitesse dans l'eau, la donne,
 		# compte tenu de l'eau qui monte et du léger dérapage dû à la pente ?
@@ -207,7 +211,8 @@ func _regles(dt: float) -> void:
 		else:
 			_fin(FINI, "Sorti par l'arrière")
 		return
-	if n.y < 0.02:
+	_surplomb = _surplomb + dt if n.y < 0.02 else 0.0
+	if _surplomb > fs.tolerance_surplomb_s or n.y < -0.35:
 		_fin(CHUTE, "Emporté par la lèvre")
 		return
 	# Lèvre au-dessus ou sur la tête.

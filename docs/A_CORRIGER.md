@@ -11,3 +11,4 @@
 - Vue de face 3D : les filets de lumière sur la face sont un peu réguliers sur les grosses houles.
 - Surfeur : sans rien toucher après s'être levé, on tient la vague par défaut jusqu'au bout (aide peut-être trop forte ; `aide` dans `data/surfeur.json`).
 - Surfeur : en réglant très bas la houle, le tube est plus petit que lui ; il n'y est pas compté.
+- Caméra : tout au fond du tube, juste avant la chute, le rideau d'eau peut cacher le surfeur.

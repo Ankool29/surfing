@@ -1,6 +1,6 @@
 # Étape 5 — Le surfeur
 
-Statut : En cours (cahier validé le 2026-12-26 ; livré, à tester sur téléphone)
+Statut : En cours (cahier validé le 2026-12-26 ; testé sur téléphone le même jour : 121 images/s, « ça semble bien » ; roller ajouté ensuite, à revoir)
 
 ## Objectif
 Prendre la vague et la surfer : ramer, se lever, descendre la face, remonter, rester devant la mousse, entrer dans le tube. La glisse vient de la physique, pas d'animations toutes faites.
@@ -41,6 +41,7 @@ Banc `tools/banc_surfeur.gd` : conservation de l'énergie sans frottement (à 2 
 - Vitesse de l'onde : c = √(g·(h + H)) (onde solitaire) au lieu de √(g·h), trop lente pour une vague haute ; la vague déroule donc un peu plus vite qu'à l'étape 4 (5,1 m/s au lieu de 3,5 par défaut).
 - Aide discrète : sans ordre de monter ou descendre, la planche cherche la bonne hauteur sur la face (`aide`, `hauteur_ideale`).
 - Le pouce commande la trajectoire vue de la plage ; le cap de la planche en est déduit exactement.
+- Roller : en montant avec de l'élan, la planche engage seule le virage avant l'arête (`roller_*`), au lieu d'être emportée par la lèvre.
 - Au fond du tube, la caméra passe dans l'axe de l'ouverture.
 
 ## Résultats sans écran (2026-12-26)
