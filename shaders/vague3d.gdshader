@@ -36,6 +36,17 @@ uniform float clapot = 0.0;
 uniform float huile = 0.0;
 uniform vec4 surfeur = vec4(0.0);   // milieu du corps, et 1 s'il faut le laisser voir à travers le rideau du tube
 
+// Mode plage : les crêtes d'un spot vues du rivage, une par instance. Voir VuePlage.
+uniform bool plage = false;
+uniform sampler2D crete : filter_nearest, repeat_disable;   // x (m) de la crête selon la ligne et la phase
+uniform sampler2D ligne : filter_nearest, repeat_disable;   // par ligne : phase et x de la cassure, hauteur, creux ; 2e rangée : 1 si elle casse
+uniform vec2 phases = vec2(0.0, 60.0);                      // bornes de la table crete
+uniform float omega = 0.5;
+uniform float premiere = 0.0;                               // phase / 2π de la première crête suivie
+uniform vec4 echelle = vec4(0.5, 0.5, 2.0, 600.0);          // resserrement x et z, relief, rivage (m)
+uniform float brume = 260.0;
+uniform float grain = 1.0;                                  // échelle des textures d'eau
+
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_mat;             // écume, translucidité, ombre, abscisse de l'eau
@@ -87,8 +98,60 @@ vec3 position(int u, float z, float a, vec4 s) {
 	return vec3(p.x * l + o.x * H * vie * smoothstep(0.0, 1.0, p.y), p.y * h * (1.0 + o.y), z);
 }
 
+// Une coupe de la vague vue de la plage. etat : âge, creux, présence (0 : la nappe prend le relais).
+vec3 coupe_plage(int u, float z, float phi, float hasard, out vec3 etat) {
+	float n = float(textureSize(ligne, 0).x);
+	float q = clamp(z / echelle.y / 4.0 + 0.5 * (n - 1.0), 0.0, n - 1.001);
+	int j = int(q);
+	vec4 l = mix(texelFetch(ligne, ivec2(j, 0), 0), texelFetch(ligne, ivec2(j + 1, 0), 0), q - float(j));
+	float casse = mix(texelFetch(ligne, ivec2(j, 1), 0).x, texelFetch(ligne, ivec2(j + 1, 1), 0).x, q - float(j));
+	float np = float(textureSize(crete, 0).y);
+	float r = clamp((phi - phases.x) / (phases.y - phases.x) * (np - 1.0), 0.0, np - 1.001);
+	int i = int(r);
+	float x = mix(mix(texelFetch(crete, ivec2(j, i), 0).x, texelFetch(crete, ivec2(j + 1, i), 0).x, q - float(j)),
+		mix(texelFetch(crete, ivec2(j, i + 1), 0).x, texelFetch(crete, ivec2(j + 1, i + 1), 0).x, q - float(j)), r - float(i));
+	float b = x - l.y;                                         // mètres depuis la cassure
+	float a = (phi - l.x) / omega / tf;
+	a += (textureLod(eau, vec2(z * 0.03 + hasard * 0.37, 0.37), 0.0).a - 0.5) * 1.6 * smoothstep(-3.0, 0.5, a);
+	a = mix(min(a, -2.5), a, casse);                           // l'épaule reste entière là où rien ne casse
+	float present = smoothstep(-82.0, -64.0, b) * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
+	etat = vec3(a, max(l.w, 0.0), present);
+	vec4 p = lire(0, clamp(u, 0, nu - 1), a, etat.y);
+	float g = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
+	float h = l.z * echelle.z * (1.0 + 0.45 * g) * present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
+	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, a));
+	return vec3((x - echelle.w) * echelle.x + (p.x + o.x * smoothstep(0.0, 1.0, p.y)) * h,
+		p.y * h * mix(0.72, 1.0, exp(min(a + 1.5, 0.0) / 9.0)) * (1.0 + o.y) - 0.10, z);
+}
+
 void vertex() {
-	if (plan_eau) {
+	if (plage) {
+		int u = int(UV.x * float(nu - 1) + 0.5);
+		float z = (UV.y - 0.5) * float(textureSize(ligne, 0).x - 1) * 4.0 * echelle.y;
+		float n = premiere + float(INSTANCE_ID) - floor(omega * temps / TAU);
+		float phi = omega * temps + TAU * n;
+		vec3 etat, e;
+		vec3 p = coupe_plage(u, z, phi, n, etat);
+		vec4 q0 = lire(0, u, etat.x, etat.y);
+		vec4 q1 = lire(1, u, etat.x, etat.y);
+		float dz = 0.12 * H;
+		vec3 du = coupe_plage(u + 2, z, phi, n, e) - coupe_plage(u - 2, z, phi, n, e);
+		vec3 dv = coupe_plage(u, z + dz, phi, n, e) - coupe_plage(u, z - dz, phi, n, e);
+		vec3 nor = cross(du, dv);
+		nor = length(nor) > 1e-7 ? normalize(nor) : vec3(0.0, 1.0, 0.0);
+		float arc = q1.y * H;
+		vec2 m = vec2(z, arc - c_onde * temps * 0.55) * grain;
+		float b = textureLod(eau, m * 0.11, 0.0).a + 0.6 * textureLod(eau, m * 0.31 + 0.4, 0.0).b - 0.75;
+		p += nor * b * q1.z * 0.15 * H * etat.z;
+		if (etat.z < 0.14) p.y = -3.0;
+		v_pos = p;
+		v_n = nor;
+		v_mat = vec4(q0.z, q0.w, q1.x, arc);
+		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, etat.x) * smoothstep(0.2, 0.35, etat.y) : 0.0;
+		v_haut = p.y / H;
+		v_u = float(u);
+		VERTEX = p;
+	} else if (plan_eau) {
 		v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		v_n = vec3(0.0, 1.0, 0.0);
 		v_mat = vec4(0.0, 0.0, 0.0, -v_pos.x);
@@ -143,7 +206,7 @@ void fragment() {
 		int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
 		if (dist < loin - 0.45 && (float(b) + 0.5) / 16.0 < 0.80 * surfeur.w * smoothstep(1.5, 0.8, ecart)) discard;
 	}
-	vec2 m = vec2(v_pos.z + z_monde, v_mat.w - c_onde * temps);   // l'eau est aspirée vers la crête
+	vec2 m = vec2(v_pos.z + z_monde, v_mat.w - c_onde * temps) * grain;   // l'eau est aspirée vers la crête
 	vec4 t1 = texture(eau, m * vec2(0.10, 0.055));
 	vec4 t2 = texture(eau, m * vec2(0.27, 0.13) + vec2(0.31, temps * 0.02));
 	vec4 t3 = texture(eau, m * vec2(0.055, 0.022) + vec2(0.6, 0.1));
@@ -177,7 +240,7 @@ void fragment() {
 	vec3 N = normalize(v_n);
 	vec2 r = (t1.rg - 0.5) * 1.1 + (t2.rg - 0.5) * 0.8 + (t3.rg - 0.5) * 0.7;
 	// Vent : facettes du clapot, qui courent avec lui ; eau d'huile quand il tombe.
-	vec2 mv = v_pos.zx + vec2(z_monde, 0.0) - vent.yx * temps * 0.10;
+	vec2 mv = (v_pos.zx + vec2(z_monde, 0.0)) * (plage ? 1.6 : 1.0) - vent.yx * temps * 0.10;
 	vec4 k1 = texture(eau, mv * vec2(0.17, 0.42) + vec2(0.0, v_pos.y * 0.45));
 	vec4 k2 = texture(eau, mv * vec2(0.45, 1.05) + vec2(0.4, v_pos.y * 1.10));
 	r *= 1.0 - 0.75 * huile;
@@ -226,6 +289,6 @@ void fragment() {
 
 	// Brume dorée au loin.
 	vec3 fond = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);
-	c = mix(c, fond * vec3(0.72, 0.66, 0.78), 1.0 - exp(-pow(dist / 260.0, 1.3)));
+	c = mix(c, fond * vec3(0.72, 0.66, 0.78), 1.0 - exp(-pow(dist / brume, 1.3)));
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));   // couleurs écrites en sRGB
 }

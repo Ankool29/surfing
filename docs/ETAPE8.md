@@ -44,7 +44,8 @@ Technique : une seule nappe et un shader qui lit une petite texture donnée par 
 
 ## Choix faits en codant
 - Retour du joueur (2026-12-26) : de la dune, on ne se rend pas compte des vagues. La vue s'ouvre maintenant au bord de l'eau, un peu après la fin de la vague, d'où on la voit venir et dérouler ; le regard reste sur la cassure quand on marche. La dune et les jumelles restent accessibles d'un geste vertical.
-- Mise en scène : rivage ramené à 60 m derrière la cassure, distances réduites de moitié, hauteur des vagues doublée. Place et heure de la cassure restent celles du calcul.
+- Retour du joueur (2026-12-26, soir) : on ne voyait pas si la vague fait des tubes. La nappe de la plage ne pouvait pas se replier ; autour de la cassure, elle est remplacée par la vraie coupe 3D de la vague surfée (`vague3d.gdshader`, mode `plage`), une instance par crête, avec l'heure, la place, la hauteur et le creux calculés pour le spot. On regarde depuis l'épaule, dans l'ouverture du tube.
+- Mise en scène : rivage ramené à 95 m derrière la cassure, distances réduites de moitié, hauteur des vagues doublée, chute de la lèvre ralentie trois fois (sinon le tube, resserré, serait trop court pour être vu) ; les vagues s'éteignent avant d'arriver sur nous. Place et heure de la cassure restent celles du calcul.
 - Le doigt glissé sur le côté tourne la tête (la pointe ne tient pas en entier à l'écran) ; on change de spot avec les boutons « Autre spot ».
 - Pas de choix du pic en touchant la mer : deux boutons, « Surfer la gauche » et « Surfer la droite », selon les vagues qui existent.
 - L'atténuation d'une côte de travers n'est pas ajoutée à la main : le calcul de réfraction la contient déjà.

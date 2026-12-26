@@ -16,3 +16,4 @@
 - Vent : l'effet du vent de terre sur le tube est complet dès 10 km/h environ (conforme aux mesures) ; au-delà, seuls le panache et la poussée de l'air augmentent.
 - Plage : quand on change de spot, l'image passe d'un coup à l'autre, sans transition.
 - Plage : vagues régulières, pas encore de séries (grosses vagues espacées).
+- Plage : loin de la cassure, le raccord entre la vague 3D et la nappe se devine parfois sur l'épaule (petite marche).

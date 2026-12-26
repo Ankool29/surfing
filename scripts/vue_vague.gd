@@ -37,13 +37,7 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 
 	var nu: int = fv.points
 	var na: int = fv.ages
-	var brut := FileAccess.get_file_as_bytes("res://data/vague3d.bin")
-	var couches: Array[Image] = []
-	var octets := nu * na * 16
-	for i in int(fv.formes * fv.plans):
-		couches.append(Image.create_from_data(nu, na, false, Image.FORMAT_RGBAF, brut.slice(i * octets, (i + 1) * octets)))
-	var formes := Texture2DArray.new()
-	formes.create_from_images(couches)
+	var formes := lire_formes(fv)
 
 	var nappe := PlaneMesh.new()
 	nappe.subdivide_width = nu - 2
@@ -111,6 +105,17 @@ func regler(ride: Dictionary) -> void:
 		m.set_shader_parameter("spot_z0", float(SpotSim.Z0))
 		m.set_shader_parameter("tf", forme.tf)
 		m.set_shader_parameter("c_onde", forme.c)
+
+## Les coupes de la vague (data/vague3d.bin), une couche par forme et par plan.
+static func lire_formes(conf: Dictionary) -> Texture2DArray:
+	var brut := FileAccess.get_file_as_bytes("res://data/vague3d.bin")
+	var couches: Array[Image] = []
+	var octets := int(conf.points * conf.ages) * 16
+	for i in int(conf.formes * conf.plans):
+		couches.append(Image.create_from_data(int(conf.points), int(conf.ages), false, Image.FORMAT_RGBAF, brut.slice(i * octets, (i + 1) * octets)))
+	var formes := Texture2DArray.new()
+	formes.create_from_images(couches)
+	return formes
 
 ## Passage en pixel art d'une vue 3D : palette et tramage.
 static func materiau_pixel(taille: Vector2i) -> ShaderMaterial:

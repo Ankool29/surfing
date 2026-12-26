@@ -35,7 +35,8 @@ func _initialize() -> void:
 		vue.regler(spot, VuePlage.champs(spot, vue.fp))
 		if v[4] < 5.0:                           # 9 : laisser la place choisie par la vue
 			vue.regard = v[4]
-		vue.zoom = v[5]
+		if v[5] < 5.0:
+			vue.zoom = v[5]
 		vue.temps = v[6]
 		vue.avancer(0.0)
 		if film != "":

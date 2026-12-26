@@ -1,7 +1,7 @@
 // Les champs d'un spot vus de la plage (VuePlage) : même houle, même cassure que la vague surfée.
 // Repère de l'écran : x vers la plage, resserré (serre) ; 0 au rivage ; z le long de la plage, 0 au milieu.
 uniform sampler2D champ : filter_nearest, repeat_disable;   // phase, hauteur (m), mètres depuis la cassure, creux
-uniform sampler2D fond : filter_nearest, repeat_disable;    // profondeur, terre (m), k au large, rocher (0 à 1)
+uniform sampler2D fond : filter_nearest, repeat_disable;    // profondeur, terre (m), k au large, mètres depuis la ligne suivie par la vague 3D
 uniform sampler2D eau : repeat_enable, filter_linear_mipmap;
 uniform vec3 soleil;
 uniform float temps;
@@ -27,6 +27,11 @@ vec2 metres(vec2 v) {               // écran (x, z) vers la grille du spot
 	return vec2(v.x / serre + rivage, v.y / serre_z + 0.5 * float(textureSize(champ, 0).x - 1) * pas.y);
 }
 
+// Autour de la cassure, la vraie vague 3D (vague3d.gdshader, mode plage) remplace la nappe : 1 = nappe à plat.
+float relais(float b) {
+	return smoothstep(-66.0, -48.0, b) * (1.0 - smoothstep(44.0, 60.0, b));
+}
+
 // La vague au point m : hauteur (m), écart à la crête (m, > 0 devant), cassé (0 à 1), H local.
 vec4 onde(vec2 m, out vec4 c, out vec4 f) {
 	c = lis(champ, m);
@@ -46,5 +51,5 @@ vec4 onde(vec2 m, out vec4 c, out vec4 f) {
 	float L = cel * periode;
 	float w = s > 0.0 ? mix(0.17 * L, 1.3 * H + 1.5, raide) : mix(0.20 * L, 5.0 * H + 3.0, raide);
 	float e = H * exp(-(s / w) * (s / w));
-	return vec4(e, s, casse, H);
+	return vec4(e * (1.0 - relais(f.w)), s, casse, H);
 }

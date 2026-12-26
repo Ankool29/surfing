@@ -18,7 +18,7 @@ void vertex() {
 	vec4 c = lis(champ, m);
 	float psi = c.x - TAU * (temps - t) / periode;             // crête à l'heure où la goutte est partie
 	psi -= floor(psi / TAU + 0.5) * TAU;
-	bool vu = xb > 20.0 && xb < rivage - 30.0 && abs(psi) < 0.13 + 0.08 * terre;
+	bool vu = xb > 20.0 && xb < rivage - 30.0 && c.y > 0.5 && abs(psi) < 0.13 + 0.08 * terre;
 	vec3 vit = vec3(vent.x * (0.3 + 0.5 * h(k + 0.6)) * serre, 1.2 + 2.6 * h(k + 0.7), vent.y * 0.4 + h(k + 0.8) - 0.5);
 	vec3 p = vec3((m.x - rivage) * serre, c.y * relief * 0.95, (z - 0.5 * float(textureSize(champ, 0).x - 1) * pas.y) * serre_z);
 	p += vit * t - vec3(0.0, mix(2.2, 1.0, terre) * t * t, 0.0);

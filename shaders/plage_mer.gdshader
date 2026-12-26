@@ -39,7 +39,8 @@ void fragment() {
 
 	float s = o.y;
 	float H = o.w;
-	float face = smoothstep(2.2 * H + 2.0, 0.2, s) * step(0.0, s) * smoothstep(-45.0, 0.0, c.z);   // face creuse, devant la crête
+	float nappe = 1.0 - relais(f.w);
+	float face = nappe * smoothstep(2.2 * H + 2.0, 0.2, s) * step(0.0, s) * smoothstep(-45.0, 0.0, c.z);   // face creuse, devant la crête
 	float ndv = clamp(dot(N, V), 0.0, 1.0);
 	float fresnel = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
 	vec3 R = reflect(-V, N);
@@ -67,17 +68,17 @@ void fragment() {
 	float reseau = t1.b * 0.4 + t2.b * 0.6;
 	float cass = o.z;
 	float ouverte = smoothstep(26.0, 0.0, c.z);
-	float rouleau = cass * smoothstep(-(4.0 * H + 5.0), -1.0, s) * smoothstep(1.5 * H + 2.0, 0.6 * H, s);
+	float rouleau = nappe * cass * smoothstep(-(4.0 * H + 5.0), -1.0, s) * smoothstep(1.5 * H + 2.0, 0.6 * H, s);
 	float derriere = s < 0.0 ? exp(s / 26.0) : 0.0;
 	float avant = s > 0.0 ? 0.30 * exp(-(7.0 * 14.0 - s) / 40.0) : 0.0;
 	float ec = max(rouleau * 1.15, cass * max(derriere * 0.78, avant) * smoothstep(0.0, 25.0, c.z + 8.0));
 	ec *= smoothstep(0.10, 0.55, c.y);                          // les rouleaux usés ne blanchissent plus l'eau
 	float dense = smoothstep(0.0, 0.18, reseau - (1.0 - ec) * 0.98);
 	// Tube : ombre sous la lèvre juste après la cassure, liseré clair sur la crête qui va casser.
-	float tube = ouverte * cass * smoothstep(0.35, 1.0, c.w) * smoothstep(0.3 * H, 0.8 * H, s) * smoothstep(2.0 * H + 1.5, 1.0 * H, s);
+	float tube = nappe * ouverte * cass * smoothstep(0.35, 1.0, c.w) * smoothstep(0.3 * H, 0.8 * H, s) * smoothstep(2.0 * H + 1.5, 1.0 * H, s);
 	dense *= 1.0 - 0.85 * tube;
 	col = mix(col, vec3(0.05, 0.06, 0.13), tube * 0.85);
-	float lisere = smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(320.0, 150.0, dist);
+	float lisere = nappe * smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(320.0, 150.0, dist);
 	dense = max(dense, lisere * 0.8);
 	// Moutons du vent de mer.
 	float mouton = smoothstep(0.0, 0.14, textureLod(eau, (q - der) * vec2(0.034, 0.10), 0.0).a - mix(1.0, 0.57, clapot));

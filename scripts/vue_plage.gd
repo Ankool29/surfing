@@ -6,6 +6,8 @@ var fp: Dictionary
 var camera: Camera3D
 var ciel: MeshInstance3D
 var mats: Array[ShaderMaterial] = []
+var vagues: MultiMeshInstance3D   # les vraies vagues 3D, une instance par crête suivie
+var mat_vague: ShaderMaterial
 var temps := 0.0
 var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
 var zoom := 0.0              # −1 en haut de la dune, 0 au bord de l'eau, 1 aux jumelles
@@ -31,6 +33,7 @@ func _init(taille_ecran: Vector2) -> void:
 	_ajouter(terre, "res://shaders/plage_terre.gdshader")
 	_ajouter(_herbes(int(fp.herbes)), "res://shaders/plage_herbe.gdshader")
 	_ajouter(VueVague._gouttes(int(fp.gouttes)), "res://shaders/plage_embruns.gdshader")
+	_creer_vagues()
 	var boite := BoxMesh.new()
 	boite.size = Vector3.ONE * 6000.0
 	_ajouter(boite, "res://shaders/ciel3d.gdshader")
@@ -77,6 +80,31 @@ func _init(taille_ecran: Vector2) -> void:
 		tete.position = Vector3(0.0, 1.05, 0.0)
 		s.add_child(tete)
 		_surfeurs.append(s)
+
+## La vague surfée (même forme, même eau, avec sa lèvre), répétée pour chaque crête du spot.
+func _creer_vagues() -> void:
+	var fv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json"))
+	mat_vague = ShaderMaterial.new()
+	mat_vague.shader = load("res://shaders/vague3d.gdshader")
+	mat_vague.set_shader_parameter("plage", true)
+	mat_vague.set_shader_parameter("formes", VueVague.lire_formes(fv))
+	mat_vague.set_shader_parameter("nu", int(fv.points))
+	mat_vague.set_shader_parameter("na", int(fv.ages))
+	mat_vague.set_shader_parameter("ages", Vector2(fv.age_min, fv.age_max))
+	mat_vague.set_shader_parameter("brume", 700.0)
+	mat_vague.set_shader_parameter("grain", 0.6)
+	var bande := PlaneMesh.new()
+	bande.subdivide_width = int(fp.mailles[0]) - 2
+	bande.subdivide_depth = int(fp.mailles[1]) - 2
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bande
+	vagues = MultiMeshInstance3D.new()
+	vagues.multimesh = mm
+	vagues.material_override = mat_vague
+	vagues.custom_aabb = AABB(Vector3.ONE * -9000.0, Vector3.ONE * 18000.0)
+	add_child(vagues)
+	mats.append(mat_vague)
 
 func _ajouter(mesh: Mesh, shader: String) -> void:
 	var mat := ShaderMaterial.new()
@@ -137,6 +165,28 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 	var bruit := FastNoiseLite.new()
 	bruit.seed = spot.graine
 	bruit.frequency = 0.03
+	# Ligne suivie par la vague 3D : la cassure, prolongée là où rien ne casse, sans marche d'une ligne à l'autre.
+	var suivi: Array[Vector4] = []           # x, hauteur, creux, casse
+	var vivante := false
+	for j in nz:
+		var ok := spot.x_casse[j] >= 0.0
+		vivante = vivante or ok
+		suivi.append(Vector4(spot.x_casse[j], spot.H_casse[j], spot._creux(j), 1.0) if ok else Vector4(-1, 0, 0, 0))
+	if vivante:
+		for sens in [1, -1]:                 # chaque trou se remplit depuis ses deux bords
+			var j := 0 if sens > 0 else nz - 1
+			var dernier := Vector4(-1, 0, 0, 0)
+			while j >= 0 and j < nz:
+				if suivi[j].w == 1.0:
+					dernier = suivi[j]
+				elif dernier.x >= 0.0:
+					var mien := Vector4(dernier.x, dernier.y, dernier.z, 0.0)
+					suivi[j] = mien if suivi[j].x < 0.0 else suivi[j].lerp(mien, 0.5)
+				j += sens
+		for _p in 10:
+			var d := suivi.duplicate()
+			for j in range(1, nz - 1):
+				suivi[j] = d[j - 1] * 0.25 + d[j] * 0.5 + d[j + 1] * 0.25
 	for j in nz:
 		var xc := spot.x_casse[j]
 		var der := (spot.nx - 1) * nz + j
@@ -166,6 +216,7 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 				var ph := lerpf(spot.phase[ic * nz + j], spot.phase[mini(ic + 1, spot.nx - 1) * nz + j], xc / spot.dx - ic)
 				a[o] = ph + apres * k_mousse
 				a[o + 1] = spot.H_casse[j] * (0.90 * exp(-apres / 48.0) + 0.10) * (1.0 - 0.7 * fin)
+			a[o + 1] *= 1.0 - 0.88 * smoothstep(rivage - 88.0, rivage - 35.0, x)    # rien de haut n'arrive jusqu'à nous
 			b[o] = prof
 			b[o + 2] = k0
 			# Terre ferme : la pointe derrière son haut-fond ; quelques têtes de roche sur le récif.
@@ -174,7 +225,7 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 				b[o + 1] = 13.0 * smoothstep(85.0, 200.0, loin)
 			elif spot.famille == 1:
 				b[o + 1] = 1.5 * smoothstep(0.16, 0.5, bruit.get_noise_2d(x, j * spot.dz)) * smoothstep(110.0, 180.0, loin)
-			b[o + 3] = 0.0
+			b[o + 3] = x - suivi[j].x if vivante else -999.0
 	# Raccords doux le long de la plage : pas de déchirure là où la ligne de cassure saute.
 	for _p in 3:
 		var d := a.duplicate()
@@ -183,7 +234,37 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 				var o := (l * nz + j) * 4
 				for c in 3:
 					a[o + c] = 0.25 * d[o + c - 4] + 0.5 * d[o + c] + 0.25 * d[o + c + 4]
-	return [a.to_byte_array(), b.to_byte_array(), nz, nl, rivage]
+	# Pour la vague 3D : où est chaque crête selon sa phase, et où et quand elle casse, ligne par ligne.
+	var p_min := INF
+	var p_max := -INF
+	for j in nz:
+		p_min = minf(p_min, a[j * 4])
+		p_max = maxf(p_max, a[((nl - 1) * nz + j) * 4])
+	const NP := 320
+	var crete := PackedFloat32Array()
+	crete.resize(nz * NP)
+	var ligne := PackedFloat32Array()
+	var c_min := INF
+	var c_max := -INF
+	for j in nz:
+		var l := 0
+		for p in NP:
+			var phi := lerpf(p_min, p_max, p / (NP - 1.0))
+			while l < nl - 2 and a[((l + 1) * nz + j) * 4] < phi:
+				l += 1
+			var p0 := a[(l * nz + j) * 4]
+			var p1 := a[((l + 1) * nz + j) * 4]
+			crete[p * nz + j] = (l + clampf((phi - p0) / maxf(p1 - p0, 1e-4), -20.0, 20.0)) * spot.dx
+		var xc := maxf(suivi[j].x, 0.0) / spot.dx
+		var lc := clampi(int(xc), 0, nl - 2)
+		var phi_c := lerpf(a[(lc * nz + j) * 4], a[((lc + 1) * nz + j) * 4], xc - lc)
+		ligne.append_array([phi_c, xc * spot.dx, suivi[j].y, suivi[j].z])
+		if vivante:
+			c_min = minf(c_min, phi_c)
+			c_max = maxf(c_max, phi_c)
+	for j in nz:
+		ligne.append_array([suivi[j].w, 0.0, 0.0, 0.0])
+	return [a.to_byte_array(), b.to_byte_array(), nz, nl, rivage, crete.to_byte_array(), ligne.to_byte_array(), NP, Vector2(p_min, p_max), Vector2(c_min, c_max)]
 
 ## Donne à voir un spot. orientation : angle de la côte (°), qui déplace le soleil.
 func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
@@ -199,7 +280,7 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 	_cible = Vector2(-0.5 * _rivage * fp.serre_x * 0.5, 0.0)
 	if spot.rides.size() > 0:
 		var r := spot.rides[0]
-		var j := int(lerpf(r.debut, r.fin, 0.4))
+		var j := int(lerpf(r.debut, r.fin, 0.5))
 		place = lerpf(r.debut, r.fin, 0.8) + r.sens * fp.ecart_m / spot.dz
 		_cible = Vector2((spot.x_casse[j] - _rivage) * fp.serre_x, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z)
 	regard = clampf(-(place - 0.5 * (nz - 1)) * spot.dz * fp.serre_z / fp.marche_m, -1.0, 1.0)
@@ -209,6 +290,14 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 			_bornes.y = minf(regard + 0.05, 1.0)
 		else:
 			_bornes.x = maxf(regard - 0.05, -1.0)
+	# Vague lointaine : on arrive en regardant déjà d'un peu plus près.
+	if spot.rides.size() > 0:
+		var loin := Vector2(fp.vues.eau.oeil[0], -regard * fp.marche_m).distance_to(_cible)
+		while zoom < 0.8:
+			var champ := lerpf(fp.vues.eau.champ, fp.vues.jumelles.champ, smoothstep(0.0, 1.0, zoom))
+			if spot.rides[0].H * fp.relief / loin * 0.5 * fp.hauteur_px / tan(deg_to_rad(champ * 0.5)) >= fp.taille_mini_px:
+				break
+			zoom += 0.05
 	var v := Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force
 	for m in mats:
 		m.set_shader_parameter("champ", ta)
@@ -218,6 +307,24 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 		m.set_shader_parameter("periode", spot.sim.T)
 		m.set_shader_parameter("vent", v)
 		m.set_shader_parameter("clapot", VueVague.clapot_de(v))
+	var suivies: Vector2 = c[9]
+	vagues.visible = suivies.x < suivies.y
+	if vagues.visible:
+		var premiere := floorf((suivies.x - 7.0) / TAU)
+		vagues.multimesh.instance_count = clampi(int(ceilf((suivies.y + 7.0) / TAU) - premiere), 1, 12)
+		for i in vagues.multimesh.instance_count:
+			vagues.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
+		var H: float = spot.rides[0].H if spot.rides.size() > 0 else spot.sim.H0
+		mat_vague.set_shader_parameter("crete", ImageTexture.create_from_image(Image.create_from_data(nz, c[7], false, Image.FORMAT_RF, c[5])))
+		mat_vague.set_shader_parameter("ligne", ImageTexture.create_from_image(Image.create_from_data(nz, 2, false, Image.FORMAT_RGBAF, c[6])))
+		mat_vague.set_shader_parameter("phases", c[8])
+		mat_vague.set_shader_parameter("omega", TAU / spot.sim.T)
+		mat_vague.set_shader_parameter("premiere", premiere)
+		mat_vague.set_shader_parameter("echelle", Vector4(fp.serre_x, fp.serre_z, fp.relief, _rivage))
+		mat_vague.set_shader_parameter("H", H * fp.relief)
+		# Lèvre ralentie : la plage est resserrée et la vague agrandie, le tube garde ainsi sa longueur.
+		mat_vague.set_shader_parameter("tf", sqrt(2.0 * H / SpotSim.G) * fp.ralenti_levre)
+		mat_vague.set_shader_parameter("huile", 1.0 - smoothstep(0.5, 3.0, spot.vent.force))
 	# Les surfeurs attendent au pic, un peu au large de la cassure.
 	for i in _surfeurs.size():
 		var s := _surfeurs[i]
