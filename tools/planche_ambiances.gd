@@ -48,8 +48,8 @@ func _initialize() -> void:
 			vv.avancer(1.0 / 60.0)
 		for nom: String in noms:
 			Ambiance.appliquer(nom)
+			Ambiance.decor = noms.find(nom) % 4
 			vv.eclairer()
-			vv.corps.habiller(1 if nom in ["gris", "grain", "aube"] else 0, noms.find(nom) % 4)
 			await _photo(nom, vue, vv)
 	quit()
 

@@ -120,8 +120,11 @@ func nouvelle_journee() -> void:
 	if jour != null:
 		jour.arret = true
 	_attendre()
-	jour = Journee.new()
-	jour.tirer(randi())
+	for _i in 4:                              # pas deux fois de suite le même ciel, si possible
+		jour = Journee.new()
+		jour.tirer(randi())
+		if jour.ambiance != Ambiance.actuelle:
+			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	i_spot = jour.ordre[0]
 	i_choisi = -1
@@ -248,6 +251,9 @@ func avancer(delta: float) -> void:
 	var la := _pret(i_spot)
 	if la and _montre != i_spot:
 		_montre = i_spot
+		if Ambiance.actuelle != jour.ambiance:
+			Ambiance.decor = randi() % 4
+			Ambiance.appliquer(jour.ambiance)
 		vue.regler(jour.spots[i_spot], jour.champs[i_spot], jour.orientations[i_spot], jour.serie)
 	_b_gauche.disabled = not la
 	_b_droite.disabled = not la

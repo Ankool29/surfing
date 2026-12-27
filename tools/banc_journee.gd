@@ -79,6 +79,15 @@ func _init() -> void:
 	tri.sort()
 	print("durée du déroulement, plage / vague surfée : médiane %.2f, de %.2f à %.2f" % [tri[tri.size() / 2], tri[tri.size() / 10], tri[tri.size() * 9 / 10]])
 	_vrai("même cassure sur la plage et dans la vague", absf(tri[tri.size() / 2] - 1.0) < 0.2)
+	var ciels := {}
+	for g in 600:
+		var x := Journee.new()
+		x.tirer(g * 31 + 7)
+		ciels[x.ambiance] = ciels.get(x.ambiance, 0) + 1
+	print("ciels sur 600 journées : ", ciels)
+	var tous: bool = ciels.size() == Ambiance.toutes.size() and ciels.values().min() >= 24
+	echecs += int(not tous)
+	print("oui : " if tous else "NON : ", "chaque ciel revient au moins une fois sur 25")
 	print("Échecs : %d" % echecs)
 	quit(1 if echecs > 0 else 0)
 

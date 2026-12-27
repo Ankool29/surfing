@@ -5,12 +5,13 @@ extends RefCounted
 
 static var toutes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ambiances.json"))
 static var actuelle := "couchant"
+static var decor := 0               # décor de la planche du jour
 static var _pixels: Array[ShaderMaterial] = []      # les passages en pixel art à repeindre
 
 static func appliquer(nom: String) -> void:
 	actuelle = nom
 	for cle: String in toutes[nom]:
-		if cle in ["nom", "soleil"]:
+		if cle in ["nom", "soleil", "tenue"]:
 			continue
 		var v = toutes[nom][cle]
 		if v is Array:

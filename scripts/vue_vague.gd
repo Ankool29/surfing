@@ -100,6 +100,7 @@ func regler(ride: Dictionary) -> void:
 	forme.regler(ride)
 	_tex_spot = ImageTexture.create_from_image(Image.create_from_data(SpotSim.N_TABLE, 1, false, Image.FORMAT_RGBAF, forme.table.to_byte_array()))
 	recommencer(-fv.montee_s)
+	eclairer()
 	for m in mats:
 		m.set_shader_parameter("H", forme.H)
 		m.set_shader_parameter("spot", _tex_spot)
@@ -122,6 +123,7 @@ static func lire_formes(conf: Dictionary) -> Texture2DArray:
 func eclairer() -> void:
 	for mat: ShaderMaterial in mats + corps.mats:
 		mat.set_shader_parameter("soleil", Ambiance.soleil(fv_soleil))
+	corps.habiller(int(Ambiance.toutes[Ambiance.actuelle].tenue), Ambiance.decor)
 	var m: Array = Ambiance.toutes[Ambiance.actuelle].mousse_jour
 	(corps.gerbe.mesh as QuadMesh).material.albedo_color = Color(m[0], m[1], m[2])
 

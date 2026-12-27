@@ -2,6 +2,7 @@
 	"spots": 4,
 	"vagues": 3,
 	"passages": 10,
+	"ambiances": {"claires": ["aube", "matin", "midi", "couchant"], "pres_km": 900.0, "vent_fort": 8.0, "vent_frais": 5.0},
 	"series": {"taille": [0.6, 1.3], "largeur_proche": 0.10, "largeur_loin": 0.05, "calculees": [0.72, 1.0, 1.22], "belle": 1.12},
 	"orientation_max": 40.0,
 	"taille_habituelle": [1.0, 2.6],

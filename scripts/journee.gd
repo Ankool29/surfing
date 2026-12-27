@@ -14,6 +14,7 @@ var champs: Array = []               # textures de la vue de la plage, préparé
 var notes: Array[Dictionary] = []
 var tailles: Array = []              # par spot : le même avec une petite, une normale et une grosse houle
 var serie := Series.unie()           # taille de chaque vague du jour, dans l'ordre d'arrivée
+var ambiance := "couchant"
 var arret := false                   # journée abandonnée : inutile de finir le calcul
 var ordre: Array[int] = []           # ordre de calcul
 var prets := 0
@@ -28,6 +29,7 @@ func tirer(graine: int) -> void:
 	r.seed = graine
 	tempete = vent.tirer(r)
 	houle = vent.houle(tempete.force, tempete.taille, tempete.duree, tempete.distance)
+	ambiance = _ciel(graine)
 	serie = Series.tirer(graine, tempete.distance, fj.series)
 	var n: int = fj.spots
 	var familles := [0, 1, 2, r.randi() % 3]
@@ -70,6 +72,20 @@ func calculer() -> void:
 				return
 			t.append(spots[i] if f == 1.0 else spots[i].variante(f))
 		tailles[i] = t
+
+## Le ciel va avec le temps : tempête proche et vent fort, grain ; l'un des deux, gris ; sinon, ciel clair à une heure au hasard.
+func _ciel(graine: int) -> String:
+	var c: Dictionary = fj.ambiances
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([graine, "ciel"])
+	var pres: bool = tempete.distance < c.pres_km
+	if pres and vent.force > c.vent_fort:
+		return "grain"
+	if vent.force > c.vent_fort or (pres and vent.force > c.vent_frais):
+		return "grain" if r.randf() < 0.35 else "gris"
+	if pres and r.randf() < 0.35:
+		return "gris"
+	return c.claires[r.randi() % c.claires.size()]
 
 ## Une vague du spot i, dans un sens, à la taille donnée par la série.
 func vague(i: int, sens: int, facteur: float) -> Dictionary:
