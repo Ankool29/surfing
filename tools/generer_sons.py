@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Sons du jeu, fabriqués par calcul (docs/ETAPE9.md). Boucles sans raccord : tout est calculé en rond.
 
-python3 tools/generer_sons.py [dossier]      écrit les sons (art/sons par défaut)
-python3 tools/generer_sons.py demo x.wav     extrait à écouter : plage, vague douce, vague à tube
+python3 tools/generer_sons.py [dossier]      écrit les sons (art/sons par défaut) ; à écouter avec tools/film_son.gd
 """
 import os, sys
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt, fftconvolve, resample
+from scipy.signal import resample
 
 FE = 44100
 DUREE = 8.0
@@ -33,6 +32,21 @@ def ondule(r, hz, force, duree=DUREE):
     return np.exp(force * s / np.std(s))
 
 
+def eau(points, r, hz, force, duree=DUREE):
+    """Bruit d'eau : chaque bande de fréquences enfle et retombe pour son compte, plus vite dans l'aigu.
+    C'est ce qui sépare l'eau du souffle (McDermott et Simoncelli, 2011 : l'eau est faite d'événements indépendants par bande)."""
+    n = int(FE * duree)
+    f = np.maximum(np.fft.rfftfreq(n, 1 / FE), 1.0)
+    F = np.fft.rfft(bruit(points, r, duree))
+    pas = 0.5                                                  # demi-octaves, fondues entre elles
+    s = np.zeros(n)
+    for k in range(int(np.log2(FE / 2 / 30) / pas) + 1):
+        fc = 30 * 2 ** (k * pas)
+        w = np.cos(np.clip(np.log2(f / fc) / pas, -1, 1) * np.pi / 2) ** 2
+        s += np.fft.irfft(F * w, n) * ondule(r, max(hz * (fc / 1000) ** 0.6, 0.5), force, duree)
+    return s / np.std(s)
+
+
 def bulles(r, par_s, r_min, r_max, pente, duree=DUREE):
     """Pluie de bulles : chacune sonne à la fréquence de Minnaert (3,26 / rayon) et s'amortit."""
     n = int(FE * duree)
@@ -55,17 +69,38 @@ def sons(r):
     """Chaque son est normalisé ; le dosage se fait à la lecture."""
     n = int(FE * DUREE)
     d = {}
-    # Grondement : bosse 250-400 Hz des vagues de plus d'un mètre, et du grave pour un casque.
-    grave = bruit([(20, -30), (45, 0), (120, -2), (300, -3), (450, -9), (1000, -20), (4000, -42), (20000, -70)], r)
-    d["grondement"] = grave * ondule(r, 5, 0.28)
+    # Grondement : bosse 250-400 Hz des vagues de plus d'un mètre, du grave pour un casque, de gros bouillons.
+    d["grondement"] = (eau([(20, -30), (45, 0), (120, -2), (300, -3), (450, -8), (1000, -17), (4000, -38), (20000, -70)], r, 9, 0.5) * ondule(r, 2.5, 0.22)
+                       + 0.35 * bulles(r, 90, 0.008, 0.035, 1.5))
     # Chuintement d'une vague douce : bosse vers 1 kHz, puis -5 dB par octave.
-    d["chuintement"] = bruit([(20, -50), (200, -22), (600, -4), (1000, 0), (2000, -5), (4000, -10), (8000, -16), (20000, -30)], r) * ondule(r, 7, 0.2)
-    m = 0.55 * bulles(r, 1500, 0.0004, 0.006, 2.2) + 0.45 * bruit([(20, -60), (400, -26), (1500, -6), (4000, 0), (9000, -5), (20000, -20)], r) * ondule(r, 12, 0.3)
-    d["mousse"] = m
+    d["chuintement"] = (eau([(20, -50), (200, -22), (600, -4), (1000, 0), (2000, -5), (4000, -10), (8000, -16), (20000, -30)], r, 14, 0.45)
+                        + 0.35 * bulles(r, 500, 0.0015, 0.008, 1.8))
+    # Mousse : pétillement fin, gargouillis plus gros, souffle d'écume.
+    d["mousse"] = (0.5 * bulles(r, 1500, 0.0004, 0.004, 2.2) + 0.45 * bulles(r, 160, 0.004, 0.016, 1.6)
+                   + 0.45 * eau([(20, -60), (400, -26), (1500, -6), (4000, 0), (9000, -5), (20000, -20)], r, 16, 0.6))
     d["vent"] = bruit([(20, -30), (120, -4), (350, 0), (700, -7), (1500, -18), (5000, -36), (20000, -60)], r) * ondule(r, 1.5, 0.35)
-    d["planche"] = (0.75 * bruit([(20, -50), (250, -16), (700, -3), (1600, 0), (4000, -7), (9000, -15), (20000, -34)], r)
-                    + 0.4 * bulles(r, 350, 0.0008, 0.005, 1.6)) * ondule(r, 14, 0.28)
-    d["gerbe"] = bruit([(20, -60), (600, -20), (2500, -2), (6000, 0), (12000, -6), (20000, -14)], r) * ondule(r, 20, 0.35)
+    d["planche"] = (0.75 * eau([(20, -50), (250, -14), (700, -3), (1600, 0), (4000, -7), (9000, -15), (20000, -34)], r, 22, 0.5)
+                    + 0.5 * bulles(r, 260, 0.0012, 0.008, 1.6))
+    d["gerbe"] = eau([(20, -60), (600, -18), (2500, -2), (6000, 0), (12000, -6), (20000, -14)], r, 22, 0.7)
+    # Tube : cavité ronde de 1,3 m (vague de 2 m) où le bruit de la lèvre rebondit. Résonances d'un conduit rond :
+    # f = z c / (pi D), z = 1,84 3,05 3,83 4,20 5,33 (zéros de J'm). La taille se règle en jeu par la hauteur du son.
+    f = np.maximum(np.fft.rfftfreq(n, 1 / FE), 1.0)
+    source = [(20, -20), (60, -3), (150, 0), (600, -4), (1500, -9), (4000, -16), (9000, -26), (20000, -45)]
+    cavite = np.zeros(n)
+    for z, g in [(1.84, 1.0), (3.05, 0.85), (3.83, 0.6), (4.20, 0.55), (5.33, 0.45), (6.71, 0.3), (8.54, 0.22)]:
+        f0 = z * 343.0 / (np.pi * 1.3)
+        reponse = 1.0 / np.sqrt(1.0 + (5.0 * (f / f0 - f0 / f)) ** 2)
+        m = np.fft.irfft(np.fft.rfft(eau(source, r, 10, 0.4)) * reponse, n)
+        cavite += g * m / np.std(m) * ondule(r, 3.0, 0.3)
+    gouttes = np.fft.rfft(bulles(r, 45, 0.0012, 0.007, 1.3))   # gouttes qui tombent du plafond, avec leur écho
+    gouttes = np.fft.irfft(gouttes * (1 + sum(0.6 ** k * np.exp(-2j * np.pi * f * 0.0076 * k * k ** 0.2) for k in range(1, 9))), n)
+    d["tube"] = cavite / np.std(cavite) + 0.45 * eau(source, r, 12, 0.5) + 0.3 * gouttes / np.std(gouttes)
+    # Souffle du tube : l'air et l'eau pris dans la cavité sont chassés vers la sortie.
+    duree = 1.8
+    t = np.arange(int(FE * duree)) / FE
+    jet = eau([(20, -40), (120, -8), (500, -2), (1500, 0), (5000, -4), (12000, -12), (20000, -25)], r, 18, 0.5, duree)
+    grave = eau([(20, -20), (70, 0), (220, 0), (600, -14), (20000, -70)], r, 9, 0.4, duree)
+    d["souffle"] = (jet * (1 - np.exp(-t * 14)) * np.exp(-t * 3.2) + 0.7 * grave * (1 - np.exp(-t * 25)) * np.exp(-t * 6)) * np.minimum(1, (duree - t) / 0.5)
     # Impact de la lèvre : masse d'eau qui tombe, faite de bruit et non d'une note (sinon on entend une grosse caisse).
     # Trois versions, pour ne pas répéter deux fois le même coup.
     for k in range(3):
@@ -84,100 +119,29 @@ def sons(r):
     x = np.arange(n) / n
     monte = np.exp(-((x - 0.28) / 0.13) ** 2)
     retire = np.exp(-((x - 0.58) / 0.15) ** 2)
-    d["ressac"] = (monte * bruit([(20, -50), (300, -10), (900, 0), (3000, -6), (9000, -18), (20000, -36)], r)
+    d["ressac"] = (monte * eau([(20, -50), (300, -10), (900, 0), (3000, -6), (9000, -18), (20000, -36)], r, 16, 0.45)
                    + 0.5 * retire * bulles(r, 2200, 0.0003, 0.0025, 1.8))
+    niveaux = {"grondement": 0.16, "chuintement": 0.145, "mousse": 0.115, "vent": 0.13, "planche": 0.10, "gerbe": 0.10, "tube": 0.16, "ressac": 0.10}
     for k in d:
-        d[k] = d[k] - np.mean(d[k]) if not k.startswith("impact") else d[k]
-        d[k] *= 0.89 / np.max(np.abs(d[k]))
+        if k in niveaux:                                       # même force moyenne pour tous ; les pointes sont arrondies
+            s = d[k] - np.mean(d[k])
+            d[k] = np.tanh(s * niveaux[k] / np.std(s) / 0.9) * 0.9
+        else:
+            d[k] = d[k] * 0.89 / np.max(np.abs(d[k]))
     return d
-
-
-def ecrire(nom, s):
-    wavfile.write(nom, FE, (np.clip(s, -1, 1) * 32767).astype(np.int16))
-
-
-def demo(nom, d, r):
-    """Trois scènes : plage (0-11 s), vague douce de près (11-19 s), vague à tube surfée (19-37 s)."""
-    T = 37.0
-    n = int(T * FE)
-    t = np.arange(n) / FE
-    mix = np.zeros((n, 2))
-    env = lambda *p: np.interp(t, *zip(*p))
-    lisse = lambda s, hz: sosfilt(butter(2, hz, fs=FE, output="sos"), s)
-
-    def boucle(k, e, g, pan=0.0, large=True, coupe=0):
-        s = d[k]
-        for c in (0, 1):
-            v = np.resize(np.roll(s, int(c * 2.7 * FE) if large else 0), n)
-            if coupe:
-                v = lisse(v, coupe)
-            mix[:, c] += v * e * g * np.sqrt(0.5 * (1 + (pan if c else -pan)))
-
-    def coup(debut, g, pan=0.0, coupe=0, version=1):
-        i = int(debut * FE)
-        s = d[f"impact{version}"]
-        s = lisse(s, coupe) if coupe else s
-        m = min(len(s), n - i)
-        for c in (0, 1):
-            mix[i:i + m, c] += s[:m] * g * np.sqrt(0.5 * (1 + (pan if c else -pan)))
-
-    # 1. Plage : une vague douce au loin à droite, puis une creuse à gauche.
-    pl = env((0, 0), (0.8, 1), (10.2, 1), (11.0, 0))
-    boucle("ressac", pl, 0.30)
-    boucle("vent", pl, 0.10)
-    boucle("chuintement", pl * env((0.8, 0), (2.2, 1), (3.4, 0.8), (5.2, 0)), 0.20, 0.5, coupe=2600)
-    boucle("grondement", pl * env((5.2, 0), (6.0, 0.35), (6.3, 1), (8, 0.7), (10.6, 0)), 0.42, -0.4, coupe=2200)
-    boucle("mousse", pl * env((6.2, 0), (6.8, 1), (10.5, 0)), 0.16, -0.4, coupe=3000)
-    coup(6.0, 0.50, -0.4, 1500)
-    # 2. Vague douce de près : elle s'écroule en chuintant, sans coup grave.
-    v2 = env((11.0, 0), (11.6, 1), (18.2, 1), (19.0, 0))
-    boucle("vent", v2, 0.10)
-    boucle("grondement", v2 * env((11.6, 0), (13.4, 0.5), (15.5, 0.6), (18.5, 0.2)), 0.28)
-    boucle("chuintement", v2 * env((12.6, 0), (13.8, 1), (16, 0.8), (18.8, 0.1)), 0.40)
-    boucle("mousse", v2 * env((13.2, 0), (14.6, 1), (18.9, 0.3)), 0.34)
-    # 3. Vague à tube : rame, départ, deux virages, tube (27-31 s), sortie, mousse qui s'éteint.
-    v3 = env((19.0, 0), (19.5, 1), (35.6, 1), (36.9, 0))
-    glisse = env((21.4, 0), (22.2, 0.7), (24.5, 1), (32.5, 0.9), (33.8, 0))
-    boucle("vent", v3 * (0.45 + 0.75 * glisse), 0.24)
-    boucle("grondement", v3 * env((19.5, 0.15), (22, 0.75), (27, 0.9), (32, 0.8), (36, 0.1)), 0.52, -0.25)
-    boucle("mousse", v3 * env((21.9, 0), (22.8, 0.6), (27, 0.7), (32, 0.7), (36.5, 0)), 0.36, -0.35)
-    boucle("planche", v3 * glisse, 0.24, large=False)
-    boucle("gerbe", v3 * env((23.6, 0), (23.9, 1), (24.5, 0.6), (24.9, 0), (25.5, 0), (25.8, 1), (26.3, 0.5), (26.7, 0)), 0.30, 0.2)
-    coup(21.9, 0.80, -0.3)
-    for z, g, k in ((23.6, 0.30, 2), (24.5, 0.18, 3), (26.7, 0.34, 1), (28.4, 0.22, 3), (29.0, 0.30, 2), (31.6, 0.36, 3), (33.0, 0.18, 1)):
-        coup(z, g, -0.45, 0, k)
-    # Dans le tube : aigus étouffés, résonance d'une cavité, puis tout s'ouvre.
-    dedans = env((26.8, 0), (27.3, 1), (30.9, 1), (31.15, 0))[:, None]
-    q = np.arange(int(FE * 0.55)) / FE
-    for c in (0, 1):
-        sec = mix[:, c]
-        sourd = lisse(sec, 750)
-        rep = r.standard_normal(len(q)) * np.exp(-q * 11)
-        rep /= np.sqrt(np.sum(rep ** 2))
-        creux = sosfilt(butter(1, [110, 420], "band", fs=FE, output="sos"), fftconvolve(sourd, rep)[:n])
-        k = dedans[:, 0]
-        mix[:, c] = sec * (1 - k) + (0.9 * sourd + 0.95 * creux) * k
-    mix *= 0.89 / np.max(np.abs(mix))
-    mix = np.tanh(mix * 1.7) / np.tanh(1.7) * 0.95             # retient les pointes, comme le limiteur du jeu
-    ecrire(nom, mix)
-    return mix
 
 
 if __name__ == "__main__":
     r = np.random.default_rng(9)
     d = sons(r)
-    if sys.argv[1:2] == ["demo"]:
-        demo(sys.argv[2], d, r)
-    else:
-        ou = sys.argv[1] if len(sys.argv) > 1 else "art/sons"
-        os.makedirs(ou, exist_ok=True)
-        for k, s in d.items():
-            if k not in ("planche", "gerbe") and not k.startswith("impact"):
-                s = np.stack([s, np.roll(s, int(2.7 * FE))], 1)            # boucle décalée à droite : le son devient large
-            fe = FE
-            if k in ("grondement", "vent"):                                # rien d'utile au-dessus de 10 kHz
-                s, fe = resample(s, len(s) // 2), FE // 2
-                s *= 0.89 / np.max(np.abs(s))
-            if not k.startswith("impact"):
-                s = np.concatenate([s, s[:64]])                            # Godot lit un peu après la fin de la boucle (Son.QUEUE)
-            wavfile.write(f"{ou}/{k}.wav", fe, (np.clip(s, -1, 1) * 32767).astype(np.int16))
+    ou = sys.argv[1] if len(sys.argv) > 1 else "art/sons"
+    os.makedirs(ou, exist_ok=True)
+    for k, s in d.items():
+        if k not in ("planche", "gerbe", "souffle") and not k.startswith("impact"):
+            s = np.stack([s, np.roll(s, int(2.7 * FE))], 1)            # boucle décalée à droite : le son devient large
+        fe = FE
+        if k in ("grondement", "vent"):                                # rien d'utile au-dessus de 10 kHz
+            s, fe = resample(s, len(s) // 2), FE // 2
+        if not k.startswith("impact") and k != "souffle":
+            s = np.concatenate([s, s[:64]])                            # Godot lit un peu après la fin de la boucle (Son.QUEUE)
+        wavfile.write(f"{ou}/{k}.wav", fe, (np.clip(s, -1, 1) * 32767).astype(np.int16))

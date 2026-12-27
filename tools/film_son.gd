@@ -39,4 +39,4 @@ func _ligne(scene: Node, i: int, quoi: String) -> String:
 	if i % 15 > 0:
 		return ""
 	var g: Dictionary = scene.son.gains
-	return "%5.1f %-12s gr %.2f ch %.2f mo %.2f ve %.2f pl %.2f ge %.2f re %.2f | coups %d (%.2f)\n" % [i / 30.0, quoi, g.grondement, g.chuintement, g.mousse, g.vent, g.planche, g.gerbe, g.ressac, scene.son.impacts, scene.son.dernier_impact]
+	return "%5.1f %-12s gr %.2f ch %.2f mo %.2f ve %.2f pl %.2f ge %.2f tu %.2f | coups %d (%.2f) souffles %d\n" % [i / 30.0, quoi, g.grondement, g.chuintement, g.mousse, g.vent, g.planche, g.gerbe, g.tube, scene.son.impacts, scene.son.dernier_impact, scene.son.souffles]

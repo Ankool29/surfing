@@ -3,7 +3,7 @@
 class_name Son
 extends Node
 
-const BOUCLES := ["grondement", "chuintement", "mousse", "vent", "planche", "gerbe", "ressac"]
+const BOUCLES := ["grondement", "chuintement", "mousse", "vent", "planche", "gerbe", "ressac", "tube"]
 const VAGUE := ["grondement", "chuintement", "mousse"]     # viennent de la cassure : placés à gauche ou à droite
 const FICHIER := "user://son.cfg"
 const QUEUE := 64                # images de son ajoutées après la boucle (voir _init)
@@ -12,6 +12,7 @@ var fs: Dictionary
 var gains := {}                  # volume voulu de chaque boucle (0 : muette)
 var impacts := 0                 # coups joués (banc d'essai)
 var dernier_impact := 0.0
+var souffles := 0
 var _voix := {}
 var _volumes := {}               # un AudioEffectAmplify par boucle
 var _coups: Array[AudioStreamPlayer] = []
@@ -22,6 +23,9 @@ var _sourd := AudioEffectLowPassFilter.new()      # tube
 var _echo := AudioEffectReverb.new()
 var _bus_tube: int
 var _tube := 0.0
+var _dedans := 0.0               # secondes passées dans ce tube
+var _dehors := 0.0               # secondes depuis la sortie
+var _souffle: AudioStreamPlayer
 var _z_impact := 0.0
 var _avant := -1.0               # âge de la cassure à l'image précédente
 var _etat := -1
@@ -35,9 +39,9 @@ func _init() -> void:
 	var bv := _bus("Vague", "Mer")
 	AudioServer.add_bus_effect(bv, _filtre)
 	AudioServer.add_bus_effect(bv, _cote)
-	_echo.room_size = 0.35
-	_echo.damping = 0.7
-	_echo.hipass = 0.1
+	_echo.room_size = 0.25              # cavité de quelques mètres
+	_echo.damping = 0.5
+	_echo.hipass = 0.15
 	AudioServer.add_bus_effect(_bus_tube, _sourd)
 	AudioServer.add_bus_effect(_bus_tube, _echo)
 	var limite := AudioEffectHardLimiter.new()
@@ -59,6 +63,7 @@ func _init() -> void:
 		gains[nom] = 0.0
 	for i in 6:
 		_coups.append(_lecteur(load("res://art/sons/impact%d.wav" % (i % 3 + 1)), "Vague"))
+	_souffle = _lecteur(load("res://art/sons/souffle.wav"), "Mer")
 	var c := ConfigFile.new()
 	c.load(FICHIER)
 	couper(c.get_value("son", "coupe", false))
@@ -117,9 +122,26 @@ func surf(s: Surfeur, sens: float, delta: float) -> void:
 	gains.planche = g.planche * minf(vitesse, 1.4)
 	gains.gerbe = g.gerbe * smoothstep(fs.virage_bas, fs.virage_haut, absf(s.virage)) if debout else 0.0
 	gains.ressac = 0.0
+	# Dans le tube : le grondement enfle tout autour, le vent ne passe plus.
+	var dans_tube := s.dans_tube and debout
+	gains.tube = g.tube * force if dans_tube else 0.0
+	if dans_tube:
+		_dedans += delta
+		_dehors = 0.0
+		gains.vent *= 0.35
+		gains.grondement *= fs.grondement_tube
+	else:
+		_dehors += delta
+	if _dehors > fs.souffle_retard_s:        # vraiment sorti, pas un aller-retour
+		if _dedans > fs.souffle_apres_s and debout and not _souffle.playing:
+			_souffle.volume_linear = g.souffle * minf(force * creux, 1.2)      # le tube recrache son air derrière lui
+			_souffle.play()
+			souffles += 1
+		_dedans = 0.0
+	_voix.tube.pitch_scale = clampf(fs.hauteur_ref / maxf(v.H, 0.3), 0.75, 1.5)
 	_voix.planche.pitch_scale = clampf(0.8 + 0.25 * vitesse, 0.7, 1.3)
 	_hauteur(v.H)
-	_cote.pan = 0.35 * sens
+	_cote.pan = lerpf(0.35, 0.1, _tube) * sens
 	_filtre.cutoff_hz = 20000.0
 	# La lèvre tombe : un premier coup franc, puis d'autres, irréguliers, tant que la cassure avance.
 	var chute := v.t - v.tf
@@ -132,7 +154,7 @@ func surf(s: Surfeur, sens: float, delta: float) -> void:
 	if s.etat == Surfeur.CHUTE and _etat != Surfeur.CHUTE:
 		_coup(g.impact * 0.9)
 	_etat = s.etat
-	_appliquer(delta, s.dans_tube and debout)
+	_appliquer(delta, dans_tube)
 
 ## Depuis la plage : chaque morceau de la ligne de cassure s'entend selon sa distance, avec le retard du son.
 func plage(vue: VuePlage, delta: float, volume := 1.0) -> void:
@@ -169,6 +191,7 @@ func plage(vue: VuePlage, delta: float, volume := 1.0) -> void:
 	gains.ressac = g.ressac * lerpf(1.0, 0.45, maxf(-vue.zoom, 0.0)) * volume      # plus loin de l'eau sur la dune
 	gains.planche = 0.0
 	gains.gerbe = 0.0
+	gains.tube = 0.0
 	_cote.pan = lerpf(_cote.pan, 0.8 * cote / total if total > 1e-4 else 0.0, 1.0 - exp(-4.0 * delta))
 	_filtre.cutoff_hz = fs.coupe_loin_hz
 	_hauteur(fs.hauteur_ref)

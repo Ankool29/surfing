@@ -33,7 +33,7 @@ func _initialize() -> void:
 		"coups de lèvre seulement si creuse": res[0][2] == 0 and res[1][2] > 1, "volumes raisonnables": maxf(res[0][3], res[1][3]) < 1.2}
 	for i in 60:
 		son._appliquer(1.0 / 60.0, true)
-	essais["le tube assourdit"] = son._sourd.cutoff_hz < 800.0 and AudioServer.is_bus_effect_enabled(son._bus_tube, 0)
+	essais["le tube assourdit"] = son._sourd.cutoff_hz < 2000.0 and AudioServer.is_bus_effect_enabled(son._bus_tube, 0)
 	for i in 60:
 		son._appliquer(1.0 / 60.0, false)
 	essais["la sortie rouvre"] = son._sourd.cutoff_hz > 15000.0 and not AudioServer.is_bus_effect_enabled(son._bus_tube, 0)

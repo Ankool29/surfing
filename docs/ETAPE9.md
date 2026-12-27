@@ -49,6 +49,9 @@ Musique, voix, mouettes et ambiance de décor, marée, vent qui tourne, manœuvr
 - Spectre des sons comparé aux mesures ci-dessous, raccord des boucles, absence de saturation.
 
 ## Physique retenue et sources
+- Tube (refait le 2026-12-27 à la demande du joueur) : cavité ronde, résonances f = z·c / (π·D) avec z = 1,84 ; 3,05 ; 3,83… (conduit circulaire, documentation COMSOL — https://doc.comsol.com/6.4/doc/com.comsol.help.aco/aco_ug_pipe.12.18.html). D ≈ 0,65 fois la hauteur de vague : une grosse vague résonne plus grave.
+- Souffle à la sortie du tube : air et embruns comprimés, chassés par l'ouverture — https://howlermag.com/old/?p=4585
+- Texture de l'eau : le bon spectre ne suffit pas, chaque bande de fréquences doit varier pour son compte : McDermott et Simoncelli (2011) — https://pmc.ncbi.nlm.nih.gov/articles/PMC4143345
 - Séries présentes en mer du vent comme en houle, toutes les 1 à 2 minutes environ ; souvent 2 vagues pour les séries peu énergiques, 6 pour les fortes ; plus la houle est vieille, plus les séries sont longues : modèle de groupes de vagues, ICCE — https://icce-ojs-tamu.tdl.org/icce/article/download/3826/3509/16192
 - Enveloppe d'une houle à spectre étroit : Longuet-Higgins (1984) — https://data-ww3.ifremer.fr/BIB/Longuet-Higgins_PTRSLA1984.pdf
 - Au moment où une vague casse, chaque bande monte de 5 à 12 dB, le plus à 50 Hz ; les plongeantes ont un son propre, absent des glissantes : Canadian Acoustics — https://jcaa.caa-aca.ca/index.php/jcaa/article/download/2779/2502/3433
