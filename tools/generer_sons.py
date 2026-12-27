@@ -7,7 +7,7 @@ python3 tools/generer_sons.py demo x.wav     extrait à écouter : plage, vague 
 import os, sys
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample
 
 FE = 44100
 DUREE = 8.0
@@ -172,4 +172,10 @@ if __name__ == "__main__":
         ou = sys.argv[1] if len(sys.argv) > 1 else "art/sons"
         os.makedirs(ou, exist_ok=True)
         for k, s in d.items():
-            ecrire(f"{ou}/{k}.wav", s)
+            if k not in ("planche", "gerbe") and not k.startswith("impact"):
+                s = np.stack([s, np.roll(s, int(2.7 * FE))], 1)            # boucle décalée à droite : le son devient large
+            fe = FE
+            if k in ("grondement", "vent"):                                # rien d'utile au-dessus de 10 kHz
+                s, fe = resample(s, len(s) // 2), FE // 2
+                s *= 0.89 / np.max(np.abs(s))
+            wavfile.write(f"{ou}/{k}.wav", fe, (np.clip(s, -1, 1) * 32767).astype(np.int16))

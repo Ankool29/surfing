@@ -17,3 +17,5 @@
 - Plage : quand on change de spot, l'image passe d'un coup à l'autre, sans transition.
 - Plage : vagues régulières, pas encore de séries (grosses vagues espacées).
 - Plage : loin de la cassure, le raccord entre la vague 3D et la nappe se devine parfois sur l'épaule (petite marche).
+- Son : dosages faits à la mesure, pas à l'oreille ; à régler avec les retours du joueur (`data/son.json`).
+- Son : la chute n'a pas de son sous l'eau, seulement un coup de vague.

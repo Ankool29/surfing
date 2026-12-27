@@ -8,6 +8,8 @@ var ciel: MeshInstance3D
 var mats: Array[ShaderMaterial] = []
 var vagues: MultiMeshInstance3D   # les vraies vagues 3D, une instance par crête suivie
 var mat_vague: ShaderMaterial
+var ligne := PackedFloat32Array()   # par rangée : phase, place, hauteur, creux ; puis casse (pour le son)
+var periode := 12.0
 var _embruns: MeshInstance3D
 var temps := 0.0
 var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
@@ -271,6 +273,8 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 ## Donne à voir un spot. orientation : angle de la côte (°), qui déplace le soleil.
 func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 	_spot = spot
+	ligne = c[6] if c[6] is PackedFloat32Array else (c[6] as PackedByteArray).to_float32_array()
+	periode = spot.sim.T
 	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))
 	var tb := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[1]))
 	var soleil := Vector3(fp.soleil[0], fp.soleil[1], fp.soleil[2]).normalized().rotated(Vector3.UP, deg_to_rad(orientation))
@@ -364,6 +368,14 @@ func avancer(delta: float) -> void:
 	for s in _surfeurs:
 		if s.visible:
 			s.position.y = _hauteur(s.position) * fp.relief + 0.5
+
+## De nous à la cassure de la rangée j, en vrais mètres, dans le repère de la caméra (x : à droite).
+func vers_cassure(j: int) -> Vector3:
+	var q := Vector3((ligne[j * 4 + 1] - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (_spot.nz - 1)) * _spot.dz * fp.serre_z) - camera.position
+	return camera.basis.inverse() * Vector3(q.x / fp.serre_x, 0.0, q.z / fp.serre_z)
+
+func force_vent() -> float:
+	return _spot.vent.force
 
 ## Hauteur de l'eau sous un surfeur, comme dans plage_champ.gdshaderinc (sans les irrégularités).
 func _hauteur(p: Vector3) -> float:

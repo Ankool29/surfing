@@ -1,11 +1,12 @@
 # Étape 9 — Le son et les séries de vagues
 
-Statut : En cours (cahier validé le 2026-12-26 ; extrait sonore à faire écouter)
+Statut : En cours (cahier validé le 2026-12-26). Son branché dans le jeu le 2026-12-27, à juger sur téléphone ; séries de vagues à faire.
 
 ## Objectif
 Entendre la mer, et avoir une vraie décision à prendre au pic : partir sur cette vague, ou attendre la plus grosse qui arrive derrière.
 
 ## Ordre de travail
+Le 2026-12-27, après l'extrait, le joueur a demandé à juger le son en jeu : le point 3 est passé avant le 2.
 1. **Essai des sons** : un extrait d'une trentaine de secondes à écouter hors du jeu. Rien n'est branché avant l'accord du joueur (Claude ne peut pas écouter, seulement mesurer le spectre).
 2. Les séries de vagues.
 3. Le son dans le jeu, piloté par la physique.

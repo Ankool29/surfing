@@ -34,6 +34,8 @@ var tempete := {}                # force (m/s), taille (km), duree (h), distance
 var tache := -1                  # recherche d'un spot en cours (WorkerThreadPool)
 var pouce: Pouce
 var annonce: Label               # consigne ou raison de la chute, au centre
+var son: Son
+var bouton_son: Button
 var boite: VBoxContainer         # panneau de réglages, repliable
 
 func _ready() -> void:
@@ -152,6 +154,15 @@ func _ready() -> void:
 	journee.libre.connect(_mode_libre)
 	journee.retour_plage.connect(_a_la_plage)
 	vue_vague.vague_finie.connect(func() -> void: journee.compter(vue_vague.surfeur))
+	son = Son.new()
+	add_child(son)
+	bouton_son = Button.new()
+	bouton_son.icon = Son.icone(son.est_coupe())
+	bouton_son.position.y = 2
+	bouton_son.pressed.connect(func() -> void:
+		son.basculer()
+		bouton_son.icon = Son.icone(son.est_coupe()))
+	add_child(bouton_son)
 	_a_la_plage()
 
 func _curseur(boite: VBoxContainer, cle: String, nom: String, mini: float, maxi: float, pas: float, valeur: float, unite: String) -> void:
@@ -364,9 +375,16 @@ func _exit_tree() -> void:
 		tube.liberer()
 
 func _process(delta: float) -> void:
+	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172}.get(journee.etat, 100)
 	if journee.etat == EcranJournee.PLAGE or journee.etat == EcranJournee.VERDICT:
 		journee.avancer(delta)
+		if journee.vue.ligne.is_empty():
+			son.silence(delta)
+		else:
+			son.plage(journee.vue, delta, 1.0 if journee.etat == EcranJournee.PLAGE else 0.5)
 		return
+	if vue != 2 or VITESSES[i_vitesse] == 0.0:
+		son.silence(delta)
 	if tache >= 0 and WorkerThreadPool.is_task_completed(tache):
 		_finir_tache()
 	if vue == 1:
@@ -382,6 +400,8 @@ func _process(delta: float) -> void:
 		# Le surfeur file vers la gauche de l'écran sur une droite, vers la droite sur une gauche.
 		vue_vague.surfeur.commande = Vector2(pouce.vecteur.x * -sens, pouce.vecteur.y)
 		vue_vague.avancer(delta * VITESSES[i_vitesse])
+		if VITESSES[i_vitesse] > 0.0:
+			son.surf(vue_vague.surfeur, sens, delta)
 		_afficher_ride()
 		annonce.visible = not carte.visible      # le panneau passe devant les messages
 		return

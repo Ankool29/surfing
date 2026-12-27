@@ -1,0 +1,21 @@
+{
+	"surf": {"grondement": 0.52, "chuintement": 0.40, "mousse": 0.36, "vent": 0.24, "planche": 0.24, "gerbe": 0.30, "impact": 0.80},
+	"plage": {"grondement": 0.42, "chuintement": 0.20, "mousse": 0.16, "vent": 0.10, "ressac": 0.20, "impact": 0.50},
+	"hauteur_ref": 2.0,
+	"vitesse_ref": 11.0,
+	"vent_ref": 10.0,
+	"virage_bas": 6.0,
+	"virage_haut": 26.0,
+	"creux_impact": 0.35,
+	"impact_suite_m": [5.0, 14.0],
+	"impact_suite": 0.45,
+	"distance_ref_m": 120.0,
+	"vitesse_son": 340.0,
+	"coupe_loin_hz": 2600.0,
+	"coupe_tube_hz": 750.0,
+	"echo_tube": 0.45,
+	"entree_tube_s": 0.35,
+	"sortie_tube_s": 0.2,
+	"suivi": 10.0,
+	"gain_db": 6.0
+}
