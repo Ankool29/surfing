@@ -1,6 +1,7 @@
 ## Filme un ride du pilote automatique : /tmp/film/XXXX.jpg à 15 images/s.
 ## AGE : âge de déferlement visé (−0,8 devant, 0,7 dans le tube) ; DUREE en s ; H0, T, FAMILLE (0 à 2), GRAINE, CARTE=1 facultatifs.
 ## VENT en m/s, VERS en degrés (0 vers la plage, 180 vers le large).
+## TENUE (0, 1) et DECOR (0 à 3) : le surfeur.
 ## FIGURES=1 : le pilote enchaîne les figures (tools/pilote_figures.gd).
 ## AUTRE=1 : l'autre sens du spot ; HAUT=1 : pouce tenu vers le haut une fois debout (rollers).
 extends SceneTree
@@ -31,6 +32,7 @@ func _initialize() -> void:
 		scene._changer_sens()
 	var pilote = Figurant.new() if _env("FIGURES", 0.0) > 0.0 else Pilote.new(_env("AGE", -0.8))
 	var vues := 0
+	scene.vue_vague.corps.habiller(int(_env("TENUE", 0.0)), int(_env("DECOR", 0.0)))
 	for i in int(_env("DUREE", 12.0) * 15.0):
 		for _k in 4:
 			pilote.piloter(scene.vue_vague.surfeur)

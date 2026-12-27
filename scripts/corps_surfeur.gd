@@ -1,29 +1,20 @@
-## Affichage du surfeur : corps articulé et planche. Les postures sont calculées d'après la physique
-## (Surfeur) : genoux par cinématique inverse, corps aligné sur la force ressentie, bras d'équilibre.
+## Affichage du surfeur : corps sculpté (tools/generer_surfeur.py) plié par un squelette, et planche.
+## Les postures sont calculées d'après la physique (Surfeur) : genoux et coudes par cinématique inverse,
+## corps aligné sur la force ressentie, bras d'équilibre.
 class_name CorpsSurfeur
 extends Node3D
 
-const PEAU := Color("c47a58")
-const SHORT := Color("cc5441")
-const CHEVEUX := Color("251b38")
-const PLANCHE := Color("fbe3b8")
-const BANDE := Color("2d676d")
-# Segments : nom, articulation de départ, d'arrivée, rayon, couleur.
-const SEGMENTS := [
-	["cuisse_av", "hanche", "genou_av", 0.085, SHORT], ["cuisse_ar", "hanche", "genou_ar", 0.085, SHORT],
-	["tibia_av", "genou_av", "pied_av", 0.058, PEAU], ["tibia_ar", "genou_ar", "pied_ar", 0.058, PEAU],
-	["bassin", "hanche", "taille", 0.125, SHORT], ["torse", "taille", "cou", 0.135, PEAU],
-	["bras_av", "cou", "coude_av", 0.050, PEAU], ["bras_ar", "cou", "coude_ar", 0.050, PEAU],
-	["avant_av", "coude_av", "main_av", 0.043, PEAU], ["avant_ar", "coude_ar", "main_ar", 0.043, PEAU],
-]
-const LONGUEUR := {"cuisse": 0.43, "tibia": 0.42}
+const CUISSE := 0.43
+const TIBIA := 0.42
+const BRAS := 0.28
+const AVANT_BRAS := 0.27
 
 var surfeur: Surfeur
 var mats: Array[ShaderMaterial] = []
-var planche: Node3D
+var planche: MeshInstance3D
 var gerbe: CPUParticles3D
-var _os := {}
-var _tete: MeshInstance3D
+var _squelette := Skeleton3D.new()
+var _os: Array = []         # [nom, articulation de départ, d'arrivée], dans l'ordre du fichier
 var _axe := Vector3.UP
 var _leve := 0.0            # 0 couché, 1 debout
 var _p_chute := Vector3.ZERO
@@ -32,31 +23,26 @@ var _temps := 0.0
 
 func _init(s: Surfeur, soleil: Vector3) -> void:
 	surfeur = s
-	for seg in SEGMENTS:
-		var m := CapsuleMesh.new()
-		m.radius = seg[3]
-		m.height = 1.0
-		m.radial_segments = 10
-		m.rings = 3
-		_os[seg[0]] = _piece(m, seg[4], self)
-	var tete := SphereMesh.new()
-	tete.radius = 0.115
-	tete.height = 0.27
-	tete.radial_segments = 12
-	tete.rings = 7
-	_tete = _piece(tete, PEAU, self)
-	var cheveux := SphereMesh.new()
-	cheveux.radius = 0.125
-	cheveux.height = 0.24
-	cheveux.radial_segments = 12
-	cheveux.rings = 7
-	_piece(cheveux, CHEVEUX, _tete).position = Vector3(0, 0.035, 0.02)
-	planche = Node3D.new()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur3d.json"))
+	_os = d.os
+	var repos := {}
+	for nom in d.repos:
+		repos[nom] = Vector3(d.repos[nom][0], d.repos[nom][1], d.repos[nom][2])
+	var peau := Skin.new()
+	for k in _os.size():
+		_squelette.add_bone(_os[k][0])
+		peau.add_bind(k, _repere(repos[_os[k][1]], repos[_os[k][2]], _face_repos(_os[k][0])).affine_inverse())
+	add_child(_squelette)
+	var f := FileAccess.open("res://data/surfeur3d.bin", FileAccess.READ)
+	var corps := _piece(_maillage(f, true), false)
+	corps.skin = peau
+	_squelette.add_child(corps)
+	corps.skeleton = NodePath("..")
+	planche = _piece(_maillage(f, false), true)
 	add_child(planche)
-	_piece(_forme_planche(1.0, 0.0), PLANCHE, planche)
-	_piece(_forme_planche(0.16, 0.012), BANDE, planche)
 	for m in mats:
 		m.set_shader_parameter("soleil", soleil)
+	habiller(0, 0)
 
 	gerbe = CPUParticles3D.new()
 	gerbe.amount = 170
@@ -81,48 +67,71 @@ func _init(s: Surfeur, soleil: Vector3) -> void:
 	gerbe.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	add_child(gerbe)
 
-func _piece(mesh: Mesh, couleur: Color, parent: Node3D) -> MeshInstance3D:
+## Tenue : 0 short, 1 combinaison. Décor de planche : 0 à 3.
+func habiller(tenue: int, decor: int) -> void:
+	for m in mats:
+		m.set_shader_parameter("tenue", tenue)
+		m.set_shader_parameter("decor", decor)
+
+func _piece(mesh: Mesh, est_planche: bool) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/surfeur3d.gdshader")
-	mat.set_shader_parameter("couleur", Vector3(couleur.r, couleur.g, couleur.b))
+	mat.set_shader_parameter("planche", est_planche)
+	var contour := ShaderMaterial.new()
+	contour.shader = load("res://shaders/contour3d.gdshader")
+	mat.next_pass = contour
 	mats.append(mat)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
-	parent.add_child(mi)
+	mi.extra_cull_margin = 3.0
 	return mi
 
-## Planche de 1,85 m : nez pointu relevé (vers −z local), arrière carré.
-func _forme_planche(largeur: float, dessus: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 14
-	var bords: Array = []
-	for i in n + 1:
-		var q := float(i) / n                       # 0 nez, 1 arrière
-		var l := 0.255 * largeur * pow(sin(PI * pow(clampf(q * 0.86, 0.0, 1.0), 0.72)), 0.75)
-		var y := 0.17 * pow(maxf(0.42 - q, 0.0) / 0.42, 2.2) + dessus
-		var e := 0.030 * minf(1.0, q * 6.0)
-		var z := -1.02 + 1.85 * q
-		bords.append([Vector3(-l, y, z), Vector3(0, y + e, z), Vector3(l, y, z), Vector3(0, y - e, z)])
+## Un maillage du fichier : position, normale, os et poids. La position de repos suit dans CUSTOM0 : elle dit où est
+## la peau, le short, les yeux… quelle que soit la posture.
+func _maillage(f: FileAccess, os: bool) -> ArrayMesh:
+	var n := f.get_32()
+	var ni := f.get_32()
+	var v := f.get_buffer(n * 56).to_float32_array()
+	var ordre := f.get_buffer(ni * 4).to_int32_array()
+	var pos := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var repos := PackedFloat32Array()
+	var quels := PackedInt32Array()
+	var poids := PackedFloat32Array()
 	for i in n:
+		var p := Vector3(v[i * 14], v[i * 14 + 1], v[i * 14 + 2])
+		var cheveux := p.y > 5.0
+		if cheveux:
+			p.y -= 10.0
+		pos.append(p)
+		nor.append(Vector3(v[i * 14 + 3], v[i * 14 + 4], v[i * 14 + 5]))
+		repos.append_array([p.x, p.y, p.z, 1.0 if cheveux else 0.0])
 		for k in 4:
-			var a: Vector3 = bords[i][k]
-			var b: Vector3 = bords[i][(k + 1) % 4]
-			var c: Vector3 = bords[i + 1][(k + 1) % 4]
-			var d: Vector3 = bords[i + 1][k]
-			for p in [a, b, c, a, c, d]:
-				st.add_vertex(p)
-	st.generate_normals()
-	return st.commit()
+			quels.append(int(v[i * 14 + 6 + k]))
+			poids.append(v[i * 14 + 10 + k])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = pos
+	a[Mesh.ARRAY_NORMAL] = nor
+	a[Mesh.ARRAY_CUSTOM0] = repos
+	a[Mesh.ARRAY_INDEX] = ordre
+	if os:
+		a[Mesh.ARRAY_BONES] = quels
+		a[Mesh.ARRAY_WEIGHTS] = poids
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
 
-func _tendre(os: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var y := b - a
-	var l := maxf(y.length(), 0.01)
-	y /= l
-	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	var r: float = (os.mesh as CapsuleMesh).radius
-	os.transform = Transform3D(Basis(x, y * (l + 1.4 * r), x.cross(y)), (a + b) * 0.5)
+## Repère d'un os : y le long de l'os, z au plus près de `face`.
+func _repere(a: Vector3, b: Vector3, face: Vector3) -> Transform3D:
+	var y := (b - a).normalized()
+	var z := face - y * face.dot(y)
+	z = z.normalized() if z.length() > 0.05 else y.cross(Vector3.RIGHT).normalized()
+	return Transform3D(Basis(y.cross(z), y, z), a)
+
+func _face_repos(nom: String) -> Vector3:
+	return Vector3.UP if nom.begins_with("pied") else Vector3.BACK      # BACK = +z : devant
 
 ## Articulation intermédiaire (genou, coude) entre a et b, pliée vers `cote`.
 func _plier(a: Vector3, b: Vector3, l1: float, l2: float, cote: Vector3) -> Vector3:
@@ -164,6 +173,7 @@ func actualiser(delta: float) -> void:
 		var k := smoothstep(0.0, 1.0, _leve)
 		for nom in debout:
 			j[nom] = (couche[nom] as Vector3).lerp(debout[nom], k)
+		_carrure(j)
 	_poser(j)
 	for m in mats:
 		m.set_shader_parameter("ombre", 1.0 if s.dans_tube else 0.0)
@@ -177,50 +187,81 @@ func actualiser(delta: float) -> void:
 		gerbe.initial_velocity_min = fort * 0.10
 		gerbe.initial_velocity_max = fort * 0.27
 
+## Membre complet : milieu (genou, coude) et sens du pli.
+func _membre(j: Dictionary, milieu: String, bout: String, racine: Vector3, l1: float, l2: float, cote: Vector3) -> void:
+	j[milieu] = _plier(racine, j[bout], l1, l2, cote)
+	# Un bout trop loin est ramené à portée : le membre ne s'étire jamais.
+	j[bout] = j[milieu] + ((j[bout] as Vector3) - j[milieu]).normalized() * l2
+
+## Épaules et hanches, d'après le buste et la direction de la poitrine.
+func _carrure(j: Dictionary) -> void:
+	var y: Vector3 = (j.cou - j.taille).normalized()
+	var g := y.cross(j.poitrine).normalized()
+	j.poitrine = g.cross(y)
+	j.epaule_av = j.cou - y * 0.055 + g * 0.185
+	j.epaule_ar = j.cou - y * 0.055 - g * 0.185
+	var gb := y.cross(j.ventre).normalized()
+	j.ventre = gb.cross(y)
+	j.cuisse_av = j.hanche - y * 0.02 + gb * 0.095
+	j.cuisse_ar = j.hanche - y * 0.02 - gb * 0.095
+
 func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse: float) -> Dictionary:
 	var j := {}
-	var souffle := 0.02 * sin(_temps * 5.0)
-	j.pied_av = o + avant * 0.30 + haut * 0.075
-	j.pied_ar = o - avant * 0.44 + haut * 0.075
-	j.hanche = o - avant * 0.05 + _axe * (lerpf(0.76, 0.40, baisse) + souffle) - droite * lerpf(0.06, 0.20, baisse)
-	var genoux := (droite * 0.8 + avant * 0.35).normalized()
-	j.genou_av = _plier(j.hanche, j.pied_av, LONGUEUR.cuisse, LONGUEUR.tibia, genoux + avant * 0.4)
-	j.genou_ar = _plier(j.hanche, j.pied_ar, LONGUEUR.cuisse, LONGUEUR.tibia, genoux - avant * 0.25)
-	var penche := lerpf(0.28, 0.85, baisse)
-	var buste := _redresse((_axe * cos(penche) + (droite * 0.75 + avant * 0.65).normalized() * sin(penche)).normalized(), 0.42)
-	j.taille = j.hanche + buste * 0.16
-	j.cou = j.hanche + buste * 0.54
-	j.tete = j.cou + (buste * 0.6 + _axe * 0.4).normalized() * 0.20 + avant * 0.03
-	# Bras : l'avant montre la direction, l'arrière équilibre et s'ouvre dans les virages.
-	# Dans un virage appuyé, regard et épaules partent les premiers vers la sortie.
+	var souffle := 0.012 * sin(_temps * 3.2)
 	var ouvert := clampf(surfeur.virage / 24.0, -1.0, 1.0)
-	j.tete += droite * 0.10 * ouvert
-	j.cou += droite * 0.06 * ouvert
-	j.main_av = j.cou + (avant * 0.85 + _axe * (-0.18 - 0.35 * ouvert) + droite * (0.35 + 0.55 * ouvert)).normalized() * 0.50
-	j.main_ar = j.cou + (-avant * 0.70 + _axe * (0.02 + 0.55 * ouvert) + droite * (0.15 - 0.3 * ouvert)).normalized() * 0.50
-	j.coude_av = _plier(j.cou, j.main_av, 0.28, 0.27, -_axe)
-	j.coude_ar = _plier(j.cou, j.main_ar, 0.28, 0.27, -_axe)
+	# Appuis plus larges que les hanches, pieds en travers ; le bassin recule quand on se baisse.
+	j.pied_av = o + avant * 0.34 + haut * 0.105 - droite * 0.03
+	j.pied_ar = o - avant * 0.44 + haut * 0.105 - droite * 0.03
+	j.orteils_av = j.pied_av + (droite * 0.85 + avant * 0.5).normalized() * 0.19 - haut * 0.05
+	j.orteils_ar = j.pied_ar + (droite * 0.98 + avant * 0.1).normalized() * 0.19 - haut * 0.05
+	j.hanche = o - avant * lerpf(0.03, 0.10, baisse) + _axe * (lerpf(0.76, 0.42, baisse) + souffle) - droite * lerpf(0.05, 0.17, baisse)
+	# Buste penché sur la cuisse avant ; épaules et regard partent les premiers vers la sortie du virage.
+	var penche := lerpf(0.30, 0.78, baisse)
+	var buste := _redresse((_axe * cos(penche) + (droite * 0.65 + avant * 0.75).normalized() * sin(penche)).normalized(), 0.45)
+	j.taille = j.hanche + buste * 0.16
+	j.cou = j.hanche + (buste + droite * 0.12 * ouvert).normalized() * 0.54
+	j.ventre = droite * 0.85 + avant * 0.55
+	j.poitrine = droite * (0.62 + 0.45 * ouvert) + avant * 0.80
+	j.regard = avant * 0.95 + droite * (0.25 + 0.75 * ouvert) - _axe * 0.12
+	j.tete = j.cou + (buste * 0.45 + _axe * 0.55).normalized() * 0.19 + avant * 0.025
+	_carrure(j)
+	_membre(j, "genou_av", "pied_av", j.cuisse_av, CUISSE, TIBIA, droite * 0.75 + avant * 0.55)
+	_membre(j, "genou_ar", "pied_ar", j.cuisse_ar, CUISSE, TIBIA, droite * 0.80 + avant * 0.50)      # genou arrière rentré
+	# Bras : l'avant montre la direction, l'arrière équilibre ; dans un virage appuyé, celui du dedans descend vers l'eau.
+	var av := (avant * 0.80 + droite * (0.38 + 0.5 * ouvert) + _axe * (-0.38 - 0.45 * maxf(ouvert, 0.0))).normalized()
+	var ar := (-avant * 0.62 + droite * (0.30 - 0.35 * ouvert) + _axe * (-0.12 + 0.45 * absf(ouvert) - 0.7 * maxf(-ouvert, 0.0))).normalized()
+	if surfeur.dans_tube:                    # la main arrière caresse la paroi, l'avant vise la sortie
+		ar = (-avant * 0.45 + surfeur.tu * 0.75 - surfeur.n * 0.35).normalized()
+		av = (avant * 0.95 + droite * 0.15 - _axe * 0.10).normalized()
+	j.main_av = j.epaule_av + av * 0.515
+	j.main_ar = j.epaule_ar + ar * 0.51
+	_membre(j, "coude_av", "main_av", j.epaule_av, BRAS, AVANT_BRAS, -_axe * 0.8 - droite * 0.6)
+	_membre(j, "coude_ar", "main_ar", j.epaule_ar, BRAS, AVANT_BRAS, -_axe * 0.7 - droite * 0.7)
 	return j
 
 func _couche(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3) -> Dictionary:
 	var j := {}
-	var h := o + haut * 0.16
+	var h := o + haut * 0.17
 	j.hanche = h - avant * 0.18
 	j.taille = h - avant * 0.02 + haut * 0.02
-	j.cou = h + avant * 0.36 + haut * 0.13
-	j.tete = j.cou + avant * 0.12 + haut * 0.15
-	j.genou_av = j.hanche - avant * 0.42 + droite * 0.09
-	j.genou_ar = j.hanche - avant * 0.42 - droite * 0.09
-	j.pied_av = j.genou_av - avant * 0.38 + haut * 0.06
-	j.pied_ar = j.genou_ar - avant * 0.38 + haut * 0.06
-	# Rame alternée, tant que la vague n'est pas prise.
-	for cote in [["av", 1.0, 0.0], ["ar", -1.0, PI]]:
-		var ph: float = _temps * 6.5 + cote[2]
-		var main: Vector3 = j.cou + droite * 0.36 * cote[1] + avant * 0.40 * cos(ph) + haut * (0.16 * sin(ph) - 0.12)
+	j.cou = h + avant * 0.34 + haut * 0.15
+	j.tete = j.cou + avant * 0.13 + haut * 0.15
+	j.ventre = -haut
+	j.poitrine = -haut + avant * 0.3
+	j.regard = avant
+	_carrure(j)                              # couché sur le ventre : la gauche du corps passe à gauche de la planche
+	for cote in [["av", 1.0], ["ar", -1.0]]:
+		var g: Vector3 = (j["cuisse_" + cote[0]] - j.hanche).normalized()
+		j["genou_" + cote[0]] = j["cuisse_" + cote[0]] - avant * 0.42 - haut * 0.02
+		j["pied_" + cote[0]] = j["genou_" + cote[0]] - avant * 0.40 + haut * 0.07
+		j["orteils_" + cote[0]] = j["pied_" + cote[0]] - avant * 0.17 + haut * 0.02
+		# Rame alternée, tant que la vague n'est pas prise.
+		var ph: float = _temps * 6.5 + (0.0 if cote[1] > 0.0 else PI)
+		var main: Vector3 = j["epaule_" + cote[0]] + g * 0.16 + avant * 0.42 * cos(ph) + haut * (0.20 * sin(ph) - 0.10)
 		if surfeur.etat != Surfeur.RAME or surfeur.pret:
-			main = j.cou + droite * 0.24 * cote[1] - avant * 0.10 - haut * 0.22
+			main = j["epaule_" + cote[0]] + g * 0.06 - avant * 0.14 - haut * 0.26
 		j["main_" + cote[0]] = main
-		j["coude_" + cote[0]] = _plier(j.cou, main, 0.28, 0.27, droite * cote[1] + haut * 0.6)
+		_membre(j, "coude_" + cote[0], "main_" + cote[0], j["epaule_" + cote[0]], BRAS, AVANT_BRAS, g + haut * 0.7)
 	return j
 
 ## Chute : le corps part en vrille avec son élan, puis disparaît dans la mousse ; la planche saute.
@@ -238,21 +279,41 @@ func _chute(delta: float) -> void:
 	var j := {}
 	for q in _VRILLE:
 		j[q] = _p_chute + base * (_VRILLE[q] as Vector3)
+	j.poitrine = base * Vector3(0, 0, 1)
+	j.ventre = j.poitrine
+	j.regard = base * Vector3(0.3, 0, 1)
+	_carrure(j)
+	for c in ["av", "ar"]:
+		_membre(j, "genou_" + c, "pied_" + c, j["cuisse_" + c], CUISSE, TIBIA, base * Vector3(0, 0, 1))
+		_membre(j, "coude_" + c, "main_" + c, j["epaule_" + c], BRAS, AVANT_BRAS, base * Vector3(0, -0.4, -1))
 	_poser(j)
 	planche.position = _p_chute + Vector3(0.5, 0.5 + 1.6 * t - 2.6 * t * t, 0.3)
 	planche.basis = Basis(Vector3(0.9, 0.1, 0.4).normalized(), 1.2 + t * 5.0)
 	visible = t < 1.1
 
 const _VRILLE := {"hanche": Vector3(0, 0, 0), "taille": Vector3(0, 0.16, 0.03), "cou": Vector3(0, 0.52, 0.12), "tete": Vector3(0, 0.70, 0.18),
-	"genou_av": Vector3(0.18, -0.30, 0.26), "genou_ar": Vector3(-0.22, -0.36, 0.05), "pied_av": Vector3(0.30, -0.68, 0.08), "pied_ar": Vector3(-0.42, -0.66, -0.18),
-	"coude_av": Vector3(0.27, 0.62, 0.10), "coude_ar": Vector3(-0.27, 0.50, 0.05), "main_av": Vector3(0.45, 0.82, 0.16), "main_ar": Vector3(-0.50, 0.66, -0.05)}
+	"pied_av": Vector3(0.34, -0.62, 0.10), "pied_ar": Vector3(-0.42, -0.58, -0.18), "main_av": Vector3(0.52, 0.82, 0.16), "main_ar": Vector3(-0.56, 0.62, -0.05)}
 
+## Accroche le squelette aux articulations.
 func _poser(j: Dictionary) -> void:
-	for seg in SEGMENTS:
-		_tendre(_os[seg[0]], j[seg[1]], j[seg[2]])
-	var y: Vector3 = (j.tete - j.cou).normalized()
-	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	_tete.transform = Transform3D(Basis(x, y, x.cross(y)), j.tete)
+	var faces := {"bassin": j.ventre, "torse": j.poitrine, "tete": j.regard}
+	for c in ["av", "ar"]:
+		var genou: Vector3 = j["genou_" + c]
+		var pli: Vector3 = genou - (j["cuisse_" + c] + j["pied_" + c]) * 0.5       # le genou regarde du côté où il plie
+		faces["cuisse_" + c] = pli if pli.length() > 0.04 else j.ventre
+		faces["tibia_" + c] = faces["cuisse_" + c]
+		if not j.has("orteils_" + c):
+			j["orteils_" + c] = j["pied_" + c] + ((j["pied_" + c] - genou).normalized() * 0.5 + faces["cuisse_" + c].normalized()).normalized() * 0.18
+		faces["pied_" + c] = genou - j["pied_" + c]
+		var coude: Vector3 = j["coude_" + c]
+		var creux: Vector3 = (j["epaule_" + c] + j["main_" + c]) * 0.5 - coude      # le creux du coude est devant
+		for os in ["bras_", "avant_", "main_"]:
+			faces[os + c] = creux if creux.length() > 0.03 else j.poitrine
+		j["doigts_" + c] = j["main_" + c] + ((j["main_" + c] - coude).normalized() + creux.normalized() * 0.15) * 0.16
+	for k in _os.size():
+		var t := _repere(j[_os[k][1]], j[_os[k][2]], faces[_os[k][0]])
+		_squelette.set_bone_pose_position(k, t.origin)
+		_squelette.set_bone_pose_rotation(k, t.basis.get_rotation_quaternion())
 
 func recommencer() -> void:
 	visible = true
