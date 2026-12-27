@@ -1,79 +1,80 @@
-# Étape 12 — La progression : records, carnet des spots, planches
+# Étape 12 — Les vrais spots du Finistère
 
 Statut : Proposée (2026-12-27, à valider par le joueur ; aucun code avant)
 
 ## Objectif
-Que chaque journée laisse quelque chose : un record à battre, une côte qu'on apprend à connaître, une planche de plus à essayer.
+Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.
 
-## Constat
-- Rien n'est gardé à la fermeture, sauf le bouton du son.
-- Les spots sont refaits au hasard chaque jour : un nom peut désigner deux fonds différents. Un carnet n'aurait pas de sens tel quel.
-- Une seule planche ; le décor change, pas la glisse.
+## Ce qui a été vérifié avant d'écrire
+Essai du 2026-12-27, hors du jeu : relevé Litto3D (grille de 5 m) donné tel quel à `SpotSim`, houle de 1,5 m et 12 s, trois arrivées de houle (−15°, 0°, +15°), trois hauteurs de marée, plusieurs places le long de la côte.
 
-## A. Une côte fixe
-- Quatorze spots pour toujours : les quatorze noms existants, chacun avec son fond et son orientation (pointe, récif ou plage). La même côte pour toutes les parties.
-- Chaque jour, quatre d'entre eux sont proposés, avec une météo tirée au hasard comme aujourd'hui.
-- On apprend donc que tel récif marche par houle longue et vent de terre : la connaissance devient une force pour choisir.
-- Si aucun des quatre ne donne de vague correcte (note minimale actuelle), on retire la météo, jamais le fond d'un spot.
-
-## B. Le carnet
-- Petite icône de carnet sur la plage, sous les jumelles. Deux pages.
-- **Records** : meilleure vague (points), plus long tube (s), plus longue vague (s), plus grande vitesse (km/h), plus grosse vague surfée (m), meilleure journée (total des vagues comptées), nombre de journées et de bons choix de spot.
-- **Spots** : les quatorze, dans l'ordre de la côte. Jamais surfé : seulement le nom et « à découvrir ». Surfé : type, meilleure vague, et les conditions de ce jour-là (houle, période, vent).
-- Au verdict, un record battu est signalé avec l'ancienne valeur ; les notes des quatre spots restent.
-- Le mode libre ne compte pas.
-
-## C. Quatre planches
-Réglages dans `data/planches.json`, en facteurs appliqués à ceux de `data/surfeur.json`. La planche actuelle garde exactement sa glisse.
-
-| Planche | Longueur | Forte dans | Faible dans | Ce qui change dans la physique |
+| Spot | Cas essayés | Avec une vague | 6 s ou plus | Plus longue |
 |---|---|---|---|---|
-| Courte (de départ) | 1,85 m | tout, surtout les virages | rien de marqué | réglages actuels |
-| Fish | 1,70 m | petites vagues et vagues molles | grosses vagues raides : elle dérape | moins de traînée, moins d'accroche du rail |
-| Longue | 2,75 m | petites vagues : part tôt, garde sa vitesse | virages lents, tubes étroits | départ plus facile, moins de traînée, rotation lente |
-| Gun | 2,45 m | grosses vagues, clapot, tubes rapides | petites vagues : elle se traîne | plus d'accroche, moins secouée, rotation plus lente, traînée plus forte à basse vitesse |
+| La Palue | 174 | 106 | 15 | 12 s |
+| Baie des Trépassés | 150 | 74 | 4 | 9,5 s |
+| Le Dossen | 57 | 35 | 1 | 7,5 s |
+| La Torche | 117 | 53 | 2 | 6,7 s |
+| Le Petit Minou | 90 | 40 | 0 | 4,7 s |
 
-- Chaque planche a sa vraie forme, sculptée comme l'actuelle (contour, courbure, épaisseur, queue), et ses décors.
-- Choix sur la plage, par une petite icône de planche sous le carnet : on voit les quatre, avec une phrase claire chacune. On part avec celle choisie ; pas de changement pendant la session.
-- Aucun bonus de points : une planche vaut par sa glisse.
+- **Le relevé couvre la zone des vagues** sur ces cinq spots, sans trou gênant. Saint-Tugen et Penfoul n'ont pas donné de fenêtre exploitable dans cet essai (place ou dalle à revoir).
+- **La marée change tout** : aux Trépassés, la meilleure vague n'existe qu'à basse mer.
+- **Les vagues sont plus courtes** que sur les fonds inventés (9 s au minimum aujourd'hui) : une plage régulière ferme d'un bloc. C'est réaliste, mais il faut choisir la bonne place et le bon jour.
 
-### Déblocage
-Par des exploits, pas par une monnaie. L'objectif est écrit sous la planche encore fermée.
-- **Fish** : surfer 10 vagues.
-- **Longue** : tenir 15 secondes debout sur une vague.
-- **Gun** : surfer jusqu'au bout une vague de 2,5 m.
+## A. Les fonds réels
+- Un script (`tools/generer_spots.py`) lit les dalles du Shom, découpe chaque spot, le tourne face au large et l'enregistre en petit fichier (`data/cote/<spot>.bin`, fond et terre). Les dalles, 100 à 280 Mo chacune, ne vont jamais dans le dépôt.
+- Le découpage est plus long que la fenêtre de calcul : la place du pic est cherchée le long du rivage selon la houle et la marée du jour.
+- Visés : huit spots. Un spot entre dans le jeu s'il donne au moins 6 s de vague dans certaines conditions. Candidats : La Torche, Baie des Trépassés, La Palue, Le Dossen, Le Petit Minou, Saint-Tugen, Penfoul, Lostmarc'h, Tronoën, Pors Carn.
+- Mention obligatoire dans le jeu et le README : « Litto3D Finistère 2014, Shom-IGN », licence ouverte 2.0. Ne pas utiliser pour naviguer.
 
-Seuils à ajuster : le pilote automatique doit montrer que chacun est atteignable, et le joueur devrait avoir les quatre planches en quelques journées.
+## B. La marée
+- Tirée avec la journée : coefficient et moment (basse mer, montante, haute mer, descendante), d'où une hauteur d'eau. Elle reste fixe pendant la session.
+- Écart entre haute et basse mer propre à chaque côte (nord et sud du Finistère), d'après les données du Shom.
+- La plage se découvre ou se couvre : le bord de l'eau change de place.
 
-## D. La sauvegarde
-- Un fichier sur le téléphone (`user://carnet.json`), écrit à chaque fin de vague et au verdict.
-- Écriture dans un fichier provisoire puis remplacement, avec une copie de la version d'avant : une coupure ne fait pas perdre le carnet. Fichier abîmé : on reprend la copie.
-- Numéro de version dans le fichier, pour les étapes suivantes.
-- Limite à connaître : le carnet reste lié à l'éditeur Godot du téléphone. Quand le jeu deviendra une application à part, il faudra le transférer.
+## C. La houle et le vent du jour
+- Directions vraies (ouest, nord-ouest…), les mêmes pour toute la côte ; chaque spot garde sa vraie orientation. Le même vent est donc de terre à un endroit et de mer à un autre.
+- Abri : une pointe ou une île arrête une partie de la houle. Un réglage par spot selon la direction, d'après la carte ; ce n'est pas un calcul de diffraction.
+
+## D. La carte
+- Écran d'ouverture de la journée : le Finistère en pixel art, tracé d'après la vraie côte, aux couleurs de l'ambiance du jour.
+- Dessus : une flèche de houle, une flèche de vent, la marée, et les spots avec leur nom. Aucune note : c'est au joueur de juger.
+- Toucher un spot affiche son nom, son fond (sable, roche) et un bouton « Y aller ». On arrive sur la plage, à pied, comme aujourd'hui.
+- « Autre spot » est remplacé par une petite icône de carte.
+- Au verdict, tous les spots sont classés, avec la raison de chacun.
+
+## E. La plage du lieu
+- Forme du rivage, pointes et rochers tirés du relevé ; dune ou falaise selon le spot.
+- Ressemblant, pas identique : ni bâtiments, ni routes, ni végétation exacte.
 
 ## Ordre de travail
-1. Côte fixe, sauvegarde et records (sans image nouvelle) → essai sur le téléphone.
-2. Maquette du carnet et des quatre planches, envoyée en image avant d'entrer dans le jeu.
-3. Glisse des planches et déblocages → essai sur le téléphone.
+1. Deux spots, La Palue et la Baie des Trépassés, dans le jeu à la place de deux spots inventés → essai sur le téléphone. **On ne continue que si ça plaît.**
+2. Maquette de la carte, envoyée en image.
+3. Les autres spots, la marée et la carte dans le jeu → essai sur le téléphone.
 
 ## Hors étape
-Argent ou boutique, classement en ligne, amélioration du surfeur, défis du jour, plus de quatre planches, dérives au choix, appli APK, plage vivante.
+Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (Hawaï a aussi des relevés libres), carnet, records et planches (étape 13).
+Les fonds inventés restent dans le mode libre.
 
 ## Critères de réussite (sur le téléphone)
-- Fermer complètement le jeu et le rouvrir : records, spots et planches sont là.
-- On reconnaît un spot déjà surfé, et le carnet aide à choisir.
-- Les yeux fermés sur le nom, on sent quelle planche on a sous les pieds.
-- Aucune planche n'est la meilleure partout.
-- Images par seconde inchangées en surfant.
+- On reconnaît La Torche ou les Trépassés à la forme de la baie.
+- La même plage donne une autre vague quand la marée ou la houle change.
+- Chaque jour, au moins un spot offre une vague de 6 s ou plus.
+- La carte se lit d'un coup d'œil, au pouce.
+- Au moins 60 images/s sur la plage, 120 en surfant ; arrivée sur un spot aussi rapide qu'aujourd'hui.
 
 ## Contrôle sans écran
-- Banc des planches : le même pilote, quatre planches, trois tailles de vagues (1 m, 1,8 m, 3 m). Chacune doit gagner dans son domaine, aucune dans les trois ; la courte doit donner exactement les chiffres d'aujourd'hui.
-- Banc de la côte : quatorze spots distincts, identiques d'un lancement à l'autre ; sur 600 jours, les quatre du jour contiennent toujours une vague surfable et le bon choix change.
-- Banc de la sauvegarde : écriture coupée, fichier vide, fichier abîmé, ancienne version.
+- Fonds : profondeurs relues et comparées au relevé en des points choisis.
+- 600 jours tirés : une vague de 6 s au moins chaque jour, chaque spot est le meilleur de temps en temps.
+- Bancs existants (énergie, glisse, figures, plage, son) inchangés.
+
+## Risques
+- Vagues trop courtes pour s'amuser malgré la recherche du pic : c'est ce que l'essai 1 doit trancher.
+- Bancs de sable figés à la date du relevé (2011 à 2013), alors qu'ils bougent sans cesse.
+- Calcul plus long, avec huit spots au lieu de quatre : ne calculer d'abord que le spot visité, le reste en tâche de fond.
 
 ## Sources
-Les tendances sont établies ; aucune mesure publiée ne donne les facteurs exacts, ils seront donc réglés au banc et au pouce.
-- Surface mouillée, courbure, longueur, largeur, queue et leurs effets ; fish rapide dans le mou mais qui dérape dans le raide — https://www.surfertoday.com/surfing/everything-you-need-to-know-about-surfboard-design-and-performance/amp
-- Volume et départ plus tôt, courbure et maniabilité, queue large et portance dans les petites vagues — https://www.evo.com/guides/how-to-choose-a-surfboard
-- Longueurs et usages des familles (courte, fish, gun, longue) — https://clubofthewaves.com/feature/types-of-surfboard/
-- Une planche au planing : portance hydrodynamique et frottement (comparaison numérique planche moderne et alaia, 2017) — https://www.scitepress.org/Papers/2017/64884/64884.pdf
+- Fiche Litto3D Finistère 2014 (grille de 1 m, capteurs, dates des levés de février 2011 à juillet 2013) — https://services.data.shom.fr/geonetwork/srv/api/records/BATHYMETRIE_LITTO3D_FINISTR_2014.xml
+- Licence ouverte 2.0 — https://www.data.gouv.fr/datasets/litto3d-finistere-2014
+- La Torche : fond de sable, orientée à l'ouest, vent d'est idéal — https://www.surf-report.com/surf-info/la-torche-s1040.html
+- Bancs qui se déplacent à La Torche — https://www.bateaux.com/article/31610/la-torche-le-berceau-des-sports-de-glisse
+- Marée semi-diurne, 12 h 25 entre deux pleines mers — https://refmar.shom.fr/sites/default/files/2025-01/GT-TSH_CatD_Fiche_Prediction_maree.pdf

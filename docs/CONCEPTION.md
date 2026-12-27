@@ -28,7 +28,8 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 7. Vent (terminée) → houle (hauteur, période, direction) et effet du vent local sur la qualité des vagues.
 8. Choix du spot (cahier : `ETAPE8.md`) : vue de la plage et conditions du jour. Demande du joueur (2026-12-26) : conditions tirées au hasard (houle, période, direction, vent), le but étant de trouver le meilleur spot du jour.
 9 à 11. Son et séries, figures, image et balade sur la plage (terminées).
-12. Progression (cahier : `ETAPE12.md`) : côte fixe, carnet des records et des spots, quatre planches. Ensuite, au choix : application APK, plage vivante.
+12. Vrais spots du Finistère (cahier : `ETAPE12.md`) : fonds relevés par le Shom et l'IGN, carte, marée. Demande du joueur (2026-12-27).
+13. Progression (cahier : `ETAPE13.md`) : carnet des records et des spots, quatre planches. Ensuite, au choix : application APK, plage vivante.
 
 ## Vue du jeu (décidée le 2026-12-15)
 - **Vue de face en 3/4** : on regarde la face de la vague depuis le bord, un peu en hauteur ; le surfeur se déplace le long de la face et la lèvre se replie vers le joueur.
