@@ -1,6 +1,6 @@
 # Étape 9 — Le son et les séries de vagues
 
-Statut : En cours (cahier validé le 2026-12-26). Son branché dans le jeu le 2026-12-27, à juger sur téléphone ; séries de vagues à faire.
+Statut : En cours (cahier validé le 2026-12-26). Son validé sur téléphone le 2026-12-27 ; séries de vagues livrées, à tester.
 
 ## Objectif
 Entendre la mer, et avoir une vraie décision à prendre au pic : partir sur cette vague, ou attendre la plus grosse qui arrive derrière.
@@ -47,6 +47,9 @@ Musique, voix, mouettes et ambiance de décor, marée, vent qui tourne, manœuvr
 ## Contrôle sans écran
 - Banc : longueur des séries, répartition des hauteurs, trois tailles toujours calculables, pilote qui choisit contre pilote qui prend les trois premières (sur 50 journées).
 - Spectre des sons comparé aux mesures ci-dessous, raccord des boucles, absence de saturation.
+
+## Résultats sans écran (2026-12-27)
+`tools/banc_series.gd` : 3,3 vagues par série avec une tempête proche, 4,8 avec une lointaine. Sur 30 journées, le pilote qui prend les trois plus grosses vagues marque 487 points, contre 366 avec les trois premières. Au moins une belle vague dans chaque session. Laisser passer une vague : le surfeur plonge dessous (canard).
 
 ## Physique retenue et sources
 - Tube (refait le 2026-12-27 à la demande du joueur) : cavité ronde, résonances f = z·c / (π·D) avec z = 1,84 ; 3,05 ; 3,83… (conduit circulaire, documentation COMSOL — https://doc.comsol.com/6.4/doc/com.comsol.help.aco/aco_ug_pipe.12.18.html). D ≈ 0,65 fois la hauteur de vague : une grosse vague résonne plus grave.

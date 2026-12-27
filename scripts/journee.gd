@@ -12,6 +12,9 @@ var orientations := PackedFloat32Array()
 var noms: PackedStringArray = []
 var champs: Array = []               # textures de la vue de la plage, préparées en tâche de fond
 var notes: Array[Dictionary] = []
+var tailles: Array = []              # par spot : le même avec une petite, une normale et une grosse houle
+var serie := Series.unie()           # taille de chaque vague du jour, dans l'ordre d'arrivée
+var arret := false                   # journée abandonnée : inutile de finir le calcul
 var ordre: Array[int] = []           # ordre de calcul
 var prets := 0
 
@@ -25,6 +28,7 @@ func tirer(graine: int) -> void:
 	r.seed = graine
 	tempete = vent.tirer(r)
 	houle = vent.houle(tempete.force, tempete.taille, tempete.duree, tempete.distance)
+	serie = Series.tirer(graine, tempete.distance, fj.series)
 	var n: int = fj.spots
 	var familles := [0, 1, 2, r.randi() % 3]
 	var libres: Array = fj.noms.duplicate()
@@ -37,6 +41,7 @@ func tirer(graine: int) -> void:
 		orientations.append(r.randf_range(-1.0, 1.0) * fj.orientation_max)
 		noms.append("%s %s" % [["Pointe", "Récif", "Plage"][s.famille], libres.pop_at(r.randi() % libres.size())])
 		champs.append([])
+		tailles.append([])
 		notes.append({})
 		ordre.insert(r.randi() % (i + 1), i)
 
@@ -58,6 +63,36 @@ func calculer() -> void:
 		meilleure = maxf(meilleure, notes[i].note)
 		champs[i] = VuePlage.champs(spots[i], fp)
 		prets = rang + 1
+	for i in ordre:
+		var t := []
+		for f: float in fj.series.calculees:
+			if arret:
+				return
+			t.append(spots[i] if f == 1.0 else spots[i].variante(f))
+		tailles[i] = t
+
+## Une vague du spot i, dans un sens, à la taille donnée par la série.
+func vague(i: int, sens: int, facteur: float) -> Dictionary:
+	var f := 1.0
+	var s := spots[i]
+	if tailles[i].size() > 0:                # sinon le calcul n'est pas fini : la vague normale, à l'échelle
+		for k in tailles[i].size():
+			var g: float = fj.series.calculees[k]
+			if absf(g - facteur) < absf(f - facteur):
+				f = g
+				s = tailles[i][k]
+	var normale := spots[i].vague_vers(sens, spots[i].nz / 2)
+	var r := s.vague_vers(sens, normale.debut).duplicate()
+	r.H *= facteur / f
+	return r
+
+## Rang dans la série de la première des `passages` vagues à venir : on n'attend jamais dix vagues pour rien.
+func premiere(depuis: int) -> int:
+	for k in range(depuis, depuis + Series.N):
+		for p in range(2, int(fj.passages)):
+			if serie[posmod(k + p, Series.N)] >= fj.series.belle:
+				return k
+	return depuis
 
 func _faire(i: int, r: RandomNumberGenerator, sur_mesure := false) -> void:
 	var s := spots[i]

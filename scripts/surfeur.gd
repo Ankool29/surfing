@@ -11,6 +11,7 @@ const PAS := 1.0 / 120.0
 var fs: Dictionary
 var vague: VagueForme
 var etat := RAME
+var plonge := false          # il passe sous la vague
 var message := ""            # raison de la fin du ride
 var u := 5.0
 var z := 0.0
@@ -47,6 +48,7 @@ func recommencer(depuis: float) -> void:
 	vague.nouvelle_vague(depuis)
 	_etat(RAME)
 	message = ""
+	plonge = false
 	z = fs.depart_z
 	commande = Vector2.ZERO
 	dans_tube = false
@@ -77,8 +79,9 @@ func _etat(e: int) -> void:
 	t_etat = 0.0
 
 func _fin(e: int, raison: String) -> void:
-	message = "Trop tard : la vague a cassé sur toi" if etat == RAME and e == CHUTE else raison
-	_etat(e)
+	plonge = etat == RAME and e == CHUTE            # vague laissée : il fait le canard, elle passe au-dessus
+	message = "Tu plonges dessous, elle passe" if plonge else raison
+	_etat(FINI if plonge else e)
 
 ## Appui sur l'écran : se lever.
 func se_lever() -> void:
@@ -198,6 +201,9 @@ func _glisser(dt: float) -> void:
 
 ## Ride fini : il ralentit et la vague passe sous lui.
 func _deriver(dt: float) -> void:
+	if plonge:
+		p -= (n + Vector3(0.6, 0.0, 0.0)) * 3.5 * dt
+		return
 	v = v.lerp(tu * (vague.c - 1.0), dt * 2.5)
 	acc = acc.lerp(Vector3.ZERO, dt * 5.0)
 	virage = lerpf(virage, 0.0, dt * 5.0)
@@ -222,13 +228,16 @@ func _deplacer(dt: float) -> void:
 func _regles(dt: float) -> void:
 	var a := vague.a
 	pret = etat == RAME and tu.y > fs.pente_depart
+	if etat == RAME and a > fs.plonge_age:
+		_fin(CHUTE, "")
+		return
 	if vague.t > vague.duree() + 2.5:
 		_fin(FINI, "Vague terminée")
 		return
 	# Passage derrière la crête.
 	if u > VagueForme.U_LEVRE - 1.5:
 		if etat == RAME:
-			_fin(FINI, "Trop tard : la vague est passée")
+			_fin(FINI, "Elle passe sans toi")
 		elif a > -0.4 and vague.creux_ici > 0.3:
 			_fin(CHUTE, "Emporté par la lèvre")
 		else:

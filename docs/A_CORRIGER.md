@@ -15,7 +15,9 @@
 - Spot : pas de vraie diffraction ; derrière un récif, la carte est approximative.
 - Vent : l'effet du vent de terre sur le tube est complet dès 10 km/h environ (conforme aux mesures) ; au-delà, seuls le panache et la poussée de l'air augmentent.
 - Plage : quand on change de spot, l'image passe d'un coup à l'autre, sans transition.
-- Plage : vagues régulières, pas encore de séries (grosses vagues espacées).
+- Plage : grosses et petites vagues cassent au même endroit ; au pic, la grosse casse bien plus au large.
+- Séries : en mode libre, toutes les vagues gardent la même taille (réglages).
+- Séries : le temps entre deux vagues au pic est raccourci à quelques secondes.
 - Plage : loin de la cassure, le raccord entre la vague 3D et la nappe se devine parfois sur l'épaule (petite marche).
 - Son : dosages faits à la mesure, pas à l'oreille ; à régler avec les retours du joueur (`data/son.json`).
 - Son : la chute n'a pas de son sous l'eau, seulement un coup de vague.

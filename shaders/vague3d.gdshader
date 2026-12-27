@@ -43,6 +43,7 @@ uniform sampler2D ligne : filter_nearest, repeat_disable;   // par ligne : phase
 uniform vec2 phases = vec2(0.0, 60.0);                      // bornes de la table crete
 uniform float omega = 0.5;
 uniform float premiere = 0.0;                               // phase / 2π de la première crête suivie
+uniform float serie[64];                                    // taille de chaque vague (Series)
 uniform vec4 echelle = vec4(0.5, 0.5, 2.0, 600.0);          // resserrement x et z, relief, rivage (m)
 uniform float brume = 260.0;
 uniform float grain = 1.0;                                  // échelle des textures d'eau
@@ -133,7 +134,7 @@ Rang rang_plage(float z, float phi, float hasard) {
 	g.a = mix(min(a, -2.5), a, casse);                         // l'épaule reste entière là où rien ne casse
 	g.cr = max(l.w, 0.0);
 	float v = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
-	g.h = l.z * echelle.z * (1.0 + 0.45 * v) * g.present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
+	g.h = l.z * echelle.z * (1.0 + 0.25 * v) * serie[int(mod(-hasard, 64.0) + 0.5) % 64] * g.present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
 	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, g.a));
 	g.avance = o.x;
 	g.haut = mix(0.72, 1.0, exp(min(g.a + 1.5, 0.0) / 9.0)) * (1.0 + o.y);

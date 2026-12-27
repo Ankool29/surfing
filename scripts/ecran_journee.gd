@@ -13,7 +13,11 @@ var jour: Journee
 var vue: VuePlage
 var i_spot := 0
 var i_choisi := -1
-var n_vague := 0
+var n_vague := 0                 # vagues surfées
+var passees := 0                 # vagues arrivées jusqu'au pic
+var _rang := 0                   # place de la première dans la série du jour
+var _sens := 1
+var _profil: ProfilSerie
 var meilleur := 0
 var _tache := -1
 var _montre := -1                # spot affiché par la vue
@@ -56,6 +60,10 @@ func _init(taille: Vector2) -> void:
 	_points.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_points.offset_top = 3
 	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_profil = ProfilSerie.new()
+	_profil.position = Vector2(taille.x * 0.5 - 49.0, 17)
+	_profil.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_profil)
 	_bas = HBoxContainer.new()
 	_bas.add_theme_constant_override("separation", 6)
 	_bas.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
@@ -108,6 +116,8 @@ func _bouton(parent: Node, texte: String, image: Texture2D = null) -> Button:
 	return b
 
 func nouvelle_journee() -> void:
+	if jour != null:
+		jour.arret = true
 	_attendre()
 	jour = Journee.new()
 	jour.tirer(randi())
@@ -125,6 +135,7 @@ func _attendre() -> void:
 		_tache = -1
 
 func _exit_tree() -> void:
+	jour.arret = true
 	_attendre()
 
 func _pret(i: int) -> bool:
@@ -143,6 +154,7 @@ func _passer(e: int) -> void:
 	_b_libre.visible = e == PLAGE
 	_b_plage.visible = e == SURF
 	_points.visible = e == SURF
+	_profil.visible = e == SURF
 	_conseil.visible = false
 	_panneau.visible = e == VERDICT
 
@@ -166,20 +178,33 @@ func _partir(sens: int) -> void:
 		meilleur = 0
 	i_choisi = i_spot
 	n_vague = 0
+	passees = 0
+	_sens = s.rides[i].sens if s.rides.size() > 0 else 1
+	_rang = jour.premiere(vue.prochaine(s.rides[i].debut) if s.rides.size() > 0 else 0)
 	_passer(SURF)
 	_ecrire_points()
 	surfer.emit(s, i)
 
 func _ecrire_points() -> void:
-	_points.text = "%s   vague %d sur %d   meilleur score %d" % [jour.noms[i_choisi], mini(n_vague + 1, jour.fj.vagues), jour.fj.vagues, meilleur]
+	_points.text = "Vague %d sur %d   surfées %d sur %d   meilleur score %d" % [passees + 1, jour.fj.passages, n_vague, jour.fj.vagues, meilleur]
+	var h := PackedFloat32Array()
+	for p in range(passees, mini(passees + 3, int(jour.fj.passages))):
+		h.append(vague(p).H)
+	_profil.montrer(h, vague(-1, jour.fj.series.taille[1]).H)
 
-## Appelé quand une vague est finie. Une vague ratée au départ ne compte pas.
+## La p-ième vague de la session (par défaut, celle qui arrive).
+func vague(p := passees, facteur := 0.0) -> Dictionary:
+	return jour.vague(i_choisi, _sens, facteur if facteur > 0.0 else jour.serie[posmod(_rang + p, Series.N)])
+
+## Appelé quand une vague est finie. Une vague laissée ne compte pas ; dès qu'on se lève, elle compte.
 func compter(s: Surfeur) -> void:
-	if etat != SURF or s.t_ride <= 0.0:
+	if etat != SURF:
 		return
-	n_vague += 1
-	meilleur = maxi(meilleur, jour.score(s))
-	if n_vague >= jour.fj.vagues:
+	passees += 1
+	if s.t_ride > 0.0:
+		n_vague += 1
+		meilleur = maxi(meilleur, jour.score(s))
+	if n_vague >= jour.fj.vagues or passees >= jour.fj.passages:
 		_verdict()
 	else:
 		_ecrire_points()
@@ -218,7 +243,7 @@ func avancer(delta: float) -> void:
 	var la := _pret(i_spot)
 	if la and _montre != i_spot:
 		_montre = i_spot
-		vue.regler(jour.spots[i_spot], jour.champs[i_spot], jour.orientations[i_spot])
+		vue.regler(jour.spots[i_spot], jour.champs[i_spot], jour.orientations[i_spot], jour.serie)
 	_b_gauche.disabled = not la
 	_b_droite.disabled = not la
 	if la:

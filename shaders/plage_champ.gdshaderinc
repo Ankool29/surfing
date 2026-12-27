@@ -13,6 +13,11 @@ uniform float rivage = 600.0;
 uniform vec2 pas = vec2(2.0, 4.0);
 uniform vec2 vent = vec2(0.0);      // m/s, x vers la plage
 uniform float clapot = 0.0;
+uniform float serie[64];            // taille de chaque vague dans l'ordre d'arrivée (Series) ; la crête n arrive au rang -n
+
+float taille_vague(float n) {
+	return serie[int(mod(-n, 64.0) + 0.5) % 64];
+}
 
 vec4 lis(sampler2D t, vec2 m) {     // bilinéaire à la main : la phase demande toute la précision
 	vec2 n = vec2(textureSize(t, 0));
@@ -44,7 +49,7 @@ vec4 onde(vec2 m, out vec4 c, out vec4 f) {
 	float s = (psi - n * TAU) / TAU * cel * periode;
 	// Vagues inégales, et crête jamais tout à fait régulière.
 	float g = textureLod(eau, vec2(m.y * 0.0021 + n * 0.37, n * 0.219), 0.0).a - 0.5;
-	float H = c.y * (1.0 + 0.45 * g);
+	float H = c.y * (1.0 + 0.25 * g) * taille_vague(n);
 	s += (textureLod(eau, vec2(m.y * 0.011 + n * 0.13, 0.4 + n * 0.31), 0.0).a - 0.5) * 6.0;
 	float raide = smoothstep(-75.0, 0.0, c.z);
 	float casse = smoothstep(0.0, 7.0, c.z);

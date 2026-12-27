@@ -173,9 +173,10 @@ func plage(vue: VuePlage, delta: float, volume := 1.0) -> void:
 			continue
 		var vers := vue.vers_cassure(j)      # en mètres, dans le repère de la caméra (x : à droite)
 		var d := maxf(vers.length(), 20.0)
-		var age := fposmod(omega * (vue.temps - d / fs.vitesse_son) - l[j * 4], TAU) / omega
+		var tours: float = (omega * (vue.temps - d / fs.vitesse_son) - l[j * 4]) / TAU
+		var age: float = (tours - floorf(tours)) * TAU / omega
 		var creux := clampf(l[j * 4 + 3], 0.0, 1.0)
-		var n: float = l[j * 4 + 2] / fs.hauteur_ref * fs.distance_ref_m / d
+		var n: float = vue.serie[posmod(int(floorf(tours)), Series.N)] * l[j * 4 + 2] / fs.hauteur_ref * fs.distance_ref_m / d
 		var p := n * n * 0.25
 		var ici := Vector3(p * creux * exp(-age / 1.2), p * (1.0 - creux) * exp(-age / 1.8), p * exp(-age / 2.5)) * smoothstep(0.0, 0.25, age)
 		e += ici

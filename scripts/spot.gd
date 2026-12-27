@@ -287,6 +287,36 @@ func _chercher_rides() -> void:
 			rides.append(mieux)
 	rides.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.note > b.note)
 
+## Le même spot avec une houle plus petite ou plus grosse : elle casse ailleurs, et peut fermer ou ne plus casser.
+func variante(facteur: float) -> SpotSim:
+	var s := SpotSim.new(HouleSim.new(HouleSim.charger_constantes(), 8), fs)
+	s.famille = famille
+	s.graine = graine
+	s.cote = cote
+	s.direction = direction
+	s.vent = vent
+	s.h = h
+	s.sim.H0 = sim.H0 * facteur
+	s.sim.T = sim.T
+	s.propager()
+	return s
+
+## La vague de ce sens ; à défaut, ce que la houle fait autour de la rangée j (elle ferme, ou ne casse pas).
+func vague_vers(vers: int, j: int) -> Dictionary:
+	for r in rides:
+		if r.sens == vers:
+			return r
+	var fin := j
+	while absi(fin - j) < 8 and _suit(fin, fin + vers):
+		fin += vers
+	if fin == j:
+		var s := secours()
+		s.sens = vers
+		return s
+	var r := {"sens": vers, "debut": j, "fin": fin, "duree": 4.0, "note": 0.0, "secours": true}
+	_completer(r)
+	return r
+
 ## Rien de surfable : la vague du milieu du spot telle quelle (elle ferme, ou ne casse pas).
 func secours() -> Dictionary:
 	var j := -1

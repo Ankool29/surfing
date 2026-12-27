@@ -160,6 +160,7 @@ func avancer(delta: float) -> void:
 		vague_finie.emit()
 		recommencer(surfeur.fs.reprise_t)
 	corps.actualiser(delta)
+	corps.visible = not surfeur.plonge or surfeur.t_etat < 0.5
 	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
 	var milieu := surfeur.p + Vector3(0, 0.45, 0) + surfeur.n * 0.3
 	mats[0].set_shader_parameter("surfeur", Vector4(milieu.x, milieu.y, milieu.z, _voir))

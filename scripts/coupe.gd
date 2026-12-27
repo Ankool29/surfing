@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_child(info)
 	annonce = Label.new()
 	annonce.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	annonce.offset_top = 38
+	annonce.offset_top = 46
 	annonce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	annonce.add_theme_font_size_override("font_size", 14)
 	annonce.add_theme_color_override("font_outline_color", Color("251b38"))
@@ -153,7 +153,10 @@ func _ready() -> void:
 	journee.surfer.connect(_surfer_spot)
 	journee.libre.connect(_mode_libre)
 	journee.retour_plage.connect(_a_la_plage)
-	vue_vague.vague_finie.connect(func() -> void: journee.compter(vue_vague.surfeur))
+	vue_vague.vague_finie.connect(func() -> void:
+		journee.compter(vue_vague.surfeur)
+		if journee.etat == EcranJournee.SURF:
+			vue_vague.regler(journee.vague()))
 	son = Son.new()
 	add_child(son)
 	bouton_son = Button.new()
@@ -333,6 +336,8 @@ func _maj_face() -> void:
 		return
 	i_ride = mini(i_ride, maxi(spot.rides.size() - 1, 0))
 	var ride: Dictionary = spot.rides[i_ride] if spot.rides.size() > 0 else spot.secours()
+	if journee != null and journee.etat == EcranJournee.SURF:
+		ride = journee.vague()
 	sens = ride.sens
 	vue_vague.regler(ride)
 	vue_vague.regler_vent(Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force * Vector2(1.0, sens))
@@ -356,7 +361,9 @@ func _afficher_ride() -> void:
 	info.text = texte.replace(".", ",")
 	match s.etat:
 		Surfeur.RAME:
-			annonce.text = "Touche l'écran pour te lever !" if s.pret else ""
+			annonce.text = ""
+			if s.pret:
+				annonce.text = "Touche l'écran pour te lever !" if journee.etat != EcranJournee.SURF or journee.passees > 2 else "Touche l'écran pour la prendre, ou laisse-la passer"
 		Surfeur.DEBOUT:
 			annonce.text = "Glisse le pouce pour diriger" if s.t_ride < 2.5 and pouce.vecteur == Vector2.ZERO else ""
 		_:

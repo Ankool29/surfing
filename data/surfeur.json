@@ -29,6 +29,7 @@
 	"air": 0.004,
 	"clapot_frein": 0.35,
 	"clapot_secousse": 2.2,
+	"plonge_age": 0.5,
 	"reprise_s": 1.4,
 	"reprise_t": -3.4
 }

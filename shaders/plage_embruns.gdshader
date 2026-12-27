@@ -22,7 +22,9 @@ void vertex() {
 	int j = int(q0);
 	vec4 l = texelFetch(ligne, ivec2(j, 0), 0);
 	float phi = omega * (temps - t);
-	phi += TAU * floor((l.x + 0.12 * TAU * h(k + 0.4) - phi) / TAU + 0.5);
+	float crete_n = floor((l.x + 0.12 * TAU * h(k + 0.4) - phi) / TAU + 0.5);
+	phi += TAU * crete_n;
+	l.z *= taille_vague(crete_n);
 	float np = float(textureSize(crete, 0).y);
 	float r = clamp((phi - phases.x) / (phases.y - phases.x) * (np - 1.0), 0.0, np - 1.001);
 	int i = int(r);

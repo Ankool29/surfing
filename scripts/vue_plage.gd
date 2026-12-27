@@ -10,6 +10,7 @@ var vagues: MultiMeshInstance3D   # les vraies vagues 3D, une instance par crêt
 var mat_vague: ShaderMaterial
 var ligne := PackedFloat32Array()   # par rangée : phase, place, hauteur, creux ; puis casse (pour le son)
 var periode := 12.0
+var serie := Series.unie()          # taille de chaque vague, dans l'ordre d'arrivée
 var _embruns: MeshInstance3D
 var temps := 0.0
 var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
@@ -271,7 +272,8 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 	return [a.to_byte_array(), b.to_byte_array(), nz, nl, rivage, crete.to_byte_array(), ligne.to_byte_array(), NP, Vector2(p_min, p_max), Vector2(c_min, c_max)]
 
 ## Donne à voir un spot. orientation : angle de la côte (°), qui déplace le soleil.
-func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
+func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie()) -> void:
+	serie = tailles
 	_spot = spot
 	ligne = c[6] if c[6] is PackedFloat32Array else (c[6] as PackedByteArray).to_float32_array()
 	periode = spot.sim.T
@@ -311,6 +313,7 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0) -> void:
 		m.set_shader_parameter("soleil", soleil)
 		m.set_shader_parameter("fond", tb)
 		m.set_shader_parameter("periode", spot.sim.T)
+		m.set_shader_parameter("serie", serie)
 		m.set_shader_parameter("vent", v)
 		m.set_shader_parameter("clapot", VueVague.clapot_de(v))
 	var suivies: Vector2 = c[9]
@@ -374,6 +377,10 @@ func vers_cassure(j: int) -> Vector3:
 	var q := Vector3((ligne[j * 4 + 1] - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (_spot.nz - 1)) * _spot.dz * fp.serre_z) - camera.position
 	return camera.basis.inverse() * Vector3(q.x / fp.serre_x, 0.0, q.z / fp.serre_z)
 
+## Rang, dans la série, de la prochaine vague qui cassera à la rangée j.
+func prochaine(j: int) -> int:
+	return int(floorf((TAU * temps / periode - ligne[j * 4]) / TAU)) + 1
+
 func force_vent() -> float:
 	return _spot.vent.force
 
@@ -382,6 +389,7 @@ func _hauteur(p: Vector3) -> float:
 	var i := clampi(int((p.x / fp.serre_x + _rivage) / _spot.dx), 0, _spot.nx - 1)
 	var j := clampi(int(p.z / fp.serre_z / _spot.dz + 0.5 * (_spot.nz - 1)), 0, _spot.nz - 1)
 	var ij := i * _spot.nz + j
-	var psi := wrapf(_spot.phase[ij] - TAU * temps / _spot.sim.T, -PI, PI)
+	var tours := _spot.phase[ij] / TAU - temps / _spot.sim.T
+	var psi := wrapf(tours * TAU, -PI, PI)
 	var L := minf(sqrt(9.81 * (_spot.h[ij] + _spot.hauteurs[ij])), 1.56 * _spot.sim.T) * _spot.sim.T
-	return _spot.hauteurs[ij] * exp(-pow(psi / TAU / 0.13, 2.0)) if L > 0.0 else 0.0
+	return serie[posmod(-roundi(tours), Series.N)] * _spot.hauteurs[ij] * exp(-pow(psi / TAU / 0.13, 2.0)) if L > 0.0 else 0.0
