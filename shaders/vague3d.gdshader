@@ -129,15 +129,18 @@ Rang rang_plage(float z, float phi, float hasard) {
 	g.x = (x - echelle.w) * echelle.x;
 	g.z = z;
 	g.large = smoothstep(-82.0, -64.0, b);
-	g.present = g.large * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
+	// Vers le sable, elle s'affaisse longuement au lieu de s'arrêter ; le reste s'efface par tramage.
+	float sable = (1.0 - smoothstep(34.0, 100.0, b)) * smoothstep(echelle.w - 30.0, echelle.w - 105.0, x);
+	g.present = g.large * sable;
 	if (g.present < 0.14) return g;
 	float casse = mix(texelFetch(ligne, ivec2(j, 1), 0).x, texelFetch(ligne, ivec2(j + 1, 1), 0).x, q);
+	g.large = min(g.large, 0.30 + 0.70 * smoothstep(0.14, 0.42, sable));
 	float a = (phi - l.x) / omega / tf;
 	a += (textureLod(eau, vec2(z * 0.03 + hasard * 0.37, 0.37), 0.0).a - 0.5) * 1.6 * smoothstep(-3.0, 0.5, a);
 	g.a = mix(min(a, -2.5), a, casse);                         // l'épaule reste entière là où rien ne casse
 	g.cr = max(l.w, 0.0);
 	float v = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
-	g.h = l.z * echelle.z * (1.0 + 0.25 * v) * serie[int(mod(-hasard, 64.0) + 0.5) % 64] * mix(1.0, g.present, 0.5) * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
+	g.h = l.z * echelle.z * (1.0 + 0.25 * v) * serie[int(mod(-hasard, 64.0) + 0.5) % 64] * mix(1.0, g.large, 0.5) * sable * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
 	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, g.a));
 	g.avance = o.x;
 	g.haut = mix(0.72, 1.0, exp(min(g.a + 1.5, 0.0) / 9.0)) * (1.0 + o.y);
@@ -160,6 +163,7 @@ void vertex() {
 		vec4 ici = PROJECTION_MATRIX * VIEW_MATRIX * vec4(g.x, 0.0, z, 1.0);
 		if (g.present < 0.14 || abs(ici.x) > max(ici.w, 0.0) * 1.05 + 22.0 * PROJECTION_MATRIX[0][0]) {
 			VERTEX = vec3(g.x, -3.0, z);
+			v_la = 0.0;
 			v_pos = VERTEX;
 			v_n = vec3(0.0, 1.0, 0.0);
 			v_mat = vec4(0.0);

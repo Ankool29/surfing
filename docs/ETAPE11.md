@@ -48,7 +48,7 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 
 ## Avancement
 - A (surfeur) et B (ambiances) : dans le jeu, validés par le joueur le 2026-12-27.
-- C (eau) : maquette validée le 2026-12-27, dans le jeu ; à confirmer sur le téléphone, images par seconde comprises.
+- C (eau) : maquette validée le 2026-12-27, dans le jeu, vagues appréciées sur le téléphone, 60 images/s. Fin des vagues près du sable adoucie, à confirmer.
 - D (balade) : geste, vitesse et bornes à valider avant de coder.
 - Écart au cahier : PixelLab ne répondait pas (accès refusé), les ambiances ont été composées directement dans le moteur. Les palettes validées sont dans `art/reference/palettes/`, complétées de 8 nuances.
 
