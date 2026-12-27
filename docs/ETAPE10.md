@@ -1,6 +1,6 @@
 # Étape 10 — Les manœuvres
 
-Statut : En cours (cahier validé le 2026-12-27 ; livré, à tester sur téléphone)
+Statut : Terminée (2026-12-27, confirmée sur téléphone)
 
 ## Objectif
 Que la façon de surfer compte, pas seulement le temps passé debout : trois figures reconnues, notées sur leur qualité, toujours avec un seul pouce.
