@@ -1,6 +1,6 @@
 # Étape 12 — Les vrais spots du Finistère
 
-Statut : En cours (cahier validé le 2026-12-27) — essai 1 livré (La Palue, Baie des Trépassés), avis du joueur attendu avant la carte et les autres spots
+Statut : En cours — essai 1 (La Palue, Baie des Trépassés) approuvé par le joueur sur son téléphone le 2026-12-27, vagues courtes comprises. Reste : maquette de la carte, puis les autres spots du Finistère, la marée et la carte dans le jeu
 
 ## Objectif
 Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.

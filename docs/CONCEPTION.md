@@ -51,3 +51,4 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 - Spots avec fond réel (banc de sable, reef, point break), réfraction.
 - Courants le long de la plage, vagues de forme différente d'une tranche à l'autre.
 - Surfeur : take-off, trim, virages, tube, chute.
+- Spots du monde entier, avec des difficultés différentes (demande du joueur, 2026-12-27) : vrais fonds là où un relevé libre existe, fond reconstitué ailleurs. À décider avec lui : ordre par rapport à la fin de l'étape 12.
