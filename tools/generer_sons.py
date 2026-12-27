@@ -178,4 +178,6 @@ if __name__ == "__main__":
             if k in ("grondement", "vent"):                                # rien d'utile au-dessus de 10 kHz
                 s, fe = resample(s, len(s) // 2), FE // 2
                 s *= 0.89 / np.max(np.abs(s))
+            if not k.startswith("impact"):
+                s = np.concatenate([s, s[:64]])                            # Godot lit un peu après la fin de la boucle (Son.QUEUE)
             wavfile.write(f"{ou}/{k}.wav", fe, (np.clip(s, -1, 1) * 32767).astype(np.int16))

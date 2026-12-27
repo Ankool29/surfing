@@ -6,12 +6,14 @@ extends Node
 const BOUCLES := ["grondement", "chuintement", "mousse", "vent", "planche", "gerbe", "ressac"]
 const VAGUE := ["grondement", "chuintement", "mousse"]     # viennent de la cassure : placés à gauche ou à droite
 const FICHIER := "user://son.cfg"
+const QUEUE := 64                # images de son ajoutées après la boucle (voir _init)
 
 var fs: Dictionary
 var gains := {}                  # volume voulu de chaque boucle (0 : muette)
 var impacts := 0                 # coups joués (banc d'essai)
 var dernier_impact := 0.0
 var _voix := {}
+var _volumes := {}               # un AudioEffectAmplify par boucle
 var _coups: Array[AudioStreamPlayer] = []
 var _i_coup := 0
 var _filtre := AudioEffectLowPassFilter.new()     # distance
@@ -46,14 +48,24 @@ func _init() -> void:
 		var flux: AudioStreamWAV = load("res://art/sons/%s.wav" % nom)
 		flux.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		flux.loop_begin = 0
-		flux.loop_end = roundi(flux.get_length() * flux.mix_rate)
-		_voix[nom] = _lecteur(flux, "Vague" if nom in VAGUE else "Mer")
+		# Godot 4.8 lit une image après loop_end : elle doit exister, sinon Android tue l'appli (godot#126555).
+		flux.loop_end = roundi(flux.get_length() * flux.mix_rate) - QUEUE
+		# Volume réglé par un effet et jamais sur le lecteur : le changer à chaque image peut aussi planter (godot#124217).
+		var volume := AudioEffectAmplify.new()
+		volume.volume_db = -80.0
+		AudioServer.add_bus_effect(_bus(nom, "Vague" if nom in VAGUE else "Mer"), volume)
+		_volumes[nom] = volume
+		_voix[nom] = _lecteur(flux, nom)
 		gains[nom] = 0.0
 	for i in 6:
 		_coups.append(_lecteur(load("res://art/sons/impact%d.wav" % (i % 3 + 1)), "Vague"))
 	var c := ConfigFile.new()
 	c.load(FICHIER)
 	couper(c.get_value("son", "coupe", false))
+
+func _ready() -> void:
+	for nom in _voix:
+		_voix[nom].play(randf() * 7.0)
 
 func _bus(nom: String, vers: String) -> int:
 	var i := AudioServer.bus_count
@@ -66,7 +78,6 @@ func _lecteur(flux: AudioStream, bus: String) -> AudioStreamPlayer:
 	var l := AudioStreamPlayer.new()
 	l.stream = flux
 	l.bus = bus
-	l.volume_linear = 0.0
 	add_child(l)
 	return l
 
@@ -169,11 +180,11 @@ func _hauteur(H: float) -> void:
 	_voix.grondement.pitch_scale = clampf(pow(fs.hauteur_ref / maxf(H, 0.3), 0.25), 0.8, 1.25)
 
 func _coup(volume: float) -> void:
-	if volume < 0.01:
+	var l := _coups[_i_coup]
+	if volume < 0.01 or l.playing:
 		return
 	impacts += 1
 	dernier_impact = volume
-	var l := _coups[_i_coup]
 	_i_coup = (_i_coup + 1) % _coups.size()
 	l.volume_linear = minf(volume, 1.2)
 	l.pitch_scale = _voix.grondement.pitch_scale * randf_range(0.92, 1.08)
@@ -182,12 +193,8 @@ func _coup(volume: float) -> void:
 func _appliquer(delta: float, dans_tube: bool) -> void:
 	var k := 1.0 - exp(-fs.suivi * delta)
 	for nom: String in gains:
-		var l: AudioStreamPlayer = _voix[nom]
-		var voulu: float = gains[nom]
-		if voulu > 0.0 and not l.playing:
-			l.play(randf() * 7.0)
-		l.volume_linear = lerpf(l.volume_linear, voulu, k)
-		l.stream_paused = l.volume_linear < 0.001 and voulu < 0.001      # une boucle muette ne coûte rien
+		var volume: AudioEffectAmplify = _volumes[nom]
+		volume.volume_db = maxf(linear_to_db(lerpf(db_to_linear(volume.volume_db), gains[nom], k)), -80.0)
 	_tube = move_toward(_tube, 1.0 if dans_tube else 0.0, delta / (fs.entree_tube_s if dans_tube else fs.sortie_tube_s))
 	for i in 2:
 		AudioServer.set_bus_effect_enabled(_bus_tube, i, _tube > 0.0)

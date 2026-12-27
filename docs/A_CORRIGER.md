@@ -19,3 +19,4 @@
 - Plage : loin de la cassure, le raccord entre la vague 3D et la nappe se devine parfois sur l'épaule (petite marche).
 - Son : dosages faits à la mesure, pas à l'oreille ; à régler avec les retours du joueur (`data/son.json`).
 - Son : la chute n'a pas de son sous l'eau, seulement un coup de vague.
+- Corrigé le 2026-12-27 : plantage sur téléphone après une à deux secondes de son. Godot 4.8 lit une image après la fin d'une boucle WAV (godot#126555) : garder `Son.QUEUE` en accord avec `tools/generer_sons.py`. Ne jamais changer à chaque image le volume d'un lecteur audio (godot#124217) : passer par un `AudioEffectAmplify`.
