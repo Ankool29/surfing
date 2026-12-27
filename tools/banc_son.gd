@@ -37,6 +37,28 @@ func _initialize() -> void:
 	for i in 60:
 		son._appliquer(1.0 / 60.0, false)
 	essais["la sortie rouvre"] = son._sourd.cutoff_hz > 15000.0 and not AudioServer.is_bus_effect_enabled(son._bus_tube, 0)
+	# Souffle : une vraie sortie en fait partir un, un aller-retour ou une chute aucun.
+	var vv := VueVague.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json")), Vector2(480, 270))
+	var spot := SpotSim.new(HouleSim.new(HouleSim.charger_constantes(), 8))
+	spot.nouveau(1, 1)
+	vv.regler(spot.rides[0])
+	var suite := func(dedans: bool, etat: int, images: int) -> void:
+		vv.surfeur.dans_tube = dedans
+		vv.surfeur.etat = etat
+		for i in images:
+			son.surf(vv.surfeur, 1.0, 1.0 / 60.0)
+	var comptes := []
+	for cas in [[Surfeur.DEBOUT, 60], [Surfeur.DEBOUT, 10], [Surfeur.CHUTE, 60]]:
+		suite.call(false, Surfeur.DEBOUT, 60)
+		son._souffle.stop()
+		son.souffles = 0
+		suite.call(true, Surfeur.DEBOUT, 90)
+		suite.call(false, cas[0], cas[1])
+		if cas[1] == 10:
+			suite.call(true, Surfeur.DEBOUT, 10)
+		comptes.append(son.souffles)
+	essais["souffle à la vraie sortie seulement %s" % [comptes]] = comptes == [1, 0, 0]
+	vv.free()
 	var avant := son.est_coupe()
 	son.basculer()
 	var c := ConfigFile.new()
