@@ -8,6 +8,12 @@ signal retour_plage
 
 enum { PLAGE, SURF, VERDICT, LIBRE }
 
+enum {RIEN, MARCHE, LEVE}
+const SEUIL := 6.0           # unités d'écran avant que le geste compte
+
+var _geste := RIEN
+var _origine := Vector2.ZERO
+var _repere: Control
 var etat := PLAGE
 var jour: Journee
 var vue: VuePlage
@@ -47,13 +53,17 @@ func _init(taille: Vector2) -> void:
 	_ecran.mouse_filter = MOUSE_FILTER_IGNORE
 	_ecran.material = VueVague.materiau_pixel(vue.size)
 	add_child(_ecran)
+	_repere = Control.new()
+	_repere.mouse_filter = MOUSE_FILTER_IGNORE
+	_repere.draw.connect(_dessiner_repere)
+	add_child(_repere)
 	_meteo = _texte(Vector2(4, 2), 8)
 	_titre = _texte(Vector2(0, 16), 14)
 	_titre.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_titre.offset_top = 14
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_conseil = _texte(Vector2.ZERO, 8)
-	_conseil.text = "Glisse sur le côté pour marcher, vers le haut pour les jumelles, vers le bas pour monter sur la dune"
+	_conseil.text = "Garde le pouce décalé sur le côté pour marcher\nGlisse vers le haut pour les jumelles, vers le bas pour la dune"
 	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_conseil.offset_top = 34
 	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -147,6 +157,7 @@ func _pret(i: int) -> bool:
 
 func _passer(e: int) -> void:
 	etat = e
+	_lacher()
 	visible = e != LIBRE
 	mouse_filter = MOUSE_FILTER_STOP if e == PLAGE or e == VERDICT else MOUSE_FILTER_IGNORE
 	var plage := e == PLAGE or e == VERDICT
@@ -269,9 +280,37 @@ func avancer(delta: float) -> void:
 	if _montre >= 0:
 		vue.avancer(delta)
 
+## Un pouce : le premier mouvement décide. De côté, on marche tant qu'il est tenu ; de haut en bas, jumelles ou dune.
 func _gui_input(e: InputEvent) -> void:
-	if etat == PLAGE and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		vue.bouger(-e.relative.x / size.x * lerpf(0.7, 0.35, maxf(vue.zoom, 0.0)), -e.relative.y / size.y * 1.6)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		_lacher()
+		if e.pressed and etat == PLAGE:
+			_origine = e.position
+	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and etat == PLAGE:
+		var d: Vector2 = e.position - _origine
+		if _geste == RIEN and d.length() > SEUIL:
+			_geste = MARCHE if absf(d.x) > absf(d.y) else LEVE
+		if _geste == MARCHE:
+			if absf(d.x) > Pouce.RAYON:         # l'origine suit le pouce : demi-tour immédiat
+				_origine.x = e.position.x - signf(d.x) * Pouce.RAYON
+				d.x = signf(d.x) * Pouce.RAYON
+			vue.cote = signf(d.x) * maxf(absf(d.x) - SEUIL, 0.0) / (Pouce.RAYON - SEUIL)
+			_repere.queue_redraw()
+		elif _geste == LEVE:
+			vue.lever(-e.relative.y / size.y * 1.6)
+
+func _lacher() -> void:
+	_geste = RIEN
+	vue.cote = 0.0
+	_repere.queue_redraw()
+
+func _notification(quoi: int) -> void:
+	if quoi in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and _repere:
+		_lacher()                            # appel, écran éteint : le doigt levé ne nous parvient pas
+
+func _dessiner_repere() -> void:
+	if _geste == MARCHE:
+		Pouce.repere(_repere, _origine, Vector2(vue.cote, 0.0))
 
 ## Petite icône de plage : soleil, mer, sable (16 × 14 pixels).
 static func icone() -> Texture2D:

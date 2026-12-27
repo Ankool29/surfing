@@ -2,6 +2,8 @@
 class_name VuePlage
 extends SubViewport
 
+signal pas_fait               # un pied touche le sable
+
 var fp: Dictionary
 var camera: Camera3D
 var ciel: MeshInstance3D
@@ -18,6 +20,10 @@ var zoom := 0.0              # −1 en haut de la dune, 0 au bord de l'eau, 1 au
 var _surfeurs: Array[Node3D] = []
 var _spot: SpotSim
 var _bornes := Vector2(-1, 1) # jusqu'où l'on peut marcher
+var cote := 0.0              # −1 à 1 : sens et force demandés par le pouce
+var allure := 0.0            # m/s, > 0 vers la droite
+var _foulee := 0.0           # nombre de pas faits
+var _balance := 0.0
 var _rivage := 600.0         # ligne d'eau, en mètres depuis le large de la grille
 var _cible := Vector2.ZERO   # ce que l'on regarde (x, z à l'écran) : le premier tiers de la vague
 
@@ -299,12 +305,9 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 		place = lerpf(r.debut, r.fin, 0.8) + r.sens * fp.ecart_m / spot.dz
 		_cible = Vector2((spot.x_casse[j] - _rivage) * fp.serre_x, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z)
 	regard = clampf(-(place - 0.5 * (nz - 1)) * spot.dz * fp.serre_z / fp.marche_m, -1.0, 1.0)
-	_bornes = Vector2(maxf(regard - 0.35, -1.0), minf(regard + 0.35, 1.0))
-	if spot.famille == 0:                    # la falaise arrête la promenade
-		if spot.cote > 0.0:
-			_bornes.y = minf(regard + 0.05, 1.0)
-		else:
-			_bornes.x = maxf(regard - 0.05, -1.0)
+	_bornes = _promenade(c[1])
+	cote = 0.0
+	allure = 0.0
 	# Vague lointaine : on arrive en regardant déjà d'un peu plus près.
 	if spot.rides.size() > 0:
 		var loin := Vector2(fp.vues.eau.oeil[0], -regard * fp.marche_m).distance_to(_cible)
@@ -353,13 +356,55 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 			var j: int = clampi(int(spot.rides[0].debut) + (i * 5) % 7 - 3, 0, nz - 1)
 			s.position = Vector3((spot.x_casse[j] - 68.0 - (i * 7) % 11 - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z + (i * 7) % 23 - 11)
 
-## Marcher (de côté) et monter ou descendre, d'un geste du doigt.
-func bouger(pas: float, montee: float) -> void:
-	regard = clampf(regard + pas, _bornes.x, _bornes.y)
+## Toute la plage, jusqu'au pied des rochers : on part de la place d'arrivée et on s'arrête à la première roche.
+func _promenade(fond: PackedByteArray) -> Vector2:
+	var f := fond.to_float32_array()
+	var nz := _spot.nz
+	var rang := f.size() - nz * 4             # la rangée du sable, sous nos pieds
+	var par_rangee: float = _spot.dz * fp.serre_z / fp.marche_m
+	var marge: float = fp.pas.marge_m * fp.serre_z / fp.marche_m
+	var bornes := Vector2(-1.0, 1.0)
+	for sens in [-1, 1]:
+		var j := clampi(roundi(0.5 * (nz - 1) - regard / par_rangee), 0, nz - 1)
+		while j >= 0 and j < nz:
+			if f[rang + j * 4 + 1] > fp.pas.roche_m:
+				var ici := -(j - 0.5 * (nz - 1)) * par_rangee
+				if sens > 0:                  # les rangées montent vers la gauche
+					bornes.x = clampf(ici + marge, -1.0, regard)
+				else:
+					bornes.y = clampf(ici - marge, regard, 1.0)
+				break
+			j += sens
+	return bornes
+
+## Jumelles (vers 1) ou dune (vers −1), d'un geste vertical du doigt.
+func lever(montee: float) -> void:
 	zoom = clampf(zoom + montee, -1.0, 1.0)
+
+## Un pas le long du rivage. cote : −1 à 1, la force et le sens demandés par le pouce.
+func _marcher(delta: float) -> void:
+	var p: Dictionary = fp.pas
+	var voulue := signf(cote) * lerpf(p.marche, p.course, absf(cote)) if cote != 0.0 else 0.0
+	allure = lerpf(allure, voulue, 1.0 - exp(-p.elan * delta))
+	if absf(allure) < 0.05:
+		allure = 0.0
+	var avant := regard
+	regard = clampf(regard + allure * delta * fp.serre_z / fp.marche_m, _bornes.x, _bornes.y)
+	if regard == avant:                      # arrêté, ou au bout de la plage
+		allure = 0.0
+	if allure != 0.0 and zoom < 0.0:         # en marchant, on redescend de la dune
+		zoom = minf(zoom + 1.2 * delta, 0.0)
+	var course := clampf((absf(allure) - p.marche) / (p.course - p.marche), 0.0, 1.0)
+	_balance = lerpf(_balance, lerpf(p.balance_m[0], p.balance_m[1], course) if allure != 0.0 else 0.0, 1.0 - exp(-8.0 * delta))
+	if allure != 0.0:
+		var n := int(_foulee)
+		_foulee += lerpf(p.cadence[0], p.cadence[1], course) * delta
+		if int(_foulee) != n:
+			pas_fait.emit()
 
 func avancer(delta: float) -> void:
 	temps += delta
+	_marcher(delta)
 	for m in mats:
 		m.set_shader_parameter("temps", temps)
 	var a: Dictionary = fp.vues.eau
@@ -370,6 +415,7 @@ func avancer(delta: float) -> void:
 	camera.position = Vector3(lerpf(a.oeil[0], b.oeil[0], k), lerpf(a.oeil[1], b.oeil[1], k), -regard * fp.marche_m * (1.0 if zoom > 0.0 else 1.0 - k))
 	if zoom < 0.0:                           # on gravit la dune, on ne la traverse pas
 		camera.position.y = maxf(camera.position.y, _dune(camera.position.x, camera.position.z) + 2.4)
+	camera.position.y += _balance * absf(sin(PI * _foulee)) * (1.0 - 0.7 * maxf(zoom, 0.0))      # on tient mieux les jumelles
 	# On marche le long de l'eau en gardant la vague des yeux.
 	var cap := atan2(camera.position.z - _cible.y, camera.position.x - _cible.x)
 	cap = clampf(cap, -deg_to_rad(fp.cap_max_deg), deg_to_rad(fp.cap_max_deg)) * (1.0 if zoom > 0.0 else 1.0 - 0.6 * k)

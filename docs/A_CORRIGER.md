@@ -24,3 +24,5 @@
 - Son : la chute n'a pas de son sous l'eau, seulement un coup de vague.
 - Corrigé le 2026-12-27 : plantage sur téléphone après une à deux secondes de son. Godot 4.8 lit une image après la fin d'une boucle WAV (godot#126555) : garder `Son.QUEUE` en accord avec `tools/generer_sons.py`. Ne jamais changer à chaque image le volume d'un lecteur audio (godot#124217) : passer par un `AudioEffectAmplify`.
 - Corrigé le 2026-12-27 : sur la plage, les vagues étaient coupées net près du sable. Elles s'affaissent maintenant sur environ 65 m après la ligne de cassure (`rang_plage` dans `vague3d.gdshader`).
+- Balade : le bruit de pas est toujours celui du sable mouillé, même près des rochers ; volume réglé à la mesure (`data/son.json`, « pas »).
+- Corrigé le 2026-12-27 : grandes taches sombres à bords nets sur les vaguelettes du bord (`face` dans `plage_mer.gdshader`).

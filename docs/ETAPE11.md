@@ -41,7 +41,7 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 
 ## D. Se balader sur la plage (ajout du joueur, fait en dernier)
 - Pendant le choix du spot, on marche le long du rivage pour regarder les vagues sous plusieurs angles ; le geste vertical garde la dune et les jumelles.
-- Un pouce : glisser de côté pour marcher, comme on pousse le décor. Pas de bouton en plus. Le passage d'un spot à l'autre garde un geste ou un bouton distinct, à montrer sur maquette.
+- Un pouce : le tenir décalé de côté pour marcher (préféré à « pousser le décor », qui obligeait à glisser sans arrêt). Pas de bouton en plus. Le passage d'un spot à l'autre garde un geste ou un bouton distinct, à montrer sur maquette.
 - On marche sur le sable mouillé, à vitesse d'homme pressé (à régler : le trajet d'un bout à l'autre du spot ne doit pas ennuyer) ; petit balancement et bruit de pas.
 - Limites : les bouts de la plage du spot. La vague 3D et les images par seconde doivent tenir partout, pas seulement à la place actuelle.
 - Détail précis (geste, vitesse, bornes) proposé au joueur avant de coder cette partie.
@@ -49,7 +49,7 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 ## Avancement
 - A (surfeur) et B (ambiances) : dans le jeu, validés par le joueur le 2026-12-27.
 - C (eau) : maquette validée le 2026-12-27, dans le jeu, vagues appréciées sur le téléphone, 60 images/s. Fin des vagues près du sable adoucie, à confirmer.
-- D (balade) : geste, vitesse et bornes à valider avant de coder.
+- D (balade) : validée puis codée le 2026-12-27, à confirmer sur le téléphone. Pouce tenu décalé pour marcher (2 à 9 m/s), levé pour s'arrêter ; 560 m de plage, 280 à 360 m à la pointe (pied des rochers) ; marcher depuis la dune fait redescendre. Réglages : `data/plage.json` (« pas »).
 - Écart au cahier : PixelLab ne répondait pas (accès refusé), les ambiances ont été composées directement dans le moteur. Les palettes validées sont dans `art/reference/palettes/`, complétées de 8 nuances.
 
 ## Hors étape

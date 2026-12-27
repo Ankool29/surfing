@@ -171,6 +171,7 @@ func _ready() -> void:
 			vue_vague.regler(journee.vague()))
 	son = Son.new()
 	add_child(son)
+	journee.vue.pas_fait.connect(son.pas)
 	bouton_son = Button.new()
 	bouton_son.icon = Son.icone(son.est_coupe())
 	bouton_son.position.y = 2

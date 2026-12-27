@@ -12,6 +12,7 @@
 	"ralenti_levre": 3.0,
 	"mailles": [88, 200],
 	"marche_m": 140.0,
+	"pas": {"marche": 2.0, "course": 9.0, "elan": 5.0, "cadence": [1.9, 2.9], "balance_m": [0.035, 0.07], "roche_m": 1.5, "marge_m": 14.0},
 	"recul_m": 95.0,
 	"ecart_m": 100.0,
 	"taille_mini_px": 44.0,

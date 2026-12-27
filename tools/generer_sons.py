@@ -121,6 +121,14 @@ def sons(r):
     retire = np.exp(-((x - 0.58) / 0.15) ** 2)
     d["ressac"] = (monte * eau([(20, -50), (300, -10), (900, 0), (3000, -6), (9000, -18), (20000, -36)], r, 16, 0.45)
                    + 0.5 * retire * bulles(r, 2200, 0.0003, 0.0025, 1.8))
+    # Pas sur le sable mouillé : talon sourd, puis grains et eau chassés sous le pied.
+    for k in range(3):
+        duree = 0.26
+        t = np.arange(int(FE * duree)) / FE
+        talon = bruit([(20, -30), (70, 0), (160, -3), (400, -16), (2000, -45), (20000, -70)], r, duree) * np.exp(-t * 38)
+        q = np.maximum(t - 0.035, 0.0)
+        sable = bruit([(20, -60), (500, -14), (1400, 0), (3500, -5), (9000, -20), (20000, -40)], r, duree) * (1 - np.exp(-q * 160)) * np.exp(-q * r.uniform(24, 32))
+        d[f"pas{k + 1}"] = (talon / np.max(np.abs(talon)) + 0.55 * sable / np.max(np.abs(sable))) * (1 - np.exp(-t * 900)) * np.minimum(1, (duree - t) / 0.05)
     niveaux = {"grondement": 0.16, "chuintement": 0.145, "mousse": 0.115, "vent": 0.13, "planche": 0.10, "gerbe": 0.10, "tube": 0.16, "ressac": 0.10}
     for k in d:
         if k in niveaux:                                       # même force moyenne pour tous ; les pointes sont arrondies
@@ -137,11 +145,11 @@ if __name__ == "__main__":
     ou = sys.argv[1] if len(sys.argv) > 1 else "art/sons"
     os.makedirs(ou, exist_ok=True)
     for k, s in d.items():
-        if k not in ("planche", "gerbe", "souffle") and not k.startswith("impact"):
+        if k not in ("planche", "gerbe", "souffle") and not k.startswith(("impact", "pas")):
             s = np.stack([s, np.roll(s, int(2.7 * FE))], 1)            # boucle décalée à droite : le son devient large
         fe = FE
         if k in ("grondement", "vent"):                                # rien d'utile au-dessus de 10 kHz
             s, fe = resample(s, len(s) // 2), FE // 2
-        if not k.startswith("impact") and k != "souffle":
+        if not k.startswith(("impact", "pas")) and k != "souffle":
             s = np.concatenate([s, s[:64]])                            # Godot lit un peu après la fin de la boucle (Son.QUEUE)
         wavfile.write(f"{ou}/{k}.wav", fe, (np.clip(s, -1, 1) * 32767).astype(np.int16))

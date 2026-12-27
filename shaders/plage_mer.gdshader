@@ -40,7 +40,7 @@ void fragment() {
 	float s = o.y;
 	float H = o.w;
 	float nappe = 1.0 - relais(f.w);
-	float face = nappe * smoothstep(2.2 * H + 2.0, 0.2, s) * step(0.0, s) * smoothstep(-45.0, 0.0, c.z);   // face creuse, devant la crête
+	float face = nappe * smoothstep(2.2 * H + 2.0, 0.2, s) * step(0.0, s) * smoothstep(-45.0, 0.0, c.z) * smoothstep(0.35, 1.0, H);   // face creuse, devant la crête ; une vaguelette n'en a pas
 	float ndv = clamp(dot(N, V), 0.0, 1.0);
 	float fresnel = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
 	vec3 R = reflect(-V, N);

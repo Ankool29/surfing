@@ -1,6 +1,6 @@
 {
 	"surf": {"grondement": 0.52, "chuintement": 0.40, "mousse": 0.36, "vent": 0.24, "planche": 0.24, "gerbe": 0.30, "impact": 0.80, "tube": 0.85, "souffle": 0.75},
-	"plage": {"grondement": 0.42, "chuintement": 0.20, "mousse": 0.16, "vent": 0.10, "ressac": 0.20, "impact": 0.50},
+	"plage": {"grondement": 0.42, "chuintement": 0.20, "mousse": 0.16, "vent": 0.10, "ressac": 0.20, "impact": 0.50, "pas": 0.22},
 	"hauteur_ref": 2.0,
 	"vitesse_ref": 11.0,
 	"vent_ref": 10.0,

@@ -38,5 +38,9 @@ func _unhandled_input(e: InputEvent) -> void:
 func _draw() -> void:
 	if _doigt < 0:
 		return
-	draw_arc(_origine, RAYON, 0.0, TAU, 40, Color(1, 0.95, 0.85, 0.28), 1.0)
-	draw_circle(_origine + Vector2(vecteur.x, -vecteur.y) * RAYON, 7.0, Color(1, 0.95, 0.85, 0.45))
+	repere(self, _origine, vecteur)
+
+## Le repère du pouce, dessiné sur n'importe quel écran.
+static func repere(ou: CanvasItem, origine: Vector2, v: Vector2) -> void:
+	ou.draw_arc(origine, RAYON, 0.0, TAU, 40, Color(1, 0.95, 0.85, 0.28), 1.0)
+	ou.draw_circle(origine + Vector2(v.x, -v.y) * RAYON, 7.0, Color(1, 0.95, 0.85, 0.45))

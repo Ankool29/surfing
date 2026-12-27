@@ -17,6 +17,8 @@ var _voix := {}
 var _volumes := {}               # un AudioEffectAmplify par boucle
 var _coups: Array[AudioStreamPlayer] = []
 var _i_coup := 0
+var _pas: Array[AudioStreamPlayer] = []
+var pas_faits := 0               # pas entendus (banc d'essai)
 var _filtre := AudioEffectLowPassFilter.new()     # distance
 var _cote := AudioEffectPanner.new()
 var _sourd := AudioEffectLowPassFilter.new()      # tube
@@ -64,6 +66,9 @@ func _init() -> void:
 	for i in 6:
 		_coups.append(_lecteur(load("res://art/sons/impact%d.wav" % (i % 3 + 1)), "Vague"))
 	_souffle = _lecteur(load("res://art/sons/souffle.wav"), "Mer")
+	for i in 3:
+		_pas.append(_lecteur(load("res://art/sons/pas%d.wav" % (i + 1)), "Mer"))
+		_pas[i].volume_linear = fs.plage.pas
 	var c := ConfigFile.new()
 	c.load(FICHIER)
 	couper(c.get_value("son", "coupe", false))
@@ -212,6 +217,13 @@ func _coup(volume: float) -> void:
 	_i_coup = (_i_coup + 1) % _coups.size()
 	l.volume_linear = minf(volume, 1.2)
 	l.pitch_scale = _voix.grondement.pitch_scale * randf_range(0.92, 1.08)
+	l.play()
+
+## Un pied sur le sable mouillé, jamais deux fois tout à fait le même.
+func pas() -> void:
+	var l := _pas[pas_faits % 3]
+	pas_faits += 1
+	l.pitch_scale = randf_range(0.88, 1.12)
 	l.play()
 
 func _appliquer(delta: float, dans_tube: bool) -> void:
