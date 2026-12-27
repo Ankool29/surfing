@@ -261,6 +261,8 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 			var loin := x - x_roche
 			if spot.famille == 0:
 				b[o + 1] = 13.0 * smoothstep(85.0, 200.0, loin)
+			elif spot.famille == SpotSim.REEL:
+				b[o + 1] = _solide(spot, x + _recul_terre(spot, rivage) * smoothstep(rivage - 95.0, rivage, x), j)
 			elif spot.famille == 1:
 				b[o + 1] = 1.5 * smoothstep(0.16, 0.5, bruit.get_noise_2d(x, j * spot.dz)) * smoothstep(110.0, 180.0, loin)
 			b[o + 3] = x - suivi[j].x if vivante else -999.0
@@ -302,7 +304,17 @@ static func champs(spot: SpotSim, fp: Dictionary) -> Array:
 			c_max = maxf(c_max, phi_c)
 	for j in nz:
 		ligne.append_array([suivi[j].w, 0.0, 0.0, 0.0])
-	return [a.to_byte_array(), b.to_byte_array(), nz, nl, rivage, crete.to_byte_array(), ligne.to_byte_array(), NP, Vector2(p_min, p_max), Vector2(c_min, c_max)]
+	return [a.to_byte_array(), b.to_byte_array(), nz, nl, rivage, crete.to_byte_array(), ligne.to_byte_array(), NP, Vector2(p_min, p_max), Vector2(c_min, c_max),
+		Cote.relief(spot.reel.releve) if spot.famille == SpotSim.REEL else PackedByteArray()]
+
+## Relief solide d'un vrai spot, au-dessus de la mer du jour, au point x (mètres de la grille) et à la rangée j.
+static func _solide(spot: SpotSim, x: float, j: float) -> float:
+	var f: Dictionary = spot.reel.releve
+	return maxf(Cote.valeur(f.solide, f, spot.reel.u0 + x / f.pas, spot.reel.v0 + j * spot.dz / f.pas) - f.niveau, 0.0)
+
+## La plage du jeu commence juste après la cassure ; la vraie, plus loin : la terre est ramenée d'autant.
+static func _recul_terre(spot: SpotSim, rivage: float) -> float:
+	return (spot.nx - 15) * spot.dx - rivage
 
 ## Donne à voir un spot. orientation : angle de la côte (°), qui déplace le soleil.
 func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie()) -> void:
@@ -340,6 +352,11 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 	jumelles = false
 	_zoom = 0.0
 	var v := Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force
+	mats[1].set_shader_parameter("reel", spot.famille == SpotSim.REEL)
+	if spot.famille == SpotSim.REEL:
+		var f: Dictionary = spot.reel.releve
+		mats[1].set_shader_parameter("relief_reel", ImageTexture.create_from_image(Image.create_from_data(f.nz, f.nx, false, Image.FORMAT_RF, c[10])))
+		mats[1].set_shader_parameter("place_reel", Vector4(spot.reel.u0, spot.reel.v0, 1.0 / f.pas, _recul_terre(spot, _rivage)))
 	for m in mats:
 		m.set_shader_parameter("champ", ta)
 		m.set_shader_parameter("rivage", _rivage)
@@ -383,6 +400,14 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 func permis(q: Vector2) -> bool:
 	if q.x < fp.pas.large[0] or q.x > fp.pas.large[1] or absf(q.y) > fp.marche_m:
 		return false
+	if _spot.famille == SpotSim.REEL:         # vrais rochers : on regarde tout autour, et surtout vers la terre
+		var x: float = q.x / fp.serre_x + _rivage
+		var j: float = q.y / fp.serre_z / _spot.dz + 0.5 * (_spot.nz - 1)
+		var recul: float = _recul_terre(_spot, _rivage) * smoothstep(_rivage - 95.0, _rivage, x)
+		for d: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			if _solide(_spot, x + recul + d.x * fp.pas.marge_reel_m, j + d.y * fp.pas.marge_reel_m / _spot.dz) > fp.pas.roche_m:
+				return false
+		return true
 	for d: float in [-fp.pas.marge_m, 0.0, fp.pas.marge_m]:
 		if _terre[clampi(roundi((q.y / fp.serre_z + d) / _spot.dz + 0.5 * (_spot.nz - 1)), 0, _spot.nz - 1)] > fp.pas.roche_m:
 			return false

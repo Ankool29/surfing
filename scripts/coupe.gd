@@ -298,7 +298,7 @@ func _nouveau_spot(famille: int) -> void:
 	if tache >= 0:
 		return
 	carte.chercher(famille)
-	tache = WorkerThreadPool.add_task(spot.nouveau.bind(famille, randi() % 1000000))
+	tache = WorkerThreadPool.add_task(spot.nouveau.bind(famille % 3, randi() % 1000000))
 
 func _finir_tache() -> void:
 	if tache >= 0:

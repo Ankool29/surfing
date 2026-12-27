@@ -12,6 +12,8 @@ var orientations := PackedFloat32Array()
 var noms: PackedStringArray = []
 var champs: Array = []               # textures de la vue de la plage, préparées en tâche de fond
 var notes: Array[Dictionary] = []
+var cote := Cote.new()               # vrais fonds et marée du jour
+var cles: PackedStringArray = []     # par spot : sa clé dans data/cote.json, vide si le fond est inventé
 var tailles: Array = []              # par spot : le même avec une petite, une normale et une grosse houle
 var serie := Series.unie()           # taille de chaque vague du jour, dans l'ordre d'arrivée
 var ambiance := "couchant"
@@ -31,7 +33,9 @@ func tirer(graine: int) -> void:
 	houle = vent.houle(tempete.force, tempete.taille, tempete.duree, tempete.distance)
 	ambiance = _ciel(graine)
 	serie = Series.tirer(graine, tempete.distance, fj.series)
+	cote.tirer(graine)
 	var n: int = fj.spots
+	var reels: Array = fj.reels.duplicate()
 	var familles := [0, 1, 2, r.randi() % 3]
 	var libres: Array = fj.noms.duplicate()
 	for i in n:
@@ -42,10 +46,17 @@ func tirer(graine: int) -> void:
 		spots.append(s)
 		orientations.append(r.randf_range(-1.0, 1.0) * fj.orientation_max)
 		noms.append("%s %s" % [["Pointe", "Récif", "Plage"][s.famille], libres.pop_at(r.randi() % libres.size())])
+		cles.append("")
 		champs.append([])
 		tailles.append([])
 		notes.append({})
 		ordre.insert(r.randi() % (i + 1), i)
+	# Les vrais spots prennent la place des premiers calculés : le dernier peut être refait tant que rien n'est surfable.
+	for k in mini(reels.size(), n - 1):
+		var i := ordre[k]
+		cles[i] = reels[k]
+		noms[i] = cote.fc.spots[reels[k]].nom
+		orientations[i] = cote.fc.spots[reels[k]].orientation
 
 ## À lancer en tâche de fond : `prets` avance à chaque spot terminé.
 func calculer() -> void:
@@ -112,6 +123,9 @@ func premiere(depuis: int) -> int:
 
 func _faire(i: int, r: RandomNumberGenerator, sur_mesure := false) -> void:
 	var s := spots[i]
+	if cles[i] != "":
+		_faire_reel(i)
+		return
 	# Chaque fond a sa houle de prédilection : certains spots marchent petits, d'autres gros.
 	s.sim.H0 = r.randf_range(fj.taille_habituelle[0], fj.taille_habituelle[1])
 	s.sim.T = 11.0
@@ -121,11 +135,36 @@ func _faire(i: int, r: RandomNumberGenerator, sur_mesure := false) -> void:
 	s.direction = 0.0
 	s.vent.force = 0.0
 	s.nouveau(s.famille, s.graine)
+	_meteo(i)
+	s.propager()
+	notes[i] = noter(s)
+
+func _meteo(i: int) -> void:
+	var s := spots[i]
 	s.sim.H0 = houle.x
 	s.sim.T = houle.y
-	s.direction = tempete.direction - orientations[i]
+	s.direction = (tempete.direction if cles[i] == "" else cote.direction) - orientations[i]
 	s.vent.force = vent.force
 	s.vent.direction = rad_to_deg(angle_difference(deg_to_rad(orientations[i]), deg_to_rad(vent.direction)))
+
+## Un vrai spot : le fond ne change pas, on cherche le pic du jour le long de la plage.
+func _faire_reel(i: int) -> void:
+	var s := spots[i]
+	_meteo(i)
+	var f := cote.lire(cles[i])
+	var mieux := -1.0
+	var garde: float = 0.5 * (f.places[0] + f.places[1])
+	var ou: float = f.places[0]
+	while ou <= f.places[1] and not arret:
+		cote.poser(s, f, ou)
+		if cote.sable(s, f) > 0.4:
+			s.propager()
+			var n: Dictionary = noter(s)
+			if n.note > mieux:
+				mieux = n.note
+				garde = ou
+		ou += f.places[2]
+	cote.poser(s, f, garde)
 	s.propager()
 	notes[i] = noter(s)
 

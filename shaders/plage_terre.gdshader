@@ -5,6 +5,21 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/plage_champ.gdshaderinc"
 uniform vec2 boite = vec2(-300.0, 60.0);
 varying vec3 v_pos;
+// Vrai spot : relief relevé, au-dessus de la mer du jour (Cote.relief). Il déborde largement de la grille des vagues.
+uniform bool reel = false;
+uniform sampler2D relief_reel : filter_nearest, repeat_disable;
+uniform vec4 place_reel;             // rang et colonne du coin de la grille, points par mètre, mètres dont la terre est ramenée
+
+float solide(vec2 m) {
+	m.x += place_reel.w * smoothstep(rivage - 95.0, rivage, m.x);
+	vec2 n = vec2(textureSize(relief_reel, 0));
+	vec2 p = clamp(place_reel.yx + m.yx * place_reel.z, vec2(0.0), n - 1.001);
+	ivec2 i = ivec2(p);
+	vec2 f = p - vec2(i);
+	float h = mix(mix(texelFetch(relief_reel, i, 0).r, texelFetch(relief_reel, i + ivec2(1, 0), 0).r, f.x),
+		mix(texelFetch(relief_reel, i + ivec2(0, 1), 0).r, texelFetch(relief_reel, i + ivec2(1, 1), 0).r, f.x), f.y);
+	return min(h, 4.0 + (h - 4.0) * 0.55);      // les hauteurs suivent l'échelle resserrée du paysage
+}
 
 // Dune sous nos pieds, creux et bosses, arrière-dune. Même calcul dans VuePlage._dune : tout changement va dans les deux.
 float dune(vec2 v) {
@@ -19,12 +34,13 @@ float dune(vec2 v) {
 
 float haut(vec2 v, out float roc) {
 	vec4 f = lis(fond, metres(v));
+	if (reel) f.y = solide(metres(v));
 	roc = 0.0;
 	if (f.y < 0.02) return dune(v);      // pas de roche ici
 	float n = textureLod(eau, v.yx * vec2(0.013, 0.021), 0.0).a + 0.5 * textureLod(eau, v.yx * vec2(0.047, 0.071) + 0.3, 0.0).a - 0.75;
 	float cailloux = textureLod(eau, v.yx * vec2(0.035, 0.05) + 0.6, 0.0).b;
 	// Falaise trapue, têtes de roche plus découpées ; rien ne déborde sur le sable.
-	float r = f.y * (1.0 + mix(1.3, 0.55, smoothstep(2.0, 7.0, f.y)) * n) + smoothstep(0.02, 0.4, f.y) * (cailloux - 0.4) * 1.1 - 0.5;
+	float r = f.y * (1.0 + mix(1.3, 0.55, smoothstep(2.0, 7.0, f.y)) * n * (reel ? 3.0 / max(f.y, 3.0) : 1.0)) + smoothstep(0.02, 0.4, f.y) * (cailloux - 0.4) * 1.1 - 0.5;
 	float d = dune(v);
 	r = mix(r, -5.0, smoothstep(-14.0, 2.0, v.x) * (1.0 - smoothstep(3.0, 8.0, f.y)));
 	roc = step(d, r) * step(0.02, f.y);
@@ -49,6 +65,7 @@ void fragment() {
 	float d = 0.35;
 	float r0;
 	float y0 = haut(v, r0);
+	if (reel && v_pos.y > y0 + 0.5) r0 = 1.0;   // pied de falaise, entre deux mailles : de la roche, pas du sable
 	if (v.x < -8.0 && r0 < 0.5) {        // sable sous la mer : jamais vu
 		ALBEDO = a_sable_ombre;
 	} else {

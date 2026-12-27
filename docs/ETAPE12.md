@@ -1,6 +1,6 @@
 # Étape 12 — Les vrais spots du Finistère
 
-Statut : Proposée (2026-12-27, à valider par le joueur ; aucun code avant)
+Statut : En cours (cahier validé le 2026-12-27) — essai 1 livré (La Palue, Baie des Trépassés), avis du joueur attendu avant la carte et les autres spots
 
 ## Objectif
 Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.
@@ -50,6 +50,12 @@ Essai du 2026-12-27, hors du jeu : relevé Litto3D (grille de 5 m) donné tel qu
 1. Deux spots, La Palue et la Baie des Trépassés, dans le jeu à la place de deux spots inventés → essai sur le téléphone. **On ne continue que si ça plaît.**
 2. Maquette de la carte, envoyée en image.
 3. Les autres spots, la marée et la carte dans le jeu → essai sur le téléphone.
+
+## Résultat de l'essai 1 (2026-12-27)
+- Deux des quatre spots du jour sont La Palue et la Baie des Trépassés, avec marée tirée au sort et houle d'ouest à nord-ouest pour eux seuls.
+- Sur 40 jours tirés : La Palue donne 6 s ou plus 13 jours (médiane 4,5 s, maximum 10 s) ; les Trépassés 7 jours (médiane 3,6 s, maximum 11 s). Plus court que les spots inventés.
+- Provisoire : écart de marée de chaque spot et niveau moyen de la mer mis à la main (2,9 m, 2,6 m, 0,5 m IGN69), à remplacer par les valeurs du Shom ; direction de houle par défaut (12° au nord de l'ouest, plus ou moins 16°), sans source pour l'instant ; pas d'abri par les îles.
+- La plage est resserrée : la largeur réelle du sable à marée basse n'est pas rendue.
 
 ## Hors étape
 Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (Hawaï a aussi des relevés libres), carnet, records et planches (étape 13).

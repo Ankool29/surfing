@@ -3,6 +3,7 @@
 class_name SpotSim
 extends RefCounted
 
+const REEL := 3                      # famille des vrais fonds, après pointe, récif et bancs
 const G := 9.81
 const PAS_PROF := 0.05
 const Z0 := -100             # la table d'une vague va de Z0 à Z0 + N_TABLE mètres, 0 = départ du ride
@@ -13,6 +14,7 @@ var sim: HouleSim            # houle (H0, T) et formules communes
 var vent := VentSim.new()    # vent local, nul au départ
 var direction := 0.0         # d'où vient la houle, en degrés
 var famille := 0
+var reel := {}                       # fond relevé (Cote.poser) : le relevé, et sa place
 var graine := 0
 var cote := 1.0             # pointe : 1 si la vague part vers z croissant
 var nx: int
@@ -293,6 +295,7 @@ func variante(facteur: float) -> SpotSim:
 	s.famille = famille
 	s.graine = graine
 	s.cote = cote
+	s.reel = reel
 	s.direction = direction
 	s.vent = vent
 	s.h = h

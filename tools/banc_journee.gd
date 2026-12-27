@@ -9,8 +9,8 @@ func _init() -> void:
 	var n := int(OS.get_environment("JOURS")) if OS.get_environment("JOURS") != "" else 50
 	var ok := 0
 	var ecart := 0.0
-	var gagnants := [0, 0, 0]
-	var presents := [0, 0, 0]
+	var gagnants := [0, 0, 0, 0]
+	var presents := [0, 0, 0, 0]
 	var nuls := 0
 	var t0 := Time.get_ticks_msec()
 	var raisons := {}
@@ -32,7 +32,7 @@ func _init() -> void:
 		if g < 14:
 			jours.append(j)
 	print("%d ms par journée, %d %% de spots insurfables, écart moyen %.0f points" % [(Time.get_ticks_msec() - t0) / n, 25 * nuls / n, ecart / n])
-	print("meilleur spot : pointe %d, récif %d, plage %d (présents %s)" % [gagnants[0], gagnants[1], gagnants[2], presents])
+	print("meilleur spot : pointe %d, récif %d, plage %d, vrai spot %d (présents %s)" % [gagnants[0], gagnants[1], gagnants[2], gagnants[3], presents])
 	print(raisons)
 	_vrai("un spot vaut le déplacement chaque jour (%d sur %d)" % [ok, n], ok >= n * 0.96)
 	_vrai("aucune famille ne gagne presque toujours", gagnants.max() < n * 0.7 and gagnants.min() > 0)

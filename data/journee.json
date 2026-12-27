@@ -1,5 +1,6 @@
 {
 	"spots": 4,
+	"reels": ["palue", "trepasses"],
 	"vagues": 3,
 	"passages": 10,
 	"ambiances": {"claires": ["aube", "matin", "midi", "couchant"], "pres_km": 900.0, "vent_fort": 8.0, "vent_frais": 5.0},

@@ -29,3 +29,5 @@
 - Balade : on ne laisse pas soi-même de traces dans le sable (celles qu'on voit font partie du décor) ; l'eau ne bouge pas autour des chevilles.
 - Balade : en plein soleil, les rides du sable restent discrètes.
 - Plage : la vue à la première personne coûte plus de calcul (mesuré sans carte graphique : +12 % face à la mer, +28 % en haut de la dune) ; à alléger si le téléphone passe sous 60 images/s.
+- Vrais spots : vagues souvent courtes (médiane 4 s) ; les grosses séries y ferment souvent, si bien que patienter ne rapporte presque plus (`banc_series.gd` : 1 échec, 280 points contre 274). À trancher après l'avis du joueur.
+- Vrais spots : le dessin de la dune reste celui des spots inventés ; seules les parties rocheuses ou hautes viennent du relevé.

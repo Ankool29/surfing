@@ -281,6 +281,8 @@ func avancer(delta: float) -> void:
 		_b_droite.visible = 1 in sens
 		_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
 	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h\n%d images/s" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6), Engine.get_frames_per_second()]).replace(".", ",")
+	if jour.cles[i_spot] != "":
+		_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient]
 	_aide -= delta
 	_titre.text = "%s  (%d sur %d)" % [jour.noms[i_spot], i_spot + 1, jour.spots.size()] if la else "En route vers la plage…"
 	_conseil.visible = etat == PLAGE and _aide > 0.0
