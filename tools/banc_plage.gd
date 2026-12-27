@@ -1,5 +1,5 @@
 ## Banc d'essai de la balade : godot --headless --path . -s res://tools/banc_plage.gd
-## Vitesse, limites (bouts de plage, pied des rochers), pas, arrêt au lever du pouce.
+## Marche par rapport au regard, limites, rochers, dune, pas, arrêt au lever du pouce, tête libre.
 extends SceneTree
 
 func _initialize() -> void:
@@ -10,54 +10,59 @@ func _initialize() -> void:
 	await process_frame
 	vue.pas_fait.connect(son.pas)
 	var echecs := 0
-	var m: float = vue.fp.marche_m / vue.fp.serre_z     # mètres réels pour regard = 1
+	var au_hasard := RandomNumberGenerator.new()
 	for famille in 3:
 		for graine in 6:
 			var spot := SpotSim.new(HouleSim.new(HouleSim.charger_constantes(), 8))
 			spot.sim.H0 = 1.6
 			spot.sim.T = 12.0
 			spot.nouveau(famille, graine)
-			var champs := VuePlage.champs(spot, vue.fp)
-			vue.regler(spot, champs)
-			var f: PackedFloat32Array = (champs[1] as PackedByteArray).to_float32_array()
-			var depart := vue.regard
-			var b := vue._bornes
-			var essais := {"la place de départ est permise": depart >= b.x and depart <= b.y}
-			# Course d'un bout à l'autre, sans jamais entrer dans la roche.
-			var roche := 0.0
-			var bouts := []
-			var duree := 0.0
+			vue.regler(spot, VuePlage.champs(spot, vue.fp))
+			var essais := {"la place de départ est permise": vue.permis(vue.pos)}
+			var vers := vue._cible - vue.pos
+			essais["tourné vers la vague"] = Vector2(-sin(vue.cap), -cos(vue.cap)).dot(vers.normalized()) > 0.999
+			# Face au large, le pouce à droite mène à droite (z diminue) ; en avant, vers l'eau.
+			vue.cap = PI / 2.0
+			var depart := vue.pos
+			vue.marche = Vector2(0.0, 1.0)
+			_marcher(vue, 20.0)
+			essais["l'eau aux chevilles arrête"] = vue.pos.x < -1.5 and vue.pos.x >= vue.fp.pas.large[0] and is_equal_approx(vue.pos.y, depart.y)
+			vue.marche = Vector2(0.0, -1.0)
 			son.pas_faits = 0
+			_marcher(vue, 1.5)
+			var x0 := vue.pos.x
+			_marcher(vue, 1.0)
+			essais["vitesse de course"] = absf((vue.pos.x - x0) / vue.fp.serre_x - vue.fp.pas.course) < 0.5
+			essais["on entend les pas"] = son.pas_faits >= 5
+			_marcher(vue, 20.0)
+			essais["on monte sur la dune"] = vue.pos.x > 55.0 and vue.camera.position.y > 6.0
+			vue.pos = depart
+			var bouts := []
 			for sens in [-1.0, 1.0]:
-				vue.cote = sens
-				duree = 0.0
-				while duree < 120.0:
-					vue.avancer(1.0 / 30.0)
-					duree += 1.0 / 30.0
-					var j := clampi(roundi(0.5 * (spot.nz - 1) + vue.camera.position.z / vue.fp.serre_z / spot.dz), 0, spot.nz - 1)
-					if vue.zoom >= 0.0:
-						roche = maxf(roche, f[f.size() - spot.nz * 4 + j * 4 + 1])
-					if vue.regard == (b.x if sens < 0.0 else b.y):
-						break
-				bouts.append(vue.regard)
-			var long: float = (b.y - b.x) * m
-			essais["on atteint les deux bouts"] = bouts == [b.x, b.y]
-			essais["jamais dans la roche"] = roche <= vue.fp.pas.roche_m
-			essais["vitesse de course"] = absf(long / duree - vue.fp.pas.course) < 1.0
-			essais["on entend les pas"] = son.pas_faits > duree * 2.0
-			vue.cote = 0.0
-			for i in 60:
-				vue.avancer(1.0 / 30.0)
+				vue.marche = Vector2(sens, 0.0)
+				_marcher(vue, 80.0)
+				bouts.append(vue.pos.y)
+			essais["la droite est à droite"] = bouts[0] > bouts[1] + 100.0
+			vue.marche = Vector2.ZERO
+			_marcher(vue, 2.0)
 			essais["arrêt au lever du pouce"] = vue.allure == 0.0
-			vue.zoom = -1.0
-			vue.cote = -0.5
+			# Promenade au hasard : jamais hors limites, jamais dans la roche, jamais sous le sable.
+			var sauf := true
+			au_hasard.seed = graine
 			for i in 60:
-				vue.avancer(1.0 / 30.0)
-			essais["marcher fait descendre de la dune"] = vue.zoom == 0.0
-			print("famille %d graine %d : plage de %d m en %.0f s, bornes %.2f à %.2f, départ %.2f" % [famille, graine, long, duree, b.x, b.y, depart])
+				vue.tourner(Vector2(au_hasard.randf_range(-400, 400), au_hasard.randf_range(-300, 300)))
+				vue.marche = Vector2.from_angle(au_hasard.randf() * TAU)
+				_marcher(vue, 3.0)
+				sauf = sauf and vue.permis(vue.pos) and vue.camera.position.y > vue._dune(vue.pos.x, vue.pos.y) + 2.0 and absf(vue.tangage) < 1.3
+			essais["promenade sans sortir ni traverser"] = sauf
+			print("famille %d graine %d : plage de %d m" % [famille, graine, (bouts[0] - bouts[1]) / vue.fp.serre_z])
 			for nom in essais:
 				if not essais[nom]:
 					echecs += 1
 					print("  ÉCHEC : ", nom)
 	print("Échecs : ", echecs)
 	quit(1 if echecs else 0)
+
+func _marcher(vue: VuePlage, s: float) -> void:
+	for i in int(s * 30.0):
+		vue.avancer(1.0 / 30.0)

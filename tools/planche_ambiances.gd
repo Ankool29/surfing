@@ -30,10 +30,13 @@ func _initialize() -> void:
 		j.vue.temps = 40.0
 		j.vue.avancer(0.0)
 		await _photo(nom, "plage", j.vue)
-		j.vue.zoom = -1.0      # la dune : sans elle, la palette n'aurait pas de sable
+		j.vue.pos.x = 52.0      # la dune : sans elle, la palette n'aurait pas de sable
 		j.vue.avancer(0.0)
 		await _photo(nom, "dune", j.vue)
-		j.vue.zoom = 0.0
+		j.vue.pos.x = 18.0
+		j.vue.cap = -0.5
+		j.vue.avancer(0.0)
+		await _photo(nom, "terre", j.vue)
 	j._b_libre.pressed.emit()
 	sc.spot.sim.H0 = 1.68
 	sc.spot.sim.T = 11.0

@@ -40,16 +40,16 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 - Plage : fond de sable vu à travers l'eau, dentelle d'écume, bout de vague coupé corrigé.
 
 ## D. Se balader sur la plage (ajout du joueur, fait en dernier)
-- Pendant le choix du spot, on marche le long du rivage pour regarder les vagues sous plusieurs angles ; le geste vertical garde la dune et les jumelles.
-- Un pouce : le tenir décalé de côté pour marcher (préféré à « pousser le décor », qui obligeait à glisser sans arrêt). Pas de bouton en plus. Le passage d'un spot à l'autre garde un geste ou un bouton distinct, à montrer sur maquette.
-- On marche sur le sable mouillé, à vitesse d'homme pressé (à régler : le trajet d'un bout à l'autre du spot ne doit pas ennuyer) ; petit balancement et bruit de pas.
-- Limites : les bouts de la plage du spot. La vague 3D et les images par seconde doivent tenir partout, pas seulement à la place actuelle.
-- Détail précis (geste, vitesse, bornes) proposé au joueur avant de coder cette partie.
+- À la première personne : on marche où l'on veut et on tourne la tête librement, pendant le choix du spot.
+- Pouce gauche : marcher par rapport au regard, de 2 à 9 m/s selon le décalage ; levé, on s'arrête. Pouce droit : tour complet, ciel et pieds.
+- Icône jumelles : zoom là où l'on regarde. « Autre spot » garde ses boutons.
+- Limites : l'eau aux chevilles, le haut de la dune, le pied des rochers, les bouts de la plage.
+- Léger balancement, bruit de pas.
 
 ## Avancement
 - A (surfeur) et B (ambiances) : dans le jeu, validés par le joueur le 2026-12-27.
 - C (eau) : maquette validée le 2026-12-27, dans le jeu, vagues appréciées sur le téléphone, 60 images/s. Fin des vagues près du sable adoucie, à confirmer.
-- D (balade) : validée puis codée le 2026-12-27, à confirmer sur le téléphone. Pouce tenu décalé pour marcher (2 à 9 m/s), levé pour s'arrêter ; 560 m de plage, 280 à 360 m à la pointe (pied des rochers) ; marcher depuis la dune fait redescendre. Réglages : `data/plage.json` (« pas »).
+- D (balade) : première version (un pouce, regard fixé sur la vague) essayée puis remplacée le 2026-12-27, à la demande du joueur, par une vue à la première personne : pouce gauche pour marcher, pouce droit pour tourner la tête, icône jumelles, dune à gravir à pied. Champ de vision 42° (25° avant), 11° aux jumelles. Côté terre refait : dune en relief, rides, traces, laisse de mer, arrière-pays. À confirmer sur le téléphone. Réglages : `data/plage.json` (« regard », « pas »).
 - Écart au cahier : PixelLab ne répondait pas (accès refusé), les ambiances ont été composées directement dans le moteur. Les palettes validées sont dans `art/reference/palettes/`, complétées de 8 nuances.
 
 ## Hors étape

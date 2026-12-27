@@ -8,11 +8,12 @@ signal retour_plage
 
 enum { PLAGE, SURF, VERDICT, LIBRE }
 
-enum {RIEN, MARCHE, LEVE}
-const SEUIL := 6.0           # unités d'écran avant que le geste compte
+const SEUIL := 4.0           # unités d'écran avant que le pouce fasse avancer
 
-var _geste := RIEN
+var _pied := -1              # doigt qui fait marcher (moitié gauche)
+var _tete := -1              # doigt qui tourne la tête (moitié droite)
 var _origine := Vector2.ZERO
+var _b_jumelles: Button
 var _repere: Control
 var etat := PLAGE
 var jour: Journee
@@ -63,7 +64,7 @@ func _init(taille: Vector2) -> void:
 	_titre.offset_top = 14
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_conseil = _texte(Vector2.ZERO, 8)
-	_conseil.text = "Garde le pouce décalé sur le côté pour marcher\nGlisse vers le haut pour les jumelles, vers le bas pour la dune"
+	_conseil.text = "Pouce gauche pour marcher, pouce droit pour tourner la tête\nJumelles à droite pour voir la vague de près"
 	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_conseil.offset_top = 34
 	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -93,6 +94,11 @@ func _init(taille: Vector2) -> void:
 	_b_libre.pressed.connect(func() -> void:
 		_passer(LIBRE)
 		libre.emit())
+	_b_jumelles = _bouton(self, "", icone_jumelles())
+	_b_jumelles.position = Vector2(taille.x - 28, 30)
+	_b_jumelles.gui_input.connect(func(e: InputEvent) -> void:      # au doigt : marche aussi pendant que l'autre pouce fait avancer
+		if e is InputEventScreenTouch and e.pressed:
+			vue.jumelles = not vue.jumelles)
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
 	_b_plage.pressed.connect(revenir)
@@ -167,6 +173,7 @@ func _passer(e: int) -> void:
 	_titre.visible = e == PLAGE
 	_bas.visible = e == PLAGE
 	_b_libre.visible = e == PLAGE
+	_b_jumelles.visible = e == PLAGE
 	_b_plage.visible = e == SURF
 	_points.visible = e == SURF
 	_profil.visible = e == SURF
@@ -277,31 +284,41 @@ func avancer(delta: float) -> void:
 	_aide -= delta
 	_titre.text = "%s  (%d sur %d)" % [jour.noms[i_spot], i_spot + 1, jour.spots.size()] if la else "En route vers la plage…"
 	_conseil.visible = etat == PLAGE and _aide > 0.0
+	_b_jumelles.modulate = Color("ffb060") if vue.jumelles else Color.WHITE
 	if _montre >= 0:
 		vue.avancer(delta)
 
-## Un pouce : le premier mouvement décide. De côté, on marche tant qu'il est tenu ; de haut en bas, jumelles ou dune.
+## Deux pouces : le gauche fait marcher tant qu'il est tenu décalé, le droit tourne la tête.
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		_lacher()
-		if e.pressed and etat == PLAGE:
+	if etat != PLAGE:
+		return
+	if e is InputEventScreenTouch:
+		if e.pressed and e.position.x < size.x * 0.5 and _pied < 0:
+			_pied = e.index
 			_origine = e.position
-	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and etat == PLAGE:
+		elif e.pressed and e.position.x >= size.x * 0.5 and _tete < 0:
+			_tete = e.index
+		elif not e.pressed and e.index == _pied:
+			_pied = -1
+			vue.marche = Vector2.ZERO
+		elif not e.pressed and e.index == _tete:
+			_tete = -1
+		_repere.queue_redraw()
+	elif e is InputEventScreenDrag and e.index == _pied:
 		var d: Vector2 = e.position - _origine
-		if _geste == RIEN and d.length() > SEUIL:
-			_geste = MARCHE if absf(d.x) > absf(d.y) else LEVE
-		if _geste == MARCHE:
-			if absf(d.x) > Pouce.RAYON:         # l'origine suit le pouce : demi-tour immédiat
-				_origine.x = e.position.x - signf(d.x) * Pouce.RAYON
-				d.x = signf(d.x) * Pouce.RAYON
-			vue.cote = signf(d.x) * maxf(absf(d.x) - SEUIL, 0.0) / (Pouce.RAYON - SEUIL)
-			_repere.queue_redraw()
-		elif _geste == LEVE:
-			vue.lever(-e.relative.y / size.y * 1.6)
+		if d.length() > Pouce.RAYON:            # l'origine suit le pouce : demi-tour immédiat
+			d = d.normalized() * Pouce.RAYON
+			_origine = e.position - d
+		var force := maxf(d.length() - SEUIL, 0.0) / (Pouce.RAYON - SEUIL)
+		vue.marche = Vector2(d.x, -d.y).normalized() * force
+		_repere.queue_redraw()
+	elif e is InputEventScreenDrag and e.index == _tete:
+		vue.tourner(e.relative)
 
 func _lacher() -> void:
-	_geste = RIEN
-	vue.cote = 0.0
+	_pied = -1
+	_tete = -1
+	vue.marche = Vector2.ZERO
 	_repere.queue_redraw()
 
 func _notification(quoi: int) -> void:
@@ -309,8 +326,20 @@ func _notification(quoi: int) -> void:
 		_lacher()                            # appel, écran éteint : le doigt levé ne nous parvient pas
 
 func _dessiner_repere() -> void:
-	if _geste == MARCHE:
-		Pouce.repere(_repere, _origine, Vector2(vue.cote, 0.0))
+	if _pied >= 0:
+		Pouce.repere(_repere, _origine, vue.marche)
+
+## Petite icône de jumelles (16 × 14 pixels).
+static func icone_jumelles() -> Texture2D:
+	var img := Image.create(16, 14, false, Image.FORMAT_RGBA8)
+	var clair := Color("f6dba4")
+	for x: int in [1, 9]:
+		img.fill_rect(Rect2i(x + 1, 2, 4, 4), clair)
+		img.fill_rect(Rect2i(x, 6, 6, 6), clair)
+		img.fill_rect(Rect2i(x + 1, 8, 4, 3), Color("2b7480"))
+		img.set_pixel(x + 1, 8, Color.WHITE)
+	img.fill_rect(Rect2i(7, 5, 2, 4), Color("e2bf86"))
+	return ImageTexture.create_from_image(img)
 
 ## Petite icône de plage : soleil, mer, sable (16 × 14 pixels).
 static func icone() -> Texture2D:

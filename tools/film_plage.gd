@@ -34,9 +34,11 @@ func _initialize() -> void:
 			sim.H0 = 1.75
 		vue.regler(spot, VuePlage.champs(spot, vue.fp))
 		if v[4] < 5.0:                           # 9 : laisser la place choisie par la vue
-			vue.regard = v[4]
+			vue.pos.y = -v[4] * vue.fp.marche_m
 		if v[5] < 5.0:
-			vue.zoom = v[5]
+			vue.pos.x = lerpf(9.0, 52.0, maxf(-v[5], 0.0))
+			vue.jumelles = v[5] > 0.0
+			vue._zoom = maxf(v[5], 0.0)
 		vue.temps = v[6]
 		vue.avancer(0.0)
 		if film != "":

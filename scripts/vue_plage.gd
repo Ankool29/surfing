@@ -1,4 +1,4 @@
-## Vue de la plage : on observe un spot depuis la dune. Les vagues viennent des champs de SpotSim.
+## Vue de la plage, à la première personne : on marche où l'on veut et on tourne la tête librement. Les vagues viennent des champs de SpotSim.
 class_name VuePlage
 extends SubViewport
 
@@ -15,13 +15,18 @@ var periode := 12.0
 var serie := Series.unie()          # taille de chaque vague, dans l'ordre d'arrivée
 var _embruns: MeshInstance3D
 var temps := 0.0
-var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
-var zoom := 0.0              # −1 en haut de la dune, 0 au bord de l'eau, 1 aux jumelles
+var pos := Vector2.ZERO      # où l'on est (x, z à l'écran ; 0 : le bord de l'eau, x > 0 : vers la dune)
+var cap := PI / 2.0          # radians : PI / 2 face au large, plus : vers la gauche
+var tangage := 0.0           # radians, > 0 vers le ciel
+var marche := Vector2.ZERO   # demandée par le pouce : x à droite, y en avant, longueur 1 au plus
+var jumelles := false
+var _zoom := 0.0             # 0 à l'œil nu, 1 aux jumelles
+var _v := Vector2.ZERO       # m/s, le long de x et z
+var _terre := PackedFloat32Array()   # hauteur de roche, rangée du sable
+var _bruit: Image
 var _surfeurs: Array[Node3D] = []
 var _spot: SpotSim
-var _bornes := Vector2(-1, 1) # jusqu'où l'on peut marcher
-var cote := 0.0              # −1 à 1 : sens et force demandés par le pouce
-var allure := 0.0            # m/s, > 0 vers la droite
+var allure := 0.0            # m/s
 var _foulee := 0.0           # nombre de pas faits
 var _balance := 0.0
 var _rivage := 600.0         # ligne d'eau, en mètres depuis le large de la grille
@@ -33,13 +38,17 @@ func _init(taille_ecran: Vector2) -> void:
 	size = Vector2i(roundi(h * taille_ecran.x / taille_ecran.y), h)
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var eau: Image = (load("res://art/vague3d/eau.png") as Texture2D).get_image()
+	eau.decompress()
+	eau.generate_mipmaps()
+	_bruit = eau
 	var mer := PlaneMesh.new()
 	mer.subdivide_width = 110
 	mer.subdivide_depth = 400
 	_ajouter(mer, "res://shaders/plage_mer.gdshader")
 	var terre := PlaneMesh.new()
-	terre.subdivide_width = 260
-	terre.subdivide_depth = 130
+	terre.subdivide_width = 250
+	terre.subdivide_depth = 140
 	_ajouter(terre, "res://shaders/plage_terre.gdshader")
 	_ajouter(_herbes(int(fp.herbes)), "res://shaders/plage_herbe.gdshader")
 	_ajouter(VueVague._gouttes(int(fp.gouttes)), "res://shaders/plage_embruns.gdshader")
@@ -49,9 +58,6 @@ func _init(taille_ecran: Vector2) -> void:
 	boite.size = Vector3.ONE * 6000.0
 	_ajouter(boite, "res://shaders/ciel3d.gdshader")
 	ciel = get_child(-1)
-	var eau: Image = (load("res://art/vague3d/eau.png") as Texture2D).get_image()
-	eau.decompress()
-	eau.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(eau)
 	for m in mats:
 		m.set_shader_parameter("eau", tex)
@@ -134,9 +140,23 @@ func _ajouter(mesh: Mesh, shader: String) -> void:
 	add_child(mi)
 	mats.append(mat)
 
-## Hauteur moyenne de la dune, comme dune() dans plage_terre.gdshader (sans ses irrégularités).
-static func _dune(x: float, z: float) -> float:
-	return 1.6 + smoothstep(27.0, 50.0, x) * lerpf(6.5, 13.6, smoothstep(2.0, 11.0, absf(z + 1.5)))
+## Relief sous nos pieds : même calcul que dune() dans plage_terre.gdshader.
+func _dune(x: float, z: float) -> float:
+	var n := _lis_bruit(z * 0.009, x * 0.012) - 0.5
+	var crete := lerpf(7.5, 14.0, smoothstep(0.35, 0.65, _lis_bruit(z * 0.0035 + 0.2, 0.71)))
+	return 1.6 * smoothstep(-1.0, 30.0, x) - 0.6 * smoothstep(3.0, -12.0, x) \
+		+ smoothstep(27.0 + n * 7.0, 50.0 + n * 6.0, x) * crete \
+		+ smoothstep(24.0, 40.0, x) * (_lis_bruit(z * 0.021, x * 0.021) - 0.5) * 2.6 \
+		- smoothstep(54.0, 78.0, x) * crete * 0.45
+
+## Canal A de la texture d'eau, lissé et répété comme le fait le shader.
+func _lis_bruit(u: float, v: float) -> float:
+	var t := _bruit.get_size()
+	var p := Vector2(u, v) * Vector2(t) - Vector2(0.5, 0.5)
+	var i := Vector2i(p.floor())
+	var f := p - p.floor()
+	var c := func(dx: int, dy: int) -> float: return _bruit.get_pixel(posmod(i.x + dx, t.x), posmod(i.y + dy, t.y)).a
+	return lerpf(lerpf(c.call(0, 0), c.call(1, 0), f.x), lerpf(c.call(0, 1), c.call(1, 1), f.x), f.y)
 
 ## Un triangle par brin ; UV.y = hauteur le long du brin, UV2 = (hasard, longueur).
 func _herbes(n: int) -> ArrayMesh:
@@ -145,10 +165,10 @@ func _herbes(n: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
-		var touffe := r.randi() % 90
+		var touffe := r.randi() % 420
 		var a := hash(touffe * 7 + 1) % 1000 / 1000.0
 		var b := hash(touffe * 13 + 5) % 1000 / 1000.0
-		var p := Vector3(lerpf(42.0, 53.0, a) + r.randfn(0, 0.35), 0.0, lerpf(-34.0, 34.0, b) + r.randfn(0, 0.5))
+		var p := Vector3(lerpf(39.0, 72.0, a * a) + r.randfn(0, 0.45), 0.0, lerpf(-170.0, 170.0, b) + r.randfn(0, 0.6))
 		p.y = _dune(p.x, p.z) - 0.15
 		var l := r.randf_range(0.6, 1.35)
 		st.set_uv2(Vector2(r.randf(), l))
@@ -293,7 +313,6 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))
 	var tb := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[1]))
 	var soleil := Ambiance.soleil(fp.soleil).rotated(Vector3.UP, deg_to_rad(orientation))
-	zoom = 0.0
 	var nz := spot.nz
 	# On se place un peu plus loin que la fin de la vague, et on la regarde venir.
 	_rivage = c[4]
@@ -304,18 +323,22 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 		var j := int(lerpf(r.debut, r.fin, 0.5))
 		place = lerpf(r.debut, r.fin, 0.8) + r.sens * fp.ecart_m / spot.dz
 		_cible = Vector2((spot.x_casse[j] - _rivage) * fp.serre_x, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z)
-	regard = clampf(-(place - 0.5 * (nz - 1)) * spot.dz * fp.serre_z / fp.marche_m, -1.0, 1.0)
-	_bornes = _promenade(c[1])
-	cote = 0.0
-	allure = 0.0
-	# Vague lointaine : on arrive en regardant déjà d'un peu plus près.
-	if spot.rides.size() > 0:
-		var loin := Vector2(fp.vues.eau.oeil[0], -regard * fp.marche_m).distance_to(_cible)
-		while zoom < 0.8:
-			var champ := lerpf(fp.vues.eau.champ, fp.vues.jumelles.champ, smoothstep(0.0, 1.0, zoom))
-			if spot.rides[0].H * fp.relief / loin * 0.5 * fp.hauteur_px / tan(deg_to_rad(champ * 0.5)) >= fp.taille_mini_px:
-				break
-			zoom += 0.05
+	var fond: PackedFloat32Array = (c[1] as PackedByteArray).to_float32_array()
+	_terre.resize(nz)
+	for j in nz:
+		_terre[j] = fond[fond.size() - (nz - j) * 4 + 1]
+	# Au bord de l'eau, tourné vers la vague ; un peu plus loin si la place est prise par les rochers.
+	pos = Vector2(9.0, clampf((place - 0.5 * (nz - 1)) * spot.dz * fp.serre_z, -fp.marche_m, fp.marche_m))
+	for k in range(1, 280):
+		if permis(pos):
+			break
+		pos.y = clampf(pos.y + (k if k % 2 else -k), -fp.marche_m, fp.marche_m)
+	cap = atan2(pos.x - _cible.x, pos.y - _cible.y)
+	tangage = -deg_to_rad(fp.regard.plongee)
+	marche = Vector2.ZERO
+	_v = Vector2.ZERO
+	jumelles = false
+	_zoom = 0.0
 	var v := Vector2.from_angle(deg_to_rad(spot.vent.direction)) * spot.vent.force
 	for m in mats:
 		m.set_shader_parameter("champ", ta)
@@ -356,47 +379,43 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 			var j: int = clampi(int(spot.rides[0].debut) + (i * 5) % 7 - 3, 0, nz - 1)
 			s.position = Vector3((spot.x_casse[j] - 68.0 - (i * 7) % 11 - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z + (i * 7) % 23 - 11)
 
-## Toute la plage, jusqu'au pied des rochers : on part de la place d'arrivée et on s'arrête à la première roche.
-func _promenade(fond: PackedByteArray) -> Vector2:
-	var f := fond.to_float32_array()
-	var nz := _spot.nz
-	var rang := f.size() - nz * 4             # la rangée du sable, sous nos pieds
-	var par_rangee: float = _spot.dz * fp.serre_z / fp.marche_m
-	var marge: float = fp.pas.marge_m * fp.serre_z / fp.marche_m
-	var bornes := Vector2(-1.0, 1.0)
-	for sens in [-1, 1]:
-		var j := clampi(roundi(0.5 * (nz - 1) - regard / par_rangee), 0, nz - 1)
-		while j >= 0 and j < nz:
-			if f[rang + j * 4 + 1] > fp.pas.roche_m:
-				var ici := -(j - 0.5 * (nz - 1)) * par_rangee
-				if sens > 0:                  # les rangées montent vers la gauche
-					bornes.x = clampf(ici + marge, -1.0, regard)
-				else:
-					bornes.y = clampf(ici - marge, regard, 1.0)
-				break
-			j += sens
-	return bornes
+## A-t-on le droit d'être là : de l'eau aux chevilles jusqu'en haut de la dune, sans entrer dans les rochers.
+func permis(q: Vector2) -> bool:
+	if q.x < fp.pas.large[0] or q.x > fp.pas.large[1] or absf(q.y) > fp.marche_m:
+		return false
+	for d: float in [-fp.pas.marge_m, 0.0, fp.pas.marge_m]:
+		if _terre[clampi(roundi((q.y / fp.serre_z + d) / _spot.dz + 0.5 * (_spot.nz - 1)), 0, _spot.nz - 1)] > fp.pas.roche_m:
+			return false
+	return true
 
-## Jumelles (vers 1) ou dune (vers −1), d'un geste vertical du doigt.
-func lever(montee: float) -> void:
-	zoom = clampf(zoom + montee, -1.0, 1.0)
+## Tourner la tête : glissement du doigt, en unités d'écran. Plus fin aux jumelles.
+func tourner(d: Vector2) -> void:
+	var r: Dictionary = fp.regard
+	var pas: float = deg_to_rad(r.sens_deg) * (camera.fov / r.champ)
+	cap = wrapf(cap - d.x * pas, -PI, PI)
+	tangage = clampf(tangage - d.y * pas, -deg_to_rad(r.bas_deg), deg_to_rad(r.haut_deg))
 
-## Un pas le long du rivage. cote : −1 à 1, la force et le sens demandés par le pouce.
+## Un pas dans le sens voulu, par rapport au regard. Contre un obstacle, on glisse le long.
 func _marcher(delta: float) -> void:
 	var p: Dictionary = fp.pas
-	var voulue := signf(cote) * lerpf(p.marche, p.course, absf(cote)) if cote != 0.0 else 0.0
-	allure = lerpf(allure, voulue, 1.0 - exp(-p.elan * delta))
-	if absf(allure) < 0.05:
-		allure = 0.0
-	var avant := regard
-	regard = clampf(regard + allure * delta * fp.serre_z / fp.marche_m, _bornes.x, _bornes.y)
-	if regard == avant:                      # arrêté, ou au bout de la plage
-		allure = 0.0
-	if allure != 0.0 and zoom < 0.0:         # en marchant, on redescend de la dune
-		zoom = minf(zoom + 1.2 * delta, 0.0)
-	var course := clampf((absf(allure) - p.marche) / (p.course - p.marche), 0.0, 1.0)
-	_balance = lerpf(_balance, lerpf(p.balance_m[0], p.balance_m[1], course) if allure != 0.0 else 0.0, 1.0 - exp(-8.0 * delta))
-	if allure != 0.0:
+	var m := marche.limit_length(1.0)
+	var voulue := Vector2.ZERO
+	if m != Vector2.ZERO:
+		voulue = (Vector2(cos(cap), -sin(cap)) * m.x + Vector2(-sin(cap), -cos(cap)) * m.y).normalized() * lerpf(p.marche, p.course, m.length())
+	_v = _v.lerp(voulue, 1.0 - exp(-p.elan * delta))
+	if _v.length() < 0.05:
+		_v = Vector2.ZERO
+	var avant := pos
+	var d := _v * delta * Vector2(fp.serre_x, fp.serre_z)
+	for essai: Vector2 in [d, Vector2(d.x, 0.0), Vector2(0.0, d.y)]:
+		if permis(pos + essai):
+			pos += essai
+			break
+	allure = ((pos - avant) / Vector2(fp.serre_x, fp.serre_z)).length() / delta if delta > 0.0 else 0.0
+	var marchant := allure > 0.3
+	var course := clampf((allure - p.marche) / (p.course - p.marche), 0.0, 1.0)
+	_balance = lerpf(_balance, lerpf(p.balance_m[0], p.balance_m[1], course) if marchant else 0.0, 1.0 - exp(-8.0 * delta))
+	if marchant:
 		var n := int(_foulee)
 		_foulee += lerpf(p.cadence[0], p.cadence[1], course) * delta
 		if int(_foulee) != n:
@@ -407,19 +426,12 @@ func avancer(delta: float) -> void:
 	_marcher(delta)
 	for m in mats:
 		m.set_shader_parameter("temps", temps)
-	var a: Dictionary = fp.vues.eau
-	var b: Dictionary = fp.vues.jumelles if zoom > 0.0 else fp.vues.dune
-	var k := smoothstep(0.0, 1.0, absf(zoom))
-	camera.fov = lerpf(a.champ, b.champ, k)
-	mats[3].set_shader_parameter("grain", lerpf(0.22, 0.12, maxf(zoom, 0.0)))
-	camera.position = Vector3(lerpf(a.oeil[0], b.oeil[0], k), lerpf(a.oeil[1], b.oeil[1], k), -regard * fp.marche_m * (1.0 if zoom > 0.0 else 1.0 - k))
-	if zoom < 0.0:                           # on gravit la dune, on ne la traverse pas
-		camera.position.y = maxf(camera.position.y, _dune(camera.position.x, camera.position.z) + 2.4)
-	camera.position.y += _balance * absf(sin(PI * _foulee)) * (1.0 - 0.7 * maxf(zoom, 0.0))      # on tient mieux les jumelles
-	# On marche le long de l'eau en gardant la vague des yeux.
-	var cap := atan2(camera.position.z - _cible.y, camera.position.x - _cible.x)
-	cap = clampf(cap, -deg_to_rad(fp.cap_max_deg), deg_to_rad(fp.cap_max_deg)) * (1.0 if zoom > 0.0 else 1.0 - 0.6 * k)
-	camera.rotation = Vector3(-deg_to_rad(lerpf(a.plongee, b.plongee, k)), PI / 2.0 - cap, 0.0)
+	_zoom = move_toward(_zoom, 1.0 if jumelles else 0.0, delta * 4.0)
+	camera.fov = lerpf(fp.regard.champ, fp.regard.jumelles, smoothstep(0.0, 1.0, _zoom))
+	mats[3].set_shader_parameter("grain", lerpf(0.26, 0.12, _zoom))
+	camera.position = Vector3(pos.x, maxf(_dune(pos.x, pos.y), 0.0) + fp.regard.hauteur, pos.y)
+	camera.position.y += _balance * absf(sin(PI * _foulee)) * (1.0 - 0.7 * _zoom)      # on tient mieux les jumelles
+	camera.rotation = Vector3(tangage, cap, 0.0)
 	ciel.position = camera.position
 	for s in _surfeurs:
 		if s.visible:

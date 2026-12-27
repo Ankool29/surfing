@@ -8,7 +8,8 @@ varying vec3 v_pos;
 
 void vertex() {
 	float u = 1.0 - UV.y;
-	vec2 v = vec2(mix(3.0, x_large, pow(u, 3.0)), (UV.x - 0.5) * mix(420.0, 3000.0, pow(u, 2.0)));
+	float c0 = UV.x * 2.0 - 1.0;      // les derniers rangs portent la mer jusqu'à l'horizon, des deux côtés
+	vec2 v = vec2(mix(3.0, x_large, pow(u, 3.0)), sign(c0) * (min(abs(c0) / 0.95, 1.0) * mix(210.0, 1500.0, u * u) + smoothstep(0.95, 1.0, abs(c0)) * 1700.0));
 	vec4 c, f;
 	vec4 o = onde(metres(v), c, f);
 	v_pos = vec3(v.x, o.x * relief * smoothstep(1.0, -6.0, v.x), v.y);
