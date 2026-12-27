@@ -1,6 +1,6 @@
 # Étape 12 — Les vrais spots du Finistère
 
-Statut : En cours — essai 1 (La Palue, Baie des Trépassés) approuvé par le joueur sur son téléphone le 2026-12-27, vagues courtes comprises. Reste : maquette de la carte, puis les autres spots du Finistère, la marée et la carte dans le jeu
+Statut : En cours — essai 1 (Lostmarc'h, Baie des Trépassés) approuvé par le joueur le 2026-12-27, vagues courtes comprises ; il a choisi de finir le Finistère avant les spots du monde (étape 13). Maquette de la carte envoyée, avis attendu ; aucun code de la carte avant
 
 ## Objectif
 Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.
@@ -52,13 +52,14 @@ Essai du 2026-12-27, hors du jeu : relevé Litto3D (grille de 5 m) donné tel qu
 3. Les autres spots, la marée et la carte dans le jeu → essai sur le téléphone.
 
 ## Résultat de l'essai 1 (2026-12-27)
+- **Erreur de nom corrigée** : ce qui est appelé « La Palue » dans ce cahier jusqu'ici est surtout la plage voisine de Lostmarc'h (48,2097° N ; La Palue est à 48,1994° N, d'après le géocodage de l'IGN). Le spot du jeu s'appelle désormais Lostmarc'h et sa recherche de pic s'y limite : 18 jours sur 40 à 6 s ou plus, médiane 5,3 s. La vraie La Palue reste à découper et à tester.
 - Deux des quatre spots du jour sont La Palue et la Baie des Trépassés, avec marée tirée au sort et houle d'ouest à nord-ouest pour eux seuls.
 - Sur 40 jours tirés : La Palue donne 6 s ou plus 13 jours (médiane 4,5 s, maximum 10 s) ; les Trépassés 7 jours (médiane 3,6 s, maximum 11 s). Plus court que les spots inventés.
 - Provisoire : écart de marée de chaque spot et niveau moyen de la mer mis à la main (2,9 m, 2,6 m, 0,5 m IGN69), à remplacer par les valeurs du Shom ; direction de houle par défaut (12° au nord de l'ouest, plus ou moins 16°), sans source pour l'instant ; pas d'abri par les îles.
 - La plage est resserrée : la largeur réelle du sable à marée basse n'est pas rendue.
 
 ## Hors étape
-Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (Hawaï a aussi des relevés libres), carnet, records et planches (étape 13).
+Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (étape 13), carnet, records et planches (étape 14).
 Les fonds inventés restent dans le mode libre.
 
 ## Critères de réussite (sur le téléphone)

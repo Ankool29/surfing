@@ -1,6 +1,6 @@
-# Étape 13 — La progression : records, carnet des spots, planches
+# Étape 14 — La progression : records, carnet des spots, planches
 
-Statut : En attente (2026-12-27) — passe après l'étape 12 (vrais spots) ; à relire et valider à ce moment-là, aucun code avant
+Statut : En attente (2026-12-27) — passe après les étapes 12 (Finistère) et 13 (monde) ; à relire et valider à ce moment-là, aucun code avant
 
 ## Objectif
 Que chaque journée laisse quelque chose : un record à battre, une côte qu'on apprend à connaître, une planche de plus à essayer.

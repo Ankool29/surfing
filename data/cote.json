@@ -5,13 +5,16 @@
 		"coefficient": [70.0, 22.0],
 		"limites": [25.0, 115.0]
 	},
-	"houle": {"direction": [12.0, 16.0], "limite": 35.0},
+	"houle": {
+		"direction": [12.0, 16.0],
+		"limite": 35.0
+	},
 	"rang_du_bord": 245,
 	"spots": {
-		"palue": {
+		"lostmarch": {
 			"demi_marnage": 2.9,
-			"places": [-160.0, 860.0, 60.0],
-			"nom": "La Palue",
+			"places": [-240.0, 480.0, 60.0],
+			"nom": "Lostmarc'h",
 			"orientation": 0.0,
 			"nx": 340,
 			"nz": 600,

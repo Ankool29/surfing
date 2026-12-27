@@ -18,7 +18,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 PAS, NX, NZ, LARGE = 5.0, 340, 600, 1000.0     # LARGE : mètres de mer devant le point de repère
 # longitude, latitude d'un point du rivage ; orientation : degrés dont la plage regarde au nord de l'ouest
 SPOTS = {
-    "palue": {"nom": "La Palue", "ou": (-4.5570, 48.2100), "orientation": 0.0, "dalles": ["0135_6820", "0135_6815"]},
+    "lostmarch": {"nom": "Lostmarc'h", "ou": (-4.5570, 48.2100), "orientation": 0.0, "dalles": ["0135_6820", "0135_6815"]},
     "trepasses": {"nom": "Baie des Trépassés", "ou": (-4.7080, 48.0498), "orientation": 10.0, "dalles": ["0125_6805", "0125_6800"]},
 }
 
