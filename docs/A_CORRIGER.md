@@ -8,7 +8,6 @@
 - Vue rapprochée : les vitesses ×3 et ×10 n'accélèrent pas la simulation (24 sous-pas maximum par image).
 - Vue rapprochée : avec beaucoup d'eau (≈ 80 000 particules), la simulation tourne un peu sous le temps réel (×0,8 sur le S25 Ultra).
 - Vue de face 3D : une seule vague à la fois ; la houle suivante ne se voit qu'au loin.
-- Vue de face 3D : les filets de lumière sur la face sont un peu réguliers sur les grosses houles.
 - Surfeur : en réglant très bas la houle, le tube est plus petit que lui ; il n'y est pas compté.
 - Spot : la crête est dessinée droite ; sa courbure par la réfraction n'est visible que sur la carte.
 - Spot : les bancs de sable donnent surtout des vagues douces, presque jamais de tube.
@@ -18,7 +17,9 @@
 - Plage : grosses et petites vagues cassent au même endroit ; au pic, la grosse casse bien plus au large.
 - Séries : en mode libre, toutes les vagues gardent la même taille (réglages).
 - Séries : le temps entre deux vagues au pic est raccourci à quelques secondes.
-- Plage : loin de la cassure, le raccord entre la vague 3D et la nappe se devine parfois sur l'épaule (petite marche).
+- Plage : le raccord entre la vague 3D et la nappe est fondu par tramage ; un semis de points se devine parfois sur l'épaule.
+- Plage : les surfeurs qui attendent au large ne font que quelques pixels, même aux jumelles.
+- Plage : au couchant, l'eau peu profonde tire encore sur le brun.
 - Son : dosages faits à la mesure, pas à l'oreille ; à régler avec les retours du joueur (`data/son.json`).
 - Son : la chute n'a pas de son sous l'eau, seulement un coup de vague.
 - Corrigé le 2026-12-27 : plantage sur téléphone après une à deux secondes de son. Godot 4.8 lit une image après la fin d'une boucle WAV (godot#126555) : garder `Son.QUEUE` en accord avec `tools/generer_sons.py`. Ne jamais changer à chaque image le volume d'un lecteur audio (godot#124217) : passer par un `AudioEffectAmplify`.

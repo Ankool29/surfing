@@ -46,6 +46,12 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 - Limites : les bouts de la plage du spot. La vague 3D et les images par seconde doivent tenir partout, pas seulement à la place actuelle.
 - Détail précis (geste, vitesse, bornes) proposé au joueur avant de coder cette partie.
 
+## Avancement
+- A (surfeur) et B (ambiances) : dans le jeu, validés par le joueur le 2026-12-27.
+- C (eau) : maquette validée le 2026-12-27, dans le jeu ; à confirmer sur le téléphone, images par seconde comprises.
+- D (balade) : geste, vitesse et bornes à valider avant de coder.
+- Écart au cahier : PixelLab ne répondait pas (accès refusé), les ambiances ont été composées directement dans le moteur. Les palettes validées sont dans `art/reference/palettes/`, complétées de 8 nuances.
+
 ## Hors étape
 Nuit, heure qui avance pendant la session, choix du surfeur dans un menu, oiseaux et décor vivant, changement de forme de la vague, progression, appli APK.
 
