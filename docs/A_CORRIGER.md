@@ -28,3 +28,4 @@
 - Corrigé le 2026-12-27 : grandes taches sombres à bords nets sur les vaguelettes du bord (`face` dans `plage_mer.gdshader`).
 - Balade : on ne laisse pas soi-même de traces dans le sable (celles qu'on voit font partie du décor) ; l'eau ne bouge pas autour des chevilles.
 - Balade : en plein soleil, les rides du sable restent discrètes.
+- Plage : la vue à la première personne coûte plus de calcul (mesuré sans carte graphique : +12 % face à la mer, +28 % en haut de la dune) ; à alléger si le téléphone passe sous 60 images/s.

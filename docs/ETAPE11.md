@@ -1,6 +1,6 @@
 # Étape 11 — L'image : ciels variés, vrai surfeur, eau plus belle
 
-Statut : En cours (cahier validé le 2026-12-27, avec la balade sur la plage ajoutée par le joueur)
+Statut : Terminée (2026-12-27, confirmée par le joueur sur son téléphone ; images par seconde de la dernière version de la plage non relevées)
 
 ## Objectif
 Que deux journées ne se ressemblent plus, que le surfeur ait l'air d'une personne, et que l'image fixe donne envie de jouer. Le style pixel art et la forme de la vague, validés, ne changent pas.
@@ -48,8 +48,8 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 
 ## Avancement
 - A (surfeur) et B (ambiances) : dans le jeu, validés par le joueur le 2026-12-27.
-- C (eau) : maquette validée le 2026-12-27, dans le jeu, vagues appréciées sur le téléphone, 60 images/s. Fin des vagues près du sable adoucie, à confirmer.
-- D (balade) : première version (un pouce, regard fixé sur la vague) essayée puis remplacée le 2026-12-27, à la demande du joueur, par une vue à la première personne : pouce gauche pour marcher, pouce droit pour tourner la tête, icône jumelles, dune à gravir à pied. Champ de vision 42° (25° avant), 11° aux jumelles. Côté terre refait : dune en relief, rides, traces, laisse de mer, arrière-pays. À confirmer sur le téléphone. Réglages : `data/plage.json` (« regard », « pas »).
+- C (eau) : maquette validée le 2026-12-27, dans le jeu, vagues appréciées sur le téléphone, 60 images/s. Fin des vagues près du sable adoucie, validée.
+- D (balade) : première version (un pouce, regard fixé sur la vague) essayée puis remplacée le 2026-12-27, à la demande du joueur, par une vue à la première personne : pouce gauche pour marcher, pouce droit pour tourner la tête, icône jumelles, dune à gravir à pied. Champ de vision 42° (25° avant), 11° aux jumelles. Côté terre refait : dune en relief, rides, traces, laisse de mer, arrière-pays. Validée par le joueur. Réglages : `data/plage.json` (« regard », « pas »).
 - Écart au cahier : PixelLab ne répondait pas (accès refusé), les ambiances ont été composées directement dans le moteur. Les palettes validées sont dans `art/reference/palettes/`, complétées de 8 nuances.
 
 ## Hors étape
