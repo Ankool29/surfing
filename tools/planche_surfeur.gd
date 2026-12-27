@@ -2,7 +2,7 @@
 ## TENUE (0, 1), DECOR (0 à 3).
 extends SceneTree
 
-const POSES := [["file", 0.25, 0.0, false], ["baissé", 0.95, 0.0, false], ["virage devant", 0.55, 20.0, false], ["virage derrière", 0.55, -20.0, false], ["tube", 1.0, 0.0, true], ["rame", 0.0, 0.0, false]]
+const POSES := [["file", 0.25, 0.0, false], ["baissé", 0.95, 0.0, false], ["virage devant", 0.55, 20.0, false], ["virage derrière", 0.55, -20.0, false], ["tube", 1.0, 0.0, true], ["rame", 0.0, 0.0, false], ["chute", 0.5, 0.0, false]]
 
 func _initialize() -> void:
 	var fv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json"))
@@ -43,7 +43,13 @@ func _initialize() -> void:
 			corps._leve = 0.0
 		for i in 60:
 			corps.actualiser(1.0 / 60.0)
+		if pose[0] == "chute":
+			s.etat = Surfeur.CHUTE
 		for angle in [0.5, 1.9, 3.6, 5.2]:
+			if pose[0] == "chute":
+				s.t_etat = angle * 0.17
+				for i in 14:
+					corps.actualiser(1.0 / 60.0)
 			cam.position = Vector3(sin(angle) * 3.6, 1.1, cos(angle) * 3.6)
 			cam.look_at(Vector3(0, 0.62, 0))
 			for i in 3:

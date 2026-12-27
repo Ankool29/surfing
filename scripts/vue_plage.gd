@@ -379,6 +379,8 @@ func vers_cassure(j: int) -> Vector3:
 
 ## Rang, dans la série, de la prochaine vague qui cassera à la rangée j.
 func prochaine(j: int) -> int:
+	if ligne.size() <= j * 4:                # plage pas encore affichée
+		return 0
 	return int(floorf((TAU * temps / periode - ligne[j * 4]) / TAU)) + 1
 
 func force_vent() -> float:
