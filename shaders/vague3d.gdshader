@@ -48,6 +48,7 @@ uniform vec4 echelle = vec4(0.5, 0.5, 2.0, 600.0);          // resserrement x et
 uniform float brume = 260.0;
 uniform float grain = 1.0;                                  // échelle des textures d'eau
 
+varying float v_la;          // vue de la plage : 1 = vague entière, 0 = la nappe a pris le relais
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_mat;             // écume, translucidité, ombre, abscisse de l'eau
@@ -109,6 +110,7 @@ struct Rang {
 	float avance;
 	float z;
 	float present;
+	float large;                // 1 : vague entière, 0 : la nappe a pris le relais côté large
 };
 
 Rang rang_plage(float z, float phi, float hasard) {
@@ -126,7 +128,8 @@ Rang rang_plage(float z, float phi, float hasard) {
 	Rang g;
 	g.x = (x - echelle.w) * echelle.x;
 	g.z = z;
-	g.present = smoothstep(-82.0, -64.0, b) * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
+	g.large = smoothstep(-82.0, -64.0, b);
+	g.present = g.large * (1.0 - smoothstep(58.0, 78.0, b)) * smoothstep(echelle.w - 40.0, echelle.w - 88.0, x);
 	if (g.present < 0.14) return g;
 	float casse = mix(texelFetch(ligne, ivec2(j, 1), 0).x, texelFetch(ligne, ivec2(j + 1, 1), 0).x, q);
 	float a = (phi - l.x) / omega / tf;
@@ -134,7 +137,7 @@ Rang rang_plage(float z, float phi, float hasard) {
 	g.a = mix(min(a, -2.5), a, casse);                         // l'épaule reste entière là où rien ne casse
 	g.cr = max(l.w, 0.0);
 	float v = textureLod(eau, vec2((z / echelle.y + 2.0 * (n - 1.0)) * 0.0021 + hasard * 0.37, hasard * 0.219), 0.0).a - 0.5;
-	g.h = l.z * echelle.z * (1.0 + 0.25 * v) * serie[int(mod(-hasard, 64.0) + 0.5) % 64] * g.present * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
+	g.h = l.z * echelle.z * (1.0 + 0.25 * v) * serie[int(mod(-hasard, 64.0) + 0.5) % 64] * mix(1.0, g.present, 0.5) * mix(1.0, exp(-max(b - 14.0, 0.0) / 30.0), casse);
 	vec2 o = ondule(z + hasard * 41.0) * mix(1.0, 0.55, smoothstep(-2.0, 1.0, g.a));
 	g.avance = o.x;
 	g.haut = mix(0.72, 1.0, exp(min(g.a + 1.5, 0.0) / 9.0)) * (1.0 + o.y);
@@ -146,6 +149,7 @@ vec3 pose(vec4 p, Rang g) {
 }
 
 void vertex() {
+	v_la = 1.0;
 	if (plage) {
 		int u = int(UV.x * float(nu - 1) + 0.5);
 		float z = (UV.y - 0.5) * float(textureSize(ligne, 0).x - 1) * 4.0 * echelle.y;
@@ -181,6 +185,7 @@ void vertex() {
 		v_pos = p;
 		v_n = nor;
 		v_mat = vec4(q0.z, q0.w, q1.x, arc);
+		v_la = g.large;
 		v_bout = (u >= 80 && u < 128) ? (1.0 - abs(float(u) - 103.5) / 23.5) * smoothstep(0.02, 0.25, g.a) * smoothstep(0.2, 0.35, g.cr) : 0.0;
 		v_haut = p.y / H;
 		v_u = float(u);
@@ -241,6 +246,11 @@ void fragment() {
 		int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
 		if (dist < loin - 0.45 && (float(b) + 0.5) / 16.0 < 0.80 * surfeur.w * smoothstep(1.5, 0.8, ecart)) discard;
 	}
+	if (plage) {   // fondu par tramage entre la vraie vague et la nappe
+		ivec2 q = ivec2(FRAGCOORD.xy) & ivec2(3);
+		int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
+		if ((float(b) + 0.5) / 16.0 > smoothstep(0.30, 0.98, v_la)) discard;
+	}
 	vec2 m = vec2(v_pos.z + z_monde, v_mat.w - c_onde * temps) * grain;   // l'eau est aspirée vers la crête
 	vec4 t1 = texture(eau, m * vec2(0.10, 0.055));
 	vec4 t2 = texture(eau, m * vec2(0.27, 0.13) + vec2(0.31, temps * 0.02));
@@ -257,19 +267,21 @@ void fragment() {
 
 	float trace = 0.0;
 	if (!plan_eau) {
+		float bulles = texture(eau, m * vec2(0.62, 0.34) + 0.2).b * 0.6 + texture(eau, m * vec2(1.7, 0.95)).b * 0.4;
 		for (int i = 0; i + 1 < n_sillage; i++) {
 			vec4 s0 = sillage[i];
 			vec4 s1 = sillage[i + 1];
 			vec2 ab = s1.xy - s0.xy;
 			float k = clamp(dot(m - s0.xy, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
 			float age = mix(s0.z, s1.z, k);
-			float largeur = 0.10 + 0.30 * age;
-			float d = length(m - s0.xy - ab * k) / largeur;
-			// Remous blanc sous la planche, qui s'élargit et se troue en vieillissant.
-			float force = mix(s0.w, s1.w, k) * (1.0 - age / 2.8);
-			trace = max(trace, force * (1.0 - d) * mix(1.25, 0.85, clamp(age * 1.5, 0.0, 1.0)));
+			float largeur = 0.07 + 0.24 * age;
+			float d = length(m - s0.xy - ab * k) / largeur + (0.5 - bulles) * 0.9 * min(age * 2.0, 1.0);   // bords déchirés
+			// Trait blanc sous la planche, puis deux filets d'écume qui s'écartent et une dentelle entre eux.
+			float force = mix(s0.w, s1.w, k) * (1.0 - age / 2.6);
+			float profil = mix(1.0 - d, max(0.62 * (1.0 - d), 1.0 - abs(d - 0.75) * 4.5), clamp(age * 2.5, 0.0, 1.0));
+			trace = max(trace, force * profil * mix(1.35, 0.92, clamp(age * 1.2, 0.0, 1.0)));
 		}
-		dense = max(dense, smoothstep(0.08, 0.26, trace - (1.0 - reseau) * 0.62));
+		dense = max(dense, smoothstep(0.0, 0.07, trace - (1.0 - bulles) * 1.25));
 	}
 
 	vec3 N = normalize(v_n);
@@ -301,13 +313,31 @@ void fragment() {
 	corps = mix(corps, a_eau_mince, smoothstep(0.35, 0.9, mince));
 	corps += a_eau_soleil * contre * pow(mince, 2.2);
 	// Filets d'eau étirés, aspirés vers la crête : ils dessinent le galbe de la face.
-	float filet = texture(eau, m * vec2(0.62, 0.036) + vec2(0.17, 0.0)).a * 0.6 + texture(eau, m * vec2(0.23, 0.018)).a * 0.4;
+	// Leur écartement varie le long de la crête, et ils ondulent un peu.
+	vec2 mf = m + vec2((texture(eau, m * vec2(0.031, 0.045)).a - 0.5) * 2.6, 0.0);
+	float filet = texture(eau, mf * vec2(0.47, 0.036) + vec2(0.17, 0.0)).a * 0.5 + texture(eau, mf * vec2(0.19, 0.018)).a * 0.5;
+	filet = mix(0.5, filet, 0.45 + 0.55 * smoothstep(0.35, 0.65, texture(eau, vec2(m.x * 0.017, 0.4)).a));
 	float galbe = smoothstep(0.06, 0.45, v_haut) * smoothstep(-0.2, 0.5, 1.0 - abs(v_n.y));
 	corps *= 1.0 + (filet - 0.5) * mix(0.4, 1.5, galbe) * (1.0 - 0.6 * clapot);
 	corps *= 1.0 + (k1.a - 0.5) * 1.1 * clapot;
 	corps += a_eau_filet * galbe * smoothstep(0.56, 0.72, filet);
 
 	vec3 c = mix(corps, reflet, fresnel * 0.85 * (1.0 - 0.75 * v_mat.z));
+	// Bas de la vague : le ciel s'y étire en longues traînées, et l'écume des vagues passées remonte avec l'eau.
+	if (!plan_eau) {
+		float bas = smoothstep(0.42, 0.02, v_haut) * (1.0 - v_mat.z) * (plage ? 0.5 : 1.0);
+		vec2 mb = vec2(m.x + (t3.a - 0.5) * 3.0, m.y);
+		float bande = texture(eau, mb * vec2(0.045, 0.30)).a * 0.65 + texture(eau, mb * vec2(0.11, 0.85) + 0.3).a * 0.35;
+		c = mix(c, mix(a_bas, a_milieu, 0.65), smoothstep(0.52, 0.64, bande) * bas * 0.34);
+		// Vue de la plage : le pied de la vague s'aplatit et prend peu à peu le reflet de l'eau devant elle.
+		if (plage) {
+			vec3 plat = reflect(-V, normalize(vec3(r.y * 0.25, 1.0, r.x * 0.25)));
+			plat.y = abs(plat.y) + 0.015;
+			c = mix(c, mix(a_eau_mi, ciel(plat, soleil, eau, temps, 0.5), 0.80), smoothstep(0.30, 0.04, v_haut + (bande - 0.5) * 0.5) * (1.0 - v_mat.z) * 0.9);
+		}
+		float veine = texture(eau, mb * vec2(0.075, 0.21) + 0.6).b * 0.55 + texture(eau, mb * vec2(0.30, 0.62)).b * 0.45;
+		dense = max(dense, smoothstep(0.0, 0.10, veine - 0.77 + 0.10 * (t1.a - 0.5)) * bas * 0.85);
+	}
 	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 220.0);
 	c += a_eclat * eclat * 1.6 * (1.0 - v_mat.z);
 	c *= 1.0 - 0.60 * v_mat.z;   // ombre dans le tube

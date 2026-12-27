@@ -15,7 +15,7 @@ var _embruns: MeshInstance3D
 var temps := 0.0
 var regard := 0.0            # −1 à 1, de gauche à droite : on marche au bord de l'eau en tournant la tête
 var zoom := 0.0              # −1 en haut de la dune, 0 au bord de l'eau, 1 aux jumelles
-var _surfeurs: Array[MeshInstance3D] = []
+var _surfeurs: Array[Node3D] = []
 var _spot: SpotSim
 var _bornes := Vector2(-1, 1) # jusqu'où l'on peut marcher
 var _rivage := 600.0         # ligne d'eau, en mètres depuis le large de la grille
@@ -56,35 +56,42 @@ func _init(taille_ecran: Vector2) -> void:
 	camera.near = 0.2
 	camera.far = 9000.0
 	add_child(camera)
-	var corps := CapsuleMesh.new()
-	corps.radius = 0.36
-	corps.height = 1.7      # un peu grands, pour rester visibles
-	var encre := StandardMaterial3D.new()
-	encre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	encre.albedo_color = Color("251b38")
-	var blanc := encre.duplicate()
-	blanc.albedo_color = Color("fff1d6")
 	for i in int(fp.surfeurs):
-		var s := MeshInstance3D.new()
-		s.mesh = corps
-		s.material_override = encre
-		add_child(s)
-		var planche := MeshInstance3D.new()
-		planche.mesh = corps
-		planche.material_override = blanc
-		planche.rotation = Vector3(PI / 2.0, 0.0, 0.0)
-		planche.scale = Vector3(0.5, 1.6, 0.35)
-		planche.position = Vector3(0.3, -0.45, 0.0)
-		s.add_child(planche)
-		var tete := MeshInstance3D.new()
+		_surfeurs.append(_assis(i))
+
+## Un surfeur assis sur sa planche, face au large ; un peu grand, pour rester visible.
+func _assis(i: int) -> Node3D:
+	var s := Node3D.new()
+	s.scale = Vector3.ONE * 1.6
+	add_child(s)
+	var noir := Color("1f2036")
+	var peau: Color = [Color("d99a6c"), Color("8a5638"), Color("f0b98c")][i % 3]
+	var cheveux: Color = [Color("2a1b1c"), Color("d8a44a"), Color("5a3222")][(i / 2) % 3]
+	var planche: Color = [Color("f7f1e0"), Color("f2c14e"), Color("e8683f"), Color("6fc3b8")][i % 4]
+	# couleur, position, taille, rotation (degrés) : des boules et des gélules étirées
+	for m: Array in [
+			[planche, Vector3(-0.35, 0.03, 0), Vector3(0.24, 1.15, 0.06), Vector3(0, 0, 76)],
+			[noir, Vector3(-0.17, 0.16, 0.17), Vector3(0.09, 0.26, 0.09), Vector3(35, 0, 100)],
+			[noir, Vector3(-0.17, 0.16, -0.17), Vector3(0.09, 0.26, 0.09), Vector3(-35, 0, 100)],
+			[noir, Vector3(0.0, 0.42, 0), Vector3(0.15, 0.36, 0.20), Vector3(0, 0, 8)],
+			[noir, Vector3(-0.10, 0.44, 0.22), Vector3(0.06, 0.28, 0.06), Vector3(0, 0, -25)],
+			[noir, Vector3(-0.10, 0.44, -0.22), Vector3(0.06, 0.28, 0.06), Vector3(0, 0, -25)],
+			[peau, Vector3(-0.07, 0.88, 0), Vector3(0.12, 0.15, 0.12), Vector3.ZERO],
+			[cheveux, Vector3(-0.04, 0.92, 0), Vector3(0.135, 0.14, 0.135), Vector3.ZERO]]:
 		var boule := SphereMesh.new()
-		boule.radius = 0.3
-		boule.height = 0.6
-		tete.mesh = boule
-		tete.material_override = encre
-		tete.position = Vector3(0.0, 1.05, 0.0)
-		s.add_child(tete)
-		_surfeurs.append(s)
+		boule.radial_segments = 10
+		boule.rings = 6
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = m[0]
+		boule.material = mat
+		var n := MeshInstance3D.new()
+		n.mesh = boule
+		n.position = m[1]
+		n.scale = m[2] * 2.0
+		n.rotation_degrees = m[3]
+		s.add_child(n)
+	return s
 
 ## La vague surfée (même forme, même eau, avec sa lèvre), répétée pour chaque crête du spot.
 func _creer_vagues() -> void:
@@ -338,13 +345,13 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 		# Lèvre ralentie : la plage est resserrée et la vague agrandie, le tube garde ainsi sa longueur.
 		mat_vague.set_shader_parameter("tf", sqrt(2.0 * H / SpotSim.G) * fp.ralenti_levre)
 		mat_vague.set_shader_parameter("huile", 1.0 - smoothstep(0.5, 3.0, spot.vent.force))
-	# Les surfeurs attendent au pic, un peu au large de la cassure.
+	# Les surfeurs attendent au large du pic, là où la houle n'est pas encore dessinée par la vague 3D.
 	for i in _surfeurs.size():
 		var s := _surfeurs[i]
 		s.visible = spot.rides.size() > 0
 		if s.visible:
 			var j: int = clampi(int(spot.rides[0].debut) + (i * 5) % 7 - 3, 0, nz - 1)
-			s.position = Vector3((spot.x_casse[j] - 14.0 - (i * 7) % 11 - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z + (i * 3) % 5)
+			s.position = Vector3((spot.x_casse[j] - 68.0 - (i * 7) % 11 - _rivage) * fp.serre_x, 0.0, (j - 0.5 * (nz - 1)) * spot.dz * fp.serre_z + (i * 7) % 23 - 11)
 
 ## Marcher (de côté) et monter ou descendre, d'un geste du doigt.
 func bouger(pas: float, montee: float) -> void:
@@ -370,7 +377,8 @@ func avancer(delta: float) -> void:
 	ciel.position = camera.position
 	for s in _surfeurs:
 		if s.visible:
-			s.position.y = _hauteur(s.position) * fp.relief + 0.5
+			s.position.y = _hauteur(s.position) * fp.relief
+			s.rotation = Vector3(0.0, sin(temps * 0.2 + s.position.z) * 0.5, sin(temps * 1.1 + s.position.z) * 0.06)
 
 ## De nous à la cassure de la rangée j, en vrais mètres, dans le repère de la caméra (x : à droite).
 func vers_cassure(j: int) -> Vector3:

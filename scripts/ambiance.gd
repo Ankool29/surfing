@@ -36,6 +36,10 @@ static func soleil(base: Array) -> Vector3:
 	var plat := Vector3(base[0], 0.0, base[2]).normalized().rotated(Vector3.UP, deg_to_rad(s[1]))
 	return plat * cos(h) + Vector3(0, sin(h), 0)
 
+static func couleur(cle: String) -> Color:
+	var c: Array = toutes[actuelle][cle]
+	return Color(c[0], c[1], c[2])
+
 static func palette() -> PackedVector3Array:
 	var couleurs := PackedVector3Array()
 	for ligne in FileAccess.get_file_as_string("res://data/palettes/%s.txt" % actuelle).split("\n", false):

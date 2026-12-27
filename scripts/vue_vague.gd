@@ -69,6 +69,7 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	surfeur = Surfeur.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur.json")), forme)
 	corps = CorpsSurfeur.new(surfeur)
 	add_child(corps)
+	corps.eventail.set_shader_parameter("eau", tex_eau)
 	fv_soleil = fv.soleil
 	eclairer()
 
@@ -124,8 +125,11 @@ func eclairer() -> void:
 	for mat: ShaderMaterial in mats + corps.mats:
 		mat.set_shader_parameter("soleil", Ambiance.soleil(fv_soleil))
 	corps.habiller(int(Ambiance.toutes[Ambiance.actuelle].tenue), Ambiance.decor)
-	var m: Array = Ambiance.toutes[Ambiance.actuelle].mousse_jour
-	(corps.gerbe.mesh as QuadMesh).material.albedo_color = Color(m[0], m[1], m[2])
+	var tons := Gradient.new()
+	tons.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	tons.offsets = [0.0, 0.25, 0.55]
+	tons.colors = [Ambiance.couleur("mousse_ombre"), Ambiance.couleur("mousse_mi"), Ambiance.couleur("mousse_jour")]
+	corps.gerbe.color_initial_ramp = tons
 
 ## Passage en pixel art d'une vue 3D : palette et tramage.
 static func materiau_pixel(taille: Vector2i) -> ShaderMaterial:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Une palette de 40 couleurs par ambiance, tirée des images avant palette (/tmp/brut_*.png, tools/planche_ambiances.gd).
+"""Une palette de 40 à 48 couleurs par ambiance, tirée des images avant palette (/tmp/brut_*.png, tools/planche_ambiances.gd).
 
-python3 tools/generer_palettes.py [nom…]   → data/palettes/<nom>.txt
+python3 tools/generer_palettes.py [nom…]   → data/palettes/<nom>.txt (un nom donné : palette refaite de zéro)
 Regroupement en espace OKLab (écarts proches de ceux que voit l'œil). Les couleurs du surfeur sont toujours présentes.
 """
 import glob, json, sys
@@ -18,7 +18,7 @@ retour = lambda l: np.clip(srgb((l @ np.linalg.inv(M2).T) ** 3 @ np.linalg.inv(M
 
 amb = json.load(open("data/ambiances.json"))
 SURFEUR = [((.80, .52, .37), "jps"), ((.80, .27, .25), "js"), ((.95, .52, .22), "j"), ((.17, .20, .31), "jo"), ((.20, .42, .48), "j")]
-for nom in sys.argv[1:] or [a for a in amb if a != "couchant"]:
+for nom in sys.argv[1:] or amb:
     a = amb[nom]
     fixes = []
     for c, tons in SURFEUR:
@@ -26,14 +26,21 @@ for nom in sys.argv[1:] or [a for a in amb if a != "couchant"]:
         t = {"j": c * j * 1.18, "p": c * (.7 * j + .3 * o), "s": c * o, "o": c * o}
         fixes += [np.clip(t[k], 0, 1) for k in tons]
     fixes = oklab(np.array(fixes))
+    garde = nom not in sys.argv[1:]                              # palette validée : gardée entière, complétée de 8 nuances
+    if garde:
+        base = open(f"art/reference/palettes/{nom}.txt").read().split()
+        fixes = oklab(np.array([[int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)] for h in base]))
     px = np.concatenate([np.asarray(Image.open(f).convert("RGB")).reshape(-1, 3)[::2] for f in sorted(glob.glob(f"/tmp/brut_{nom}_*.png"))]) / 255.0
     lab = oklab(px) * [1, 1.6, 1.6]
     # Les teintes rares (lumière dans la crête, tube) comptent autant que les grands aplats du ciel : un seul point par case.
     cle = np.unique(np.round(lab / .018).astype(int), axis=0, return_index=True, return_counts=True)
     pts, poids = lab[cle[1]], np.minimum(cle[2], 60) ** .5
     r = np.random.default_rng(4)
-    k = 40 - len(fixes)
+    k = 8 if garde else 40 - len(fixes)
     tir = pts[r.choice(len(pts), 24000, p=poids / poids.sum())]
+    if garde:
+        ecart = np.min(((tir[:, None] - (fixes * [1, 1.6, 1.6])[None]) ** 2).sum(-1), 1)
+        tir = tir[ecart > np.quantile(ecart, .80)]
     centres, _ = kmeans2(tir, k, minit="++", seed=4, iter=40)
     tout = np.vstack([centres / [1, 1.6, 1.6], fixes])
     tout = tout[np.argsort(tout[:, 0])]

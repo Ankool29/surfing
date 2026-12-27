@@ -8,11 +8,19 @@ const CUISSE := 0.43
 const TIBIA := 0.42
 const BRAS := 0.28
 const AVANT_BRAS := 0.27
+const DEPARTS := 32          # instants gardés pour la gerbe (gerbe3d.gdshader)
+const PAS_GERBE := 0.02
 
 var surfeur: Surfeur
 var mats: Array[ShaderMaterial] = []
 var planche: MeshInstance3D
-var gerbe: CPUParticles3D
+var gerbe: CPUParticles3D   # gouttes
+var eventail: ShaderMaterial # nappe d'eau lancée par le rail
+var _departs := PackedVector4Array()
+var _elans := PackedVector4Array()
+var _depuis := 0.0
+var _cote := 1.0
+var _jet := 0.0
 var _squelette := Skeleton3D.new()
 var _os: Array = []         # [nom, articulation de départ, d'arrivée], dans l'ordre du fichier
 var _axe := Vector3.UP
@@ -43,20 +51,23 @@ func _init(s: Surfeur) -> void:
 	habiller(0, 0)
 
 	gerbe = CPUParticles3D.new()
-	gerbe.amount = 170
-	gerbe.lifetime = 0.65
+	gerbe.amount = 220
+	gerbe.lifetime = 0.5
 	gerbe.emitting = false
 	gerbe.local_coords = false
 	gerbe.spread = 24.0
 	gerbe.gravity = Vector3(0, -9.8, 0)
-	gerbe.scale_amount_min = 0.5
-	gerbe.scale_amount_max = 1.4
+	gerbe.scale_amount_min = 0.35
+	gerbe.scale_amount_max = 1.0
+	gerbe.scale_amount_curve = Curve.new()
+	gerbe.scale_amount_curve.add_point(Vector2(0.0, 1.0))
+	gerbe.scale_amount_curve.add_point(Vector2(1.0, 0.25))
 	var goutte := QuadMesh.new()
-	goutte.size = Vector2.ONE * 0.055
+	goutte.size = Vector2.ONE * 0.030
 	var mg := StandardMaterial3D.new()
 	mg.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mg.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mg.albedo_color = Color("fbe3b8")
+	mg.vertex_color_use_as_albedo = true     # trois tons, donnés par eclairer()
 	mg.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER      # pas de gros carrés devant la caméra
 	mg.distance_fade_min_distance = 2.2
 	mg.distance_fade_max_distance = 3.2
@@ -64,6 +75,19 @@ func _init(s: Surfeur) -> void:
 	gerbe.mesh = goutte
 	gerbe.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	add_child(gerbe)
+	_departs.resize(DEPARTS)
+	_elans.resize(DEPARTS)
+	var toile := PlaneMesh.new()
+	toile.subdivide_width = DEPARTS - 2
+	toile.subdivide_depth = 7
+	eventail = ShaderMaterial.new()
+	eventail.shader = load("res://shaders/gerbe3d.gdshader")
+	var nappe := MeshInstance3D.new()
+	nappe.mesh = toile
+	nappe.material_override = eventail
+	nappe.top_level = true
+	nappe.custom_aabb = gerbe.custom_aabb
+	add_child(nappe)
 
 ## Tenue : 0 short, 1 combinaison. Décor de planche : 0 à 3.
 func habiller(tenue: int, decor: int) -> void:
@@ -151,6 +175,7 @@ func actualiser(delta: float) -> void:
 	droite = avant.cross(haut).normalized()
 	var o := s.p + s.n * 0.05
 	if s.etat == Surfeur.CHUTE:
+		_lancer(delta, s.p, Vector3.ZERO, 0.0)
 		_chute(delta)
 		return
 	_p_chute = s.p + s.n * 0.6
@@ -178,12 +203,35 @@ func actualiser(delta: float) -> void:
 
 	var fort := minf(absf(s.virage), 30.0)
 	gerbe.emitting = s.etat == Surfeur.DEBOUT and fort > 10.5 and s.v.length() > 2.0
+	var cote := -1.0 if s.virage > 0.0 else 1.0
+	if cote != _cote and _jet < 0.02:
+		_cote = cote              # l'eau s'éteint d'un côté avant de partir de l'autre
+	var vise := smoothstep(6.0, 17.0, fort) if cote == _cote and s.etat == Surfeur.DEBOUT and s.v.length() > 2.0 else 0.0
+	_jet = move_toward(_jet, vise, delta * 7.0)
+	var dehors := _cote * droite
 	if gerbe.emitting:
-		var dehors := -signf(s.virage) * droite
 		gerbe.global_position = s.p - avant * 0.55 + dehors * 0.18 + s.n * 0.08
 		gerbe.direction = (dehors + s.n * 0.8 - avant * 0.35).normalized()
 		gerbe.initial_velocity_min = fort * 0.10
 		gerbe.initial_velocity_max = fort * 0.27
+	# Toujours au rail, même sans force : la nappe ne s'étire pas depuis un ancien départ.
+	_lancer(delta, s.p - avant * 0.35 + dehors * 0.20 + s.n * 0.02, (dehors + s.n * 1.0 - avant * 0.35).normalized() * fort * 0.25, _jet)
+
+## Un départ d'eau toutes les PAS_GERBE secondes ; les anciens vieillissent.
+func _lancer(delta: float, ou: Vector3, elan: Vector3, force: float) -> void:
+	_depuis += delta
+	for i in DEPARTS:
+		_elans[i].w += delta
+	while _depuis >= PAS_GERBE:
+		_depuis -= PAS_GERBE
+		for i in range(DEPARTS - 1, 0, -1):
+			_departs[i] = _departs[i - 1]
+			_elans[i] = _elans[i - 1]
+		_departs[0] = Vector4(ou.x, ou.y, ou.z, force)
+		_elans[0] = Vector4(elan.x, elan.y, elan.z, _depuis)
+	eventail.set_shader_parameter("depart", _departs)
+	eventail.set_shader_parameter("elan", _elans)
+	eventail.set_shader_parameter("tete", _temps)
 
 ## Membre complet : milieu (genou, coude) et sens du pli.
 func _membre(j: Dictionary, milieu: String, bout: String, racine: Vector3, l1: float, l2: float, cote: Vector3) -> void:

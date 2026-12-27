@@ -47,8 +47,13 @@ void fragment() {
 	R.y = abs(R.y) + 0.015;
 	vec3 reflet = ciel(normalize(R), soleil, eau, temps, 0.5);
 	// Corps de l'eau : bleu nuit au large, turquoise sur les hauts-fonds, vert lumineux dans la face mince.
-	float bas = exp(-f.x * 0.55) * (1.0 - loin);
+	// Soleil rasant : la lumière glisse sur l'eau et n'éclaire presque plus le fond.
+	float entre = mix(0.12, 1.0, smoothstep(0.08, 0.40, soleil.y));
+	float bas = exp(-f.x * 0.55) * (1.0 - loin) * mix(0.35, 1.0, entre);
 	vec3 corps = mix(a_eau_fond, a_eau_mi * 1.1, bas);
+	// Au bord, le sable se voit à travers l'eau, avec les rides de lumière.
+	float clair = 0.75 * entre * exp(-f.x * 1.1) * (1.0 - face) * smoothstep(110.0, 40.0, dist);
+	corps = mix(corps, a_sable_jour * mix(vec3(1.0), a_eau_mince, 0.55) * (0.80 + 0.5 * smoothstep(0.50, 0.62, t2.a)), clair);
 	float mince = face * smoothstep(0.35, 1.0, o.x / max(H, 0.1));
 	corps = mix(corps, a_eau_fond * 0.9, face * 0.8);
 	corps = mix(corps, a_eau_mince, mince * 0.85);
@@ -57,7 +62,7 @@ void fragment() {
 	float filet = texture(eau, vec2(m.y * 0.085 + 0.2, haut * 0.10 - temps * 0.05)).a * 0.6 + texture(eau, vec2(m.y * 0.23, haut * 0.16 - temps * 0.08)).a * 0.4;
 	corps *= 1.0 + (filet - 0.5) * 1.9 * face * (1.0 - 0.5 * clapot);
 	corps += a_eau_filet * face * smoothstep(0.54, 0.70, filet) * smoothstep(0.15, 0.6, haut);
-	vec3 col = mix(corps, reflet, fresnel * mix(0.85, 0.35, face));
+	vec3 col = mix(corps, reflet, fresnel * mix(0.85, 0.35, face) * (1.0 - 0.30 * clair));
 	// Chemin de lumière sous le soleil.
 	float az = dot(normalize(vers.xz), normalize(soleil.xz));
 	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 60.0);
@@ -80,6 +85,11 @@ void fragment() {
 	col = mix(col, a_eau_fond * 0.5, tube * 0.85);
 	float lisere = nappe * smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(320.0, 150.0, dist);
 	dense = max(dense, lisere * 0.8);
+	// Dentelle laissée par les vagues passées : de longs filets qui dérivent vers le sable.
+	vec2 md = vec2(q.x + (t1.a - 0.5) * 9.0, q.y - temps * 0.35);
+	float lacet = texture(eau, md * vec2(0.034, 0.050)).b * 0.6 + texture(eau, md * vec2(0.11, 0.15) + 0.3).b * 0.4;
+	float ou = smoothstep(0.42, 0.62, texture(eau, md * vec2(0.006, 0.011) + 0.15).a) * smoothstep(-130.0, -60.0, v.x / serre) * (1.0 - face);
+	dense = max(dense, smoothstep(0.0, 0.10, lacet - 0.84 + 0.34 * ou) * 0.9 * step(0.01, ou));
 	// Moutons du vent de mer.
 	float mouton = smoothstep(0.0, 0.14, textureLod(eau, (q - der) * vec2(0.034, 0.10), 0.0).a - mix(1.0, 0.57, clapot));
 	dense = max(dense, smoothstep(0.0, 0.16, reseau - (1.0 - mouton * 0.70)));
