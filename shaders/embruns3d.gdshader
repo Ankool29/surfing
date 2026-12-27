@@ -1,6 +1,7 @@
 // Embruns : chaque goutte est un tir balistique calculé d'après l'heure (aucun état à garder).
 // 60 % arrachés à la crête par le vent de terre, 40 % projetés là où la lèvre s'abat.
 shader_type spatial;
+#include "res://shaders/ambiance.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float temps;
 uniform float H = 2.2;
@@ -60,5 +61,5 @@ void vertex() {
 
 void fragment() {
 	if (v_a < 0.15 + 0.5 * v_l) discard;
-	ALBEDO = pow(mix(vec3(1.0, 0.70, 0.42), vec3(1.0, 0.92, 0.78), v_l), vec3(2.2));   // couleurs écrites en sRGB
+	ALBEDO = pow(mix(mix(a_mousse_mi, a_mousse_jour, 0.5), a_mousse_jour, v_l), vec3(2.2));   // couleurs écrites en sRGB
 }

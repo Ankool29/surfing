@@ -26,3 +26,118 @@ pointing/emulate_touch_from_mouse=true
 
 renderer/rendering_method="mobile"
 textures/canvas_textures/default_texture_filter=0
+
+[shader_globals]
+
+a_horizon={
+"type": "vec3",
+"value": Vector3(0.99, 0.66, 0.3)
+}
+a_bas={
+"type": "vec3",
+"value": Vector3(0.89, 0.38, 0.23)
+}
+a_milieu={
+"type": "vec3",
+"value": Vector3(0.56, 0.25, 0.33)
+}
+a_zenith={
+"type": "vec3",
+"value": Vector3(0.25, 0.19, 0.37)
+}
+a_halo={
+"type": "vec3",
+"value": Vector3(0.55, 0.3025, 0.099)
+}
+a_nuage_ombre={
+"type": "vec4",
+"value": Vector4(0.36, 0.2, 0.36, 0.75)
+}
+a_nuage_jour={
+"type": "vec4",
+"value": Vector4(1.0, 0.64, 0.33, 0.6)
+}
+a_nuages={
+"type": "vec4",
+"value": Vector4(0.47, 0.6, 0.55, 1.5)
+}
+a_disque={
+"type": "vec4",
+"value": Vector4(1.0, 0.95, 0.76, 0.99845)
+}
+a_eau_fond={
+"type": "vec3",
+"value": Vector3(0.055, 0.145, 0.235)
+}
+a_eau_mi={
+"type": "vec3",
+"value": Vector3(0.075, 0.3, 0.36)
+}
+a_eau_mince={
+"type": "vec3",
+"value": Vector3(0.17, 0.53, 0.47)
+}
+a_eau_soleil={
+"type": "vec3",
+"value": Vector3(0.75, 0.375, 0.105)
+}
+a_eau_filet={
+"type": "vec3",
+"value": Vector3(0.05, 0.2, 0.2)
+}
+a_eclat={
+"type": "vec3",
+"value": Vector3(1.0, 0.72, 0.4)
+}
+a_mousse_ombre={
+"type": "vec3",
+"value": Vector3(0.27, 0.25, 0.42)
+}
+a_mousse_mi={
+"type": "vec3",
+"value": Vector3(0.72, 0.6, 0.62)
+}
+a_mousse_jour={
+"type": "vec3",
+"value": Vector3(1.0, 0.86, 0.66)
+}
+a_mousse_contre={
+"type": "vec3",
+"value": Vector3(0.62, 0.3, 0.08)
+}
+a_brume={
+"type": "vec4",
+"value": Vector4(0.72, 0.66, 0.78, 1.0)
+}
+a_corps_jour={
+"type": "vec3",
+"value": Vector3(1.0, 0.86, 0.66)
+}
+a_corps_ombre={
+"type": "vec3",
+"value": Vector3(0.5, 0.42, 0.62)
+}
+a_corps_lisere={
+"type": "vec3",
+"value": Vector3(1.0, 0.6, 0.26)
+}
+a_sable_ombre={
+"type": "vec3",
+"value": Vector3(0.36, 0.22, 0.34)
+}
+a_sable_jour={
+"type": "vec3",
+"value": Vector3(0.93, 0.62, 0.42)
+}
+a_roche_ombre={
+"type": "vec3",
+"value": Vector3(0.14, 0.1, 0.2)
+}
+a_roche_jour={
+"type": "vec3",
+"value": Vector3(0.62, 0.36, 0.33)
+}
+a_pluie={
+"type": "float",
+"value": 0.0
+}

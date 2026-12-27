@@ -21,7 +21,7 @@ var _p_chute := Vector3.ZERO
 var _v_chute := Vector3.ZERO
 var _temps := 0.0
 
-func _init(s: Surfeur, soleil: Vector3) -> void:
+func _init(s: Surfeur) -> void:
 	surfeur = s
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur3d.json"))
 	_os = d.os
@@ -40,8 +40,6 @@ func _init(s: Surfeur, soleil: Vector3) -> void:
 	corps.skeleton = NodePath("..")
 	planche = _piece(_maillage(f, false), true)
 	add_child(planche)
-	for m in mats:
-		m.set_shader_parameter("soleil", soleil)
 	habiller(0, 0)
 
 	gerbe = CPUParticles3D.new()

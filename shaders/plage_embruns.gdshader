@@ -1,5 +1,6 @@
 // Embruns vus de loin : gouttes tirées le long de la ligne de cassure, visibles quand une crête y passe.
 shader_type spatial;
+#include "res://shaders/ambiance.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/plage_champ.gdshaderinc"
 uniform float grain = 0.3;
@@ -48,5 +49,5 @@ void vertex() {
 }
 void fragment() {
 	if (v_a < 0.25) discard;
-	ALBEDO = pow(vec3(1.0, 0.88, 0.72), vec3(2.2));
+	ALBEDO = pow(a_mousse_jour, vec3(2.2));
 }

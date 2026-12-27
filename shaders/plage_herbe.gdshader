@@ -1,5 +1,6 @@
 // Herbes de la dune : couchées par le vent, agitées par les rafales.
 shader_type spatial;
+#include "res://shaders/ambiance.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D eau : repeat_enable, filter_linear_mipmap;
 uniform float temps;
@@ -18,7 +19,7 @@ void vertex() {
 	v_t = UV2.x;
 }
 void fragment() {
-	vec3 c = mix(vec3(0.13, 0.09, 0.19), vec3(0.42, 0.28, 0.27), v_h);
-	c = mix(c, vec3(0.98, 0.70, 0.38), smoothstep(0.55, 1.0, v_h) * (0.35 + 0.65 * fract(v_t * 13.7)));
+	vec3 c = mix(a_roche_ombre, a_roche_jour * vec3(0.72, 0.85, 0.62), v_h);
+	c = mix(c, a_sable_jour, smoothstep(0.55, 1.0, v_h) * (0.35 + 0.65 * fract(v_t * 13.7)));
 	ALBEDO = pow(c, vec3(2.2));
 }

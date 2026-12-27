@@ -48,21 +48,21 @@ void fragment() {
 	vec3 reflet = ciel(normalize(R), soleil, eau, temps, 0.5);
 	// Corps de l'eau : bleu nuit au large, turquoise sur les hauts-fonds, vert lumineux dans la face mince.
 	float bas = exp(-f.x * 0.55) * (1.0 - loin);
-	vec3 corps = mix(vec3(0.055, 0.145, 0.235), vec3(0.10, 0.36, 0.38), bas);
+	vec3 corps = mix(a_eau_fond, a_eau_mi * 1.1, bas);
 	float mince = face * smoothstep(0.35, 1.0, o.x / max(H, 0.1));
-	corps = mix(corps, vec3(0.05, 0.13, 0.20), face * 0.8);
-	corps = mix(corps, vec3(0.20, 0.55, 0.47), mince * 0.85);
+	corps = mix(corps, a_eau_fond * 0.9, face * 0.8);
+	corps = mix(corps, a_eau_mince, mince * 0.85);
 	// Filets d'eau aspirés vers la crête : ils dessinent le galbe, comme dans la vague surfée.
 	float haut = o.x / max(H, 0.1);
 	float filet = texture(eau, vec2(m.y * 0.085 + 0.2, haut * 0.10 - temps * 0.05)).a * 0.6 + texture(eau, vec2(m.y * 0.23, haut * 0.16 - temps * 0.08)).a * 0.4;
 	corps *= 1.0 + (filet - 0.5) * 1.9 * face * (1.0 - 0.5 * clapot);
-	corps += vec3(0.05, 0.20, 0.20) * face * smoothstep(0.54, 0.70, filet) * smoothstep(0.15, 0.6, haut);
+	corps += a_eau_filet * face * smoothstep(0.54, 0.70, filet) * smoothstep(0.15, 0.6, haut);
 	vec3 col = mix(corps, reflet, fresnel * mix(0.85, 0.35, face));
 	// Chemin de lumière sous le soleil.
 	float az = dot(normalize(vers.xz), normalize(soleil.xz));
 	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 60.0);
 	float route = smoothstep(0.985, 1.0, az);
-	col += vec3(1.0, 0.62, 0.28) * (eclat * 0.9 + route * smoothstep(0.52, 0.70, t2.a * 0.5 + t1.a * 0.5 + route * 0.06) * 0.55) * (1.0 - face) * (1.0 - smoothstep(0.08, 0.30, abs(ex) * relief / (2.0 * d)));
+	col += a_eclat * 0.9 * (eclat * 0.9 + route * smoothstep(0.52, 0.70, t2.a * 0.5 + t1.a * 0.5 + route * 0.06) * 0.55) * (1.0 - face) * (1.0 - smoothstep(0.08, 0.30, abs(ex) * relief / (2.0 * d)));
 
 	// Mousse : la lèvre et le rouleau, puis la dentelle laissée derrière, que la vague suivante efface.
 	float reseau = t1.b * 0.4 + t2.b * 0.6;
@@ -77,7 +77,7 @@ void fragment() {
 	// Tube : ombre sous la lèvre juste après la cassure, liseré clair sur la crête qui va casser.
 	float tube = nappe * ouverte * cass * smoothstep(0.35, 1.0, c.w) * smoothstep(0.3 * H, 0.8 * H, s) * smoothstep(2.0 * H + 1.5, 1.0 * H, s);
 	dense *= 1.0 - 0.85 * tube;
-	col = mix(col, vec3(0.05, 0.06, 0.13), tube * 0.85);
+	col = mix(col, a_eau_fond * 0.5, tube * 0.85);
 	float lisere = nappe * smoothstep(-20.0, 0.0, c.z) * (1.0 - cass) * smoothstep(1.2, 0.0, abs(s + 0.3)) * smoothstep(320.0, 150.0, dist);
 	dense = max(dense, lisere * 0.8);
 	// Moutons du vent de mer.
@@ -86,11 +86,11 @@ void fragment() {
 
 	float lum = clamp(dot(N, normalize(soleil + vec3(0.35, 0.75, 0.0))) * 0.7 + 0.30, 0.0, 1.0) * (0.72 + 0.5 * t2.b);
 	lum *= mix(1.0, 0.60, smoothstep(0.0, 1.2 * H + 1.0, s) * cass);        // le devant du rouleau est à l'ombre
-	vec3 mousse = mix(vec3(0.33, 0.29, 0.47), vec3(0.76, 0.64, 0.66), smoothstep(0.10, 0.45, lum));
-	mousse = mix(mousse, vec3(1.0, 0.88, 0.70), smoothstep(0.42, 0.75, lum));
+	vec3 mousse = mix(a_mousse_ombre, a_mousse_mi, smoothstep(0.10, 0.45, lum));
+	mousse = mix(mousse, a_mousse_jour, smoothstep(0.42, 0.75, lum));
 	col = mix(col, mousse, dense * 0.96);
 
 	vec3 horizon = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);
-	col = mix(col, horizon * vec3(0.78, 0.70, 0.78), 0.85 * (1.0 - exp(-pow(dist / 1100.0, 1.4))));
+	col = mix(col, horizon * a_brume.rgb, 0.85 * (1.0 - exp(-pow(dist * a_brume.a / 1100.0, 1.4))));
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 }

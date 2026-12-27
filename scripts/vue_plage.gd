@@ -279,7 +279,7 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 	periode = spot.sim.T
 	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))
 	var tb := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[1]))
-	var soleil := Vector3(fp.soleil[0], fp.soleil[1], fp.soleil[2]).normalized().rotated(Vector3.UP, deg_to_rad(orientation))
+	var soleil := Ambiance.soleil(fp.soleil).rotated(Vector3.UP, deg_to_rad(orientation))
 	zoom = 0.0
 	var nz := spot.nz
 	# On se place un peu plus loin que la fin de la vague, et on la regarde venir.

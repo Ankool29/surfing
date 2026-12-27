@@ -24,7 +24,7 @@ func _initialize() -> void:
 	cam.fov = 30.0
 	vue.add_child(cam)
 	var s := vv.surfeur
-	var corps := CorpsSurfeur.new(s, Vector3(-0.93, 0.17, -0.33).normalized())
+	var corps := CorpsSurfeur.new(s)
 	vue.add_child(corps)
 	corps.habiller(int(OS.get_environment("TENUE")), int(OS.get_environment("DECOR")))
 	var k := 0

@@ -12,6 +12,6 @@ void vertex() { dir = VERTEX; }
 void fragment() {
 	vec3 d = normalize(dir);
 	vec3 c = ciel(d, soleil, eau, temps, 1.0);
-	c = mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.99845, 0.9987, dot(d, soleil)));
+	c = mix(c, a_disque.rgb, smoothstep(a_disque.a, a_disque.a + 0.00025, dot(d, soleil)));
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));   // couleurs écrites en sRGB
 }

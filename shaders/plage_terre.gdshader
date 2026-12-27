@@ -49,18 +49,18 @@ void fragment() {
 	N = normalize(N + vec3(t.g + t2.g - 1.0, 0.0, t.r + t2.r - 1.0) * 0.35);
 	float lum = clamp(dot(N, normalize(soleil + vec3(0.0, 0.32, 0.0))), 0.0, 1.0);
 	bool en_mer = r0 > 0.5;
-	vec3 sable = mix(vec3(0.36, 0.22, 0.34), vec3(0.93, 0.62, 0.42), smoothstep(0.05, 0.75, lum));
-	vec3 rocher = mix(vec3(0.14, 0.10, 0.20), vec3(0.62, 0.36, 0.33), smoothstep(0.25, 0.95, lum));
-	rocher = mix(rocher, vec3(0.20, 0.30, 0.24), smoothstep(0.55, 0.75, t.a) * smoothstep(3.5, 6.0, v_pos.y) * 0.8);
+	vec3 sable = mix(a_sable_ombre, a_sable_jour, smoothstep(0.05, 0.75, lum));
+	vec3 rocher = mix(a_roche_ombre, a_roche_jour, smoothstep(0.25, 0.95, lum));
+	rocher = mix(rocher, a_roche_jour * vec3(0.55, 0.80, 0.55), smoothstep(0.55, 0.75, t.a) * smoothstep(3.5, 6.0, v_pos.y) * 0.8);
 	vec3 col = en_mer ? rocher : sable;
 	// Sable mouillé : il renvoie le ciel. La lame monte et descend au rythme des vagues.
 	float lame = 5.0 + 4.0 * sin(TAU * temps / periode + v.y * 0.02 + t.a * 3.0) + (textureLod(eau, vec2(v.y * 0.02, temps * 0.01), 0.0).a - 0.5) * 9.0;
 	float mouille = smoothstep(17.0, 9.0, v.x) * (en_mer ? 0.0 : 1.0);
 	vec3 R = reflect(normalize(vers), normalize(vec3(N.x * 0.15, 1.0, N.z * 0.15)));
-	col = mix(col, ciel(R, soleil, eau, temps, 0.6) * vec3(0.80, 0.68, 0.76), mouille * 0.72);
+	col = mix(col, ciel(R, soleil, eau, temps, 0.6) * a_brume.rgb, mouille * 0.72);
 	float bord = smoothstep(1.6, 0.0, abs(v.x - lame)) + smoothstep(0.0, 0.2, t2.b * 0.5 + t.b * 0.5 - 0.52) * step(v.x, lame) * smoothstep(lame - 12.0, lame, v.x);
-	col = mix(col, vec3(0.98, 0.84, 0.70), en_mer ? 0.0 : clamp(bord, 0.0, 1.0) * 0.85);
+	col = mix(col, a_mousse_jour, en_mer ? 0.0 : clamp(bord, 0.0, 1.0) * 0.85);
 	// Écume au pied des rochers.
-	if (en_mer) col = mix(col, vec3(0.90, 0.78, 0.74), smoothstep(0.75 + 0.35 * sin(TAU * temps / periode + v.x * 0.1), 0.15, v_pos.y - t.a * 0.5) * smoothstep(0.42, 0.55, t.b));
+	if (en_mer) col = mix(col, mix(a_mousse_mi, a_mousse_jour, 0.6), smoothstep(0.75 + 0.35 * sin(TAU * temps / periode + v.x * 0.1), 0.15, v_pos.y - t.a * 0.5) * smoothstep(0.42, 0.55, t.b));
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 }

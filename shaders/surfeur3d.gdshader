@@ -1,15 +1,13 @@
 // Corps et planche du surfeur. Les couleurs dépendent de la position de repos (CUSTOM0), donc elles suivent la peau.
 // Trois tons francs par matière (ombre teintée, clair, lumière), plus un liseré du côté du soleil.
 shader_type spatial;
+#include "res://shaders/ambiance.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec3 soleil = vec3(-0.93, 0.17, -0.33);
 uniform float ombre = 0.0;       // 1 dans le tube
 uniform bool planche = false;
 uniform int tenue = 0;           // 0 short, 1 combinaison
 uniform int decor = 0;           // décor de la planche
-uniform vec3 lumiere = vec3(1.0, 0.86, 0.66);
-uniform vec3 obscur = vec3(0.50, 0.42, 0.62);
-uniform vec3 lisere = vec3(1.0, 0.60, 0.26);
 varying vec3 v_n;
 varying vec3 v_p;
 varying vec4 v_r;
@@ -66,9 +64,9 @@ void fragment() {
 	if (dot(n, vue) < 0.0) n = -n;
 	vec3 base = planche ? couleur_planche(v_r.xyz) : couleur_corps(v_r);
 	float lum = dot(n, normalize(soleil + vec3(0.9, 0.9, 0.5)));
-	vec3 c = base * (lum > 0.45 ? lumiere * 1.18 : (lum > -0.10 ? mix(lumiere, obscur, 0.30) : obscur));
+	vec3 c = base * (lum > 0.45 ? a_corps_jour * 1.18 : (lum > -0.10 ? mix(a_corps_jour, a_corps_ombre, 0.30) : a_corps_ombre));
 	float bord = pow(1.0 - clamp(dot(n, vue), 0.0, 1.0), 1.6) * clamp(dot(n, soleil) + 0.35, 0.0, 1.0);
-	c = mix(c, lisere * 1.1, smoothstep(0.30, 0.42, bord) * (planche ? 0.35 : 0.85));
+	c = mix(c, a_corps_lisere * 1.1, smoothstep(0.30, 0.42, bord) * (planche ? 0.35 : 0.85));
 	c *= 1.0 - 0.40 * ombre;
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 }

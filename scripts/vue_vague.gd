@@ -13,6 +13,7 @@ var mats: Array[ShaderMaterial] = []
 var forme: VagueForme        # la vague (horloge, forme), partagée avec la physique du surfeur
 var surfeur: Surfeur
 var corps: CorpsSurfeur
+var fv_soleil: Array         # azimut du soleil dans le décor
 var _z_cam := 0.0
 var _tube := 0.0             # 0 vue de l'épaule, 1 vue dans l'axe du tube
 var _cible := Vector3.ZERO
@@ -33,7 +34,6 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	eau.generate_mipmaps()
 	forme = VagueForme.new(fv, FileAccess.get_file_as_bytes("res://data/vague3d.bin").to_float32_array(), eau)
 	var tex_eau := ImageTexture.create_from_image(eau)
-	var soleil := Vector3(fv.soleil[0], fv.soleil[1], fv.soleil[2]).normalized()
 
 	var nu: int = fv.points
 	var na: int = fv.ages
@@ -60,7 +60,6 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	ciel = get_child(-1)
 	for mat in mats:
 		mat.set_shader_parameter("eau", tex_eau)
-		mat.set_shader_parameter("soleil", soleil)
 
 	camera = Camera3D.new()
 	camera.fov = fv.champ_deg
@@ -68,8 +67,10 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	camera.far = 4000.0
 	add_child(camera)
 	surfeur = Surfeur.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur.json")), forme)
-	corps = CorpsSurfeur.new(surfeur, soleil)
+	corps = CorpsSurfeur.new(surfeur)
 	add_child(corps)
+	fv_soleil = fv.soleil
+	eclairer()
 
 func _ajouter(mesh: Mesh, shader: String, position := Vector3.ZERO) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -117,18 +118,20 @@ static func lire_formes(conf: Dictionary) -> Texture2DArray:
 	formes.create_from_images(couches)
 	return formes
 
+## À rappeler quand l'ambiance change.
+func eclairer() -> void:
+	for mat: ShaderMaterial in mats + corps.mats:
+		mat.set_shader_parameter("soleil", Ambiance.soleil(fv_soleil))
+	var m: Array = Ambiance.toutes[Ambiance.actuelle].mousse_jour
+	(corps.gerbe.mesh as QuadMesh).material.albedo_color = Color(m[0], m[1], m[2])
+
 ## Passage en pixel art d'une vue 3D : palette et tramage.
 static func materiau_pixel(taille: Vector2i) -> ShaderMaterial:
 	var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vague.json"))
 	var pixel := ShaderMaterial.new()
 	pixel.shader = load("res://shaders/pixel.gdshader")
 	pixel.set_shader_parameter("taille", Vector2(taille))
-	var couleurs := PackedVector3Array()
-	for ligne in FileAccess.get_file_as_string("res://data/palette.txt").split("\n", false):
-		var c := Color.html(ligne)
-		couleurs.append(Vector3(c.r, c.g, c.b))
-	pixel.set_shader_parameter("palette", couleurs)
-	pixel.set_shader_parameter("n_palette", couleurs.size())
+	Ambiance.peindre(pixel)
 	pixel.set_shader_parameter("tramage", conf.tramage)
 	pixel.set_shader_parameter("palette_force", conf.palette_force)
 	return pixel

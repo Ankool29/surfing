@@ -297,33 +297,33 @@ void fragment() {
 	// Corps de l'eau : bleu nuit, vert d'eau quand il s'amincit, doré quand le soleil passe au travers.
 	float mince = v_mat.y * smoothstep(0.05, 0.95, v_haut + (t3.a - 0.5) * 0.35);
 	float contre = pow(clamp(dot(-V, soleil) * 0.5 + 0.5, 0.0, 1.0), 3.0);
-	vec3 corps = mix(vec3(0.055, 0.145, 0.235), vec3(0.075, 0.30, 0.36), smoothstep(0.0, 0.50, mince));
-	corps = mix(corps, vec3(0.17, 0.53, 0.47), smoothstep(0.35, 0.9, mince));
-	corps += vec3(1.0, 0.50, 0.14) * contre * pow(mince, 2.2) * 0.75;
+	vec3 corps = mix(a_eau_fond, a_eau_mi, smoothstep(0.0, 0.50, mince));
+	corps = mix(corps, a_eau_mince, smoothstep(0.35, 0.9, mince));
+	corps += a_eau_soleil * contre * pow(mince, 2.2);
 	// Filets d'eau étirés, aspirés vers la crête : ils dessinent le galbe de la face.
 	float filet = texture(eau, m * vec2(0.62, 0.036) + vec2(0.17, 0.0)).a * 0.6 + texture(eau, m * vec2(0.23, 0.018)).a * 0.4;
 	float galbe = smoothstep(0.06, 0.45, v_haut) * smoothstep(-0.2, 0.5, 1.0 - abs(v_n.y));
 	corps *= 1.0 + (filet - 0.5) * mix(0.4, 1.5, galbe) * (1.0 - 0.6 * clapot);
 	corps *= 1.0 + (k1.a - 0.5) * 1.1 * clapot;
-	corps += vec3(0.05, 0.20, 0.20) * galbe * smoothstep(0.56, 0.72, filet);
+	corps += a_eau_filet * galbe * smoothstep(0.56, 0.72, filet);
 
 	vec3 c = mix(corps, reflet, fresnel * 0.85 * (1.0 - 0.75 * v_mat.z));
 	float eclat = pow(max(dot(normalize(R), soleil), 0.0), 220.0);
-	c += vec3(1.0, 0.72, 0.40) * eclat * 1.6 * (1.0 - v_mat.z);
+	c += a_eclat * eclat * 1.6 * (1.0 - v_mat.z);
 	c *= 1.0 - 0.60 * v_mat.z;   // ombre dans le tube
 
 	// Mousse : crème au soleil, mauve à l'ombre, lumière qui traverse les crêtes.
 	float lum = clamp(dot(N, normalize(soleil + vec3(0.25, 0.55, 0.0))) * 0.62 + 0.38, 0.0, 1.0);
 	lum *= 0.72 + 0.5 * t1.b;
-	vec3 mousse = mix(vec3(0.27, 0.25, 0.42), vec3(0.72, 0.60, 0.62), smoothstep(0.10, 0.50, lum));
-	mousse = mix(mousse, vec3(1.0, 0.86, 0.66), smoothstep(0.42, 0.85, lum));
+	vec3 mousse = mix(a_mousse_ombre, a_mousse_mi, smoothstep(0.10, 0.50, lum));
+	mousse = mix(mousse, a_mousse_jour, smoothstep(0.42, 0.85, lum));
 	// Lèvre et crêtes d'écume minces : le soleil les traverse.
-	mousse += vec3(0.62, 0.30, 0.08) * contre * smoothstep(0.35, 1.05, v_haut + (t2.b - 0.5) * 0.5) * (0.35 + 0.65 * v_mat.y);
+	mousse += a_mousse_contre * contre * smoothstep(0.35, 1.05, v_haut + (t2.b - 0.5) * 0.5) * (0.35 + 0.65 * v_mat.y);
 	mousse *= 1.0 - 0.45 * v_mat.z;
 	c = mix(c, mousse, dense * 0.96);
 
 	// Brume dorée au loin.
 	vec3 fond = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);
-	c = mix(c, fond * vec3(0.72, 0.66, 0.78), 1.0 - exp(-pow(dist / brume, 1.3)));
+	c = mix(c, fond * a_brume.rgb, 1.0 - exp(-pow(dist * a_brume.a / brume, 1.3)));
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));   // couleurs écrites en sRGB
 }
