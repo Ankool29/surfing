@@ -14,6 +14,7 @@
 	"accroche": 9.0,
 	"accroche_max": 24.0,
 	"rotation": 5.0,
+	"prise_retour": 1.5,
 	"rame_vitesse": 2.0,
 	"rame_poussee": 2.4,
 	"depart_z": 3.0,
@@ -30,6 +31,17 @@
 	"clapot_frein": 0.35,
 	"clapot_secousse": 2.2,
 	"plonge_age": 0.5,
+	"epaule_loin": -1.7,
+	"epaule_pres": -1.0,
+	"figures": {
+		"debut_s": 1.0, "seuil_v": 0.9, "vz_mini": 3.0, "tenue_s": 0.5, "qualite_mini": 0.2,
+		"angle_bas": 50.0, "haut_bas": 0.45, "angle_haut": 60.0, "haut_haut": 0.45, "angle_ref": 95.0,
+		"place_loin": -3.0, "place_pres": -0.8, "v_ref": 10.0,
+		"retour_v": 0.5, "retour_s": 0.2, "retour_age": -1.0, "retour_elan": 2.0, "reprise_v": 1.0, "retour_loin": -2.0, "retour_pres": -0.6,
+		"points": {"bas": 25.0, "haut": 70.0, "retour": 100.0},
+		"repetition": [1.0, 0.6, 0.35, 0.2],
+		"elan_s": 2.0, "elan": 1.3
+	},
 	"reprise_s": 1.4,
 	"reprise_t": -3.4
 }

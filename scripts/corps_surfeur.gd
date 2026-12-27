@@ -59,7 +59,7 @@ func _init(s: Surfeur, soleil: Vector3) -> void:
 		m.set_shader_parameter("soleil", soleil)
 
 	gerbe = CPUParticles3D.new()
-	gerbe.amount = 110
+	gerbe.amount = 170
 	gerbe.lifetime = 0.65
 	gerbe.emitting = false
 	gerbe.local_coords = false
@@ -73,6 +73,9 @@ func _init(s: Surfeur, soleil: Vector3) -> void:
 	mg.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mg.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mg.albedo_color = Color("fbe3b8")
+	mg.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER      # pas de gros carrés devant la caméra
+	mg.distance_fade_min_distance = 2.2
+	mg.distance_fade_max_distance = 3.2
 	goutte.material = mg
 	gerbe.mesh = goutte
 	gerbe.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
@@ -165,14 +168,14 @@ func actualiser(delta: float) -> void:
 	for m in mats:
 		m.set_shader_parameter("ombre", 1.0 if s.dans_tube else 0.0)
 
-	var fort := absf(s.virage)
+	var fort := minf(absf(s.virage), 30.0)
 	gerbe.emitting = s.etat == Surfeur.DEBOUT and fort > 10.5 and s.v.length() > 2.0
 	if gerbe.emitting:
 		var dehors := -signf(s.virage) * droite
 		gerbe.global_position = s.p - avant * 0.55 + dehors * 0.18 + s.n * 0.08
 		gerbe.direction = (dehors + s.n * 0.8 - avant * 0.35).normalized()
 		gerbe.initial_velocity_min = fort * 0.10
-		gerbe.initial_velocity_max = fort * 0.24
+		gerbe.initial_velocity_max = fort * 0.27
 
 func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse: float) -> Dictionary:
 	var j := {}
@@ -189,8 +192,11 @@ func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse:
 	j.cou = j.hanche + buste * 0.54
 	j.tete = j.cou + (buste * 0.6 + _axe * 0.4).normalized() * 0.20 + avant * 0.03
 	# Bras : l'avant montre la direction, l'arrière équilibre et s'ouvre dans les virages.
+	# Dans un virage appuyé, regard et épaules partent les premiers vers la sortie.
 	var ouvert := clampf(surfeur.virage / 24.0, -1.0, 1.0)
-	j.main_av = j.cou + (avant * 0.85 + _axe * (-0.18 - 0.35 * ouvert) + droite * 0.35).normalized() * 0.50
+	j.tete += droite * 0.10 * ouvert
+	j.cou += droite * 0.06 * ouvert
+	j.main_av = j.cou + (avant * 0.85 + _axe * (-0.18 - 0.35 * ouvert) + droite * (0.35 + 0.55 * ouvert)).normalized() * 0.50
 	j.main_ar = j.cou + (-avant * 0.70 + _axe * (0.02 + 0.55 * ouvert) + droite * (0.15 - 0.3 * ouvert)).normalized() * 0.50
 	j.coude_av = _plier(j.cou, j.main_av, 0.28, 0.27, -_axe)
 	j.coude_ar = _plier(j.cou, j.main_ar, 0.28, 0.27, -_axe)

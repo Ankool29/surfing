@@ -120,7 +120,7 @@ func surf(s: Surfeur, sens: float, delta: float) -> void:
 	gains.mousse = g.mousse * force * casse * pres
 	gains.vent = g.vent * minf(0.35 + s.vent.length() / fs.vent_ref * 0.6 + vitesse * 0.6, 1.6)
 	gains.planche = g.planche * minf(vitesse, 1.4)
-	gains.gerbe = g.gerbe * smoothstep(fs.virage_bas, fs.virage_haut, absf(s.virage)) if debout else 0.0
+	gains.gerbe = g.gerbe * smoothstep(fs.virage_bas, fs.virage_haut, absf(s.virage)) * (1.0 + 0.04 * maxf(absf(s.virage) - fs.virage_haut, 0.0)) if debout else 0.0
 	gains.ressac = 0.0
 	# Dans le tube : le grondement enfle tout autour, le vent ne passe plus.
 	var dans_tube := s.dans_tube and debout

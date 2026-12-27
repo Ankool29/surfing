@@ -144,7 +144,27 @@ func score(s: Surfeur) -> int:
 	var b: Dictionary = fj.score
 	if s.t_ride <= 0.0:
 		return 0
-	return roundi(s.t_ride * b.seconde + s.t_tube * b.tube + s.rollers * b.roller + maxf(s.v_max * 3.6 - b.vitesse_min, 0.0) * b.vitesse)
+	return roundi(s.t_ride * b.seconde + s.t_tube * b.tube + s.figures.points() + maxf(s.v_max * 3.6 - b.vitesse_min, 0.0) * b.vitesse)
+
+## D'où viennent les points d'une vague, en une ligne.
+func detail(s: Surfeur) -> String:
+	var parts: PackedStringArray = []
+	var reste := score(s)
+	for genre: String in ["retour", "haut", "bas"]:
+		var n := 0
+		var p := 0.0
+		for x in s.figures.faites:
+			if x.genre == genre:
+				n += 1
+				p += x.points
+		if n > 0:
+			parts.append("%s%s : %d" % [Figures.NOMS[genre], " ×%d" % n if n > 1 else "", roundi(p)])
+			reste -= roundi(p)
+	if s.t_tube > 0.3:
+		parts.append("Tube : %d" % roundi(s.t_tube * fj.score.tube))
+		reste -= roundi(s.t_tube * fj.score.tube)
+	parts.append("Temps et vitesse : %d" % reste)
+	return "     ".join(parts)
 
 ## Indices des spots, du meilleur au moins bon.
 func classement() -> Array[int]:

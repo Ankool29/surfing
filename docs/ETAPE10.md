@@ -1,6 +1,6 @@
 # Étape 10 — Les manœuvres
 
-Statut : À valider (cahier proposé le 2026-12-27)
+Statut : En cours (cahier validé le 2026-12-27 ; livré, à tester sur téléphone)
 
 ## Objectif
 Que la façon de surfer compte, pas seulement le temps passé debout : trois figures reconnues, notées sur leur qualité, toujours avec un seul pouce.
@@ -27,7 +27,7 @@ Que la façon de surfer compte, pas seulement le temps passé debout : trois fig
 - **Variété** : la même figure répétée rapporte de moins en moins (100 %, 60 %, 35 %…).
 - **Tube** : inchangé, toujours ce qui rapporte le plus.
 - **Temps debout** : rapporte moins qu'aujourd'hui.
-- Tous les réglages dans `data/journee.json`.
+- Réglages : `data/surfeur.json` (« figures ») et `data/journee.json` (temps, tube, vitesse).
 
 ## À l'écran
 - Nom de la figure et points affichés une seconde, petits, près du surfeur, sans cacher la vague.
@@ -52,6 +52,11 @@ Sauts (aerials), 360, rebond sur la mousse (roundhouse complet), planches diffé
 - Banc `tools/banc_figures.gd` : trois pilotes (tout droit, figures, tube) sur vingt vagues ; chaque figure réussie par le pilote est reconnue une fois et une seule ; le pilote tout droit n'en déclenche aucune.
 - Ordre attendu des scores : tout droit < figures < beau tube.
 - Bancs du surfeur et des séries toujours bons.
+
+## Résultats sans écran (2026-12-27)
+- `tools/banc_figures.gd`, vingt vagues : tout droit 156 points, figures 341, tube 605 en moyenne. Aucune figure annoncée au pilote qui file tout droit.
+- Reconnues / faites par le pilote : virage en bas 24 / 24, virage en haut 28 / 24, retour 17 / 20.
+- Retour : le rail mord 1,5 fois mieux pendant le demi-tour (`prise_retour`) et tirer en arrière ne freine plus sur l'épaule. 13 retours sur 13 sans chute, finis près de la cassure. Près de la cassure, tirer en arrière freine toujours, pour le tube.
 
 ## Sources
 - Critères des juges (engagement et difficulté, nouveauté, combinaison, variété, vitesse-puissance-fluidité) : WSL — https://www.worldsurfleague.com/posts/479058/surf-judging-explained

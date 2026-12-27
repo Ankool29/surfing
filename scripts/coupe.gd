@@ -36,6 +36,9 @@ var pouce: Pouce
 var annonce: Label               # consigne ou raison de la chute, au centre
 var son: Son
 var bouton_son: Button
+var figure: Label                # nom et points de la dernière figure, près du surfeur
+var t_figure := 9.0
+var n_figures := 0
 var boite: VBoxContainer         # panneau de réglages, repliable
 
 func _ready() -> void:
@@ -93,6 +96,15 @@ func _ready() -> void:
 	annonce.add_theme_constant_override("outline_size", 5)
 	annonce.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(annonce)
+	figure = Label.new()
+	figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	figure.size = Vector2(140, 14)
+	figure.add_theme_font_size_override("font_size", 10)
+	figure.add_theme_color_override("font_outline_color", Color("251b38"))
+	figure.add_theme_constant_override("outline_size", 4)
+	figure.mouse_filter = MOUSE_FILTER_IGNORE
+	figure.visible = false
+	add_child(figure)
 	var bouton_reglages := Button.new()
 	bouton_reglages.text = "Réglages"
 	bouton_reglages.position = Vector2(taille.x - 50, 2)
@@ -252,6 +264,7 @@ func _a_la_plage() -> void:
 	boite.visible = false
 	info.visible = false
 	annonce.visible = false
+	figure.visible = false
 	pouce.visible = false
 	vue_vague.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
@@ -375,6 +388,25 @@ func _afficher_ride() -> void:
 				if journee.etat == EcranJournee.SURF:
 					annonce.text += "\n%d points" % journee.jour.score(s)
 
+## La figure qui vient d'être réussie, une seconde, au-dessus du surfeur.
+func _afficher_figure(delta: float) -> void:
+	var s := vue_vague.surfeur
+	var faites := s.figures.faites
+	if faites.size() > n_figures:
+		var x: Dictionary = faites[-1]
+		figure.text = "%s  +%d" % [Figures.NOMS[x.genre], roundi(x.points)]
+		figure.modulate = Color("ffd94a") if x.qualite > 0.7 else Color.WHITE
+		t_figure = 0.0
+	n_figures = faites.size()
+	t_figure += delta
+	figure.visible = t_figure < 1.1 and s.etat == Surfeur.DEBOUT
+	if figure.visible:
+		var q := vue_vague.camera.unproject_position(s.p + Vector3(0, 2.0, 0)) * size.y / vue_vague.size.y
+		if sens < 0.0:
+			q.x = size.x - q.x
+		figure.position = Vector2(clampf(q.x - 70.0, 0.0, size.x - 140.0), clampf(q.y - 16.0 - 8.0 * t_figure, 50.0, size.y - 30.0))
+		figure.modulate.a = clampf((1.1 - t_figure) * 4.0, 0.0, 1.0)
+
 func _exit_tree() -> void:
 	if tache >= 0:
 		WorkerThreadPool.wait_for_task_completion(tache)
@@ -410,6 +442,7 @@ func _process(delta: float) -> void:
 		if VITESSES[i_vitesse] > 0.0:
 			son.surf(vue_vague.surfeur, sens, delta)
 		_afficher_ride()
+		_afficher_figure(delta)
 		annonce.visible = not carte.visible      # le panneau passe devant les messages
 		return
 	t += delta * VITESSES[i_vitesse]

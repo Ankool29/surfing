@@ -19,6 +19,7 @@ var _rang := 0                   # place de la première dans la série du jour
 var _sens := 1
 var _profil: ProfilSerie
 var meilleur := 0
+var _detail := ""               # d'où viennent les points de la meilleure vague
 var _tache := -1
 var _montre := -1                # spot affiché par la vue
 var _aide := 6.0
@@ -203,7 +204,9 @@ func compter(s: Surfeur) -> void:
 	passees += 1
 	if s.t_ride > 0.0:
 		n_vague += 1
-		meilleur = maxi(meilleur, jour.score(s))
+		if jour.score(s) > meilleur:
+			meilleur = jour.score(s)
+			_detail = jour.detail(s)
 	if n_vague >= jour.fj.vagues or passees >= jour.fj.passages:
 		_verdict()
 	else:
@@ -220,6 +223,8 @@ func _verdict() -> void:
 		var i := c[k]
 		_ligne("%d.  %s%s : %d sur 100, %s" % [k + 1, jour.noms[i], " (ton choix)" if i == i_choisi else "", roundi(jour.notes[i].note), jour.notes[i].raison], 8, Color.WHITE if i == i_choisi else Color("d9b8a8"))
 	_ligne("Ta meilleure vague : %d points" % meilleur, 11, Color.WHITE)
+	if meilleur > 0:
+		_ligne(_detail, 8, Color("d9b8a8"))
 	var b := HBoxContainer.new()
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_theme_constant_override("separation", 6)

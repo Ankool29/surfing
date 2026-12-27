@@ -30,8 +30,7 @@ var t_etat := 0.0            # temps passé dans l'état
 var t_ride := 0.0
 var t_tube := 0.0
 var v_max := 0.0
-var rollers := 0             # virages en haut de vague réussis
-var _monte := false
+var figures: Figures         # figures réussies sur cette vague
 var vent := Vector2.ZERO     # vent du spot (m/s) : x vers la plage, y le long de la crête
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var _mousse := 0.0
@@ -40,6 +39,7 @@ var _passif := 0.0           # temps passé sans monter ni descendre
 var _reste := 0.0
 
 func _init(config: Dictionary, forme: VagueForme) -> void:
+	figures = Figures.new(config.figures)
 	fs = config
 	vague = forme
 	recommencer(-forme.fv.montee_s)
@@ -57,8 +57,7 @@ func recommencer(depuis: float) -> void:
 	t_ride = 0.0
 	t_tube = 0.0
 	v_max = 0.0
-	rollers = 0
-	_monte = false
+	figures.recommencer()
 	_mousse = 0.0
 	_surplomb = 0.0
 	_passif = 0.0
@@ -132,10 +131,13 @@ func _glisser(dt: float) -> void:
 	var r := v - eau
 	var but := -tu
 	var frein := 0.0
+	var coupe := 0.0                                # retour vers la cassure : le rail mord mieux, la planche dérape moins
 	var k: float = fs.trainee * (1.0 + fs.clapot_frein * vague.clapot)
 	if etat == DEBOUT:
 		var cmd := commande if commande.length() > fs.zone_morte else Vector2.ZERO
-		var dir := Vector2(cmd.x + fs.biais_avant, cmd.y)
+		var epaule := maxf(1.0 - smoothstep(fs.epaule_loin, fs.epaule_pres, vague.a), 1.0 - smoothstep(-0.5, 1.0, v.z))
+		coupe = epaule * clampf(-cmd.x, 0.0, 1.0)
+		var dir := Vector2(cmd.x + fs.biais_avant * (1.0 - coupe), cmd.y)
 		_passif = 0.0 if absf(cmd.y) >= 0.35 else _passif + dt
 		if t_etat < 0.7 and cmd == Vector2.ZERO:
 			dir = Vector2(0.6, -0.7)                    # le drop, si on ne touche à rien
@@ -157,12 +159,13 @@ func _glisser(dt: float) -> void:
 		# On commande la trajectoire vue de la plage : quel cap, à cette vitesse dans l'eau, la donne,
 		# compte tenu de l'eau qui monte et du léger dérapage dû à la pente ?
 		var route := tl * dir.x + tu * dir.y
-		var derive: Vector3 = eau + pes / fs.accroche
+		var derive: Vector3 = eau + pes / (fs.accroche * lerpf(1.0, fs.prise_retour, coupe))
 		var allure := maxf(r.length(), 2.0)
 		var long := route.dot(derive)
 		var avance := long + sqrt(maxf(long * long - derive.length_squared() + allure * allure, 0.0))
 		but = (route * avance - derive).normalized()
-		frein = clampf(-cmd.x - 0.15, 0.0, 1.0) * fs.frein
+		# Près de la cassure, tirer en arrière freine (pour le tube) ; sur l'épaule, on tourne franchement vers elle.
+		frein = clampf(-cmd.x - 0.15, 0.0, 1.0) * fs.frein * (1.0 - epaule)
 	else:
 		k = fs.trainee_couche
 	cap = (cap - n * cap.dot(n)).normalized()
@@ -171,7 +174,8 @@ func _glisser(dt: float) -> void:
 	var rl := r.dot(cap)
 	var rt := r - cap * rl
 	var f: Vector3 = pes - cap * signf(rl) * (fs.trainee_fixe + k * (1.0 + frein) * rl * rl + frein)
-	var rail: Vector3 = -rt * minf(fs.accroche, fs.accroche_max / maxf(rt.length(), 0.01))
+	var prise: float = lerpf(1.0, fs.prise_retour, coupe)
+	var rail: Vector3 = -rt * minf(fs.accroche * prise, fs.accroche_max * prise / maxf(rt.length(), 0.01))
 	f += rail
 	if etat == RAME:
 		f += cap * fs.rame_poussee * maxf(1.0 - rl / fs.rame_vitesse, 0.0)
@@ -191,12 +195,7 @@ func _glisser(dt: float) -> void:
 	if etat == DEBOUT:
 		t_ride += dt
 		v_max = maxf(v_max, vitesse_sol())
-		var montee := v.dot(tu)
-		if montee > 1.5 and p.y > 0.55 * vague._h:
-			_monte = true
-		elif _monte and montee < -1.2:
-			_monte = false
-			rollers += 1
+		figures.suivre(self, dt)
 	_regles(dt)
 
 ## Ride fini : il ralentit et la vague passe sous lui.
