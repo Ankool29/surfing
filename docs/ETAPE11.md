@@ -1,6 +1,6 @@
 # Étape 11 — L'image : ciels variés, vrai surfeur, eau plus belle
 
-Statut : À valider (cahier proposé le 2026-12-27)
+Statut : En cours (cahier validé le 2026-12-27, avec la balade sur la plage ajoutée par le joueur)
 
 ## Objectif
 Que deux journées ne se ressemblent plus, que le surfeur ait l'air d'une personne, et que l'image fixe donne envie de jouer. Le style pixel art et la forme de la vague, validés, ne changent pas.
@@ -38,6 +38,13 @@ Chaque partie commence par une maquette envoyée au joueur ; rien n'entre dans l
 - Crête et filets : nuances ajoutées à la palette là où elles manquent, filets moins réguliers.
 - Bas de la vague : reflets du ciel étirés, traînées d'écume, ombre de la vague.
 - Plage : fond de sable vu à travers l'eau, dentelle d'écume, bout de vague coupé corrigé.
+
+## D. Se balader sur la plage (ajout du joueur, fait en dernier)
+- Pendant le choix du spot, on marche le long du rivage pour regarder les vagues sous plusieurs angles ; le geste vertical garde la dune et les jumelles.
+- Un pouce : glisser de côté pour marcher, comme on pousse le décor. Pas de bouton en plus. Le passage d'un spot à l'autre garde un geste ou un bouton distinct, à montrer sur maquette.
+- On marche sur le sable mouillé, à vitesse d'homme pressé (à régler : le trajet d'un bout à l'autre du spot ne doit pas ennuyer) ; petit balancement et bruit de pas.
+- Limites : les bouts de la plage du spot. La vague 3D et les images par seconde doivent tenir partout, pas seulement à la place actuelle.
+- Détail précis (geste, vitesse, bornes) proposé au joueur avant de coder cette partie.
 
 ## Hors étape
 Nuit, heure qui avance pendant la session, choix du surfeur dans un menu, oiseaux et décor vivant, changement de forme de la vague, progression, appli APK.
