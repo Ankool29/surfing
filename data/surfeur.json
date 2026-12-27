@@ -23,7 +23,7 @@
 	"taille_baissee": 0.98,
 	"marge_levre": 0.13,
 	"abri": 0.35,
-	"tolerance_mousse_s": 0.45,
+	"mousse": {"tenue_s": 1.5, "fuite": 0.4, "retour_s": 1.6, "levre_s": 0.08, "levre_tard_s": 0.35, "derape": 0.35, "secousse": 1.6},
 	"tolerance_surplomb_s": 0.3,
 	"zone_morte": 0.15,
 	"biais_avant": 0.6,

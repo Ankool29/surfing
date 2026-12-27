@@ -66,29 +66,30 @@ func _init() -> void:
 		for p in int(fj.passages):
 			facteurs.append(j.serie[posmod(k + p, Series.N)])
 		belles += int(facteurs.max() >= fj.series.belle)
-		var scores := []
-		for f: float in facteurs:
-			var meilleur := 0
-			forme.regler(j.vague(i, sens, f))
-			var s := Surfeur.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur.json")), forme)
-			s.vent = Vector2.from_angle(deg_to_rad(j.spots[i].vent.direction)) * j.spots[i].vent.force * Vector2(1.0, sens)
-			forme.clapot = VueVague.clapot_de(s.vent)
-			s.recommencer(-3.4)
-			var p := Pilote.new(0.3)
-			while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
-				p.piloter(s)
-				s.avancer(1.0 / 60.0)
-			scores.append(j.score(s))
-		# Le patient prend les trois plus grosses ; le pressé, les trois premières.
-		var rangs := range(facteurs.size())
-		rangs.sort_custom(func(a: int, b: int) -> bool: return facteurs[a] > facteurs[b])
-		var sp: int = maxi(scores[rangs[0]], maxi(scores[rangs[1]], scores[rangs[2]]))
-		var si: int = maxi(scores[0], maxi(scores[1], scores[2]))
-		patient += sp / float(jours)
-		presse += si / float(jours)
-		gagne += int(sp >= si)
+		# Trois façons de surfer : un seul pilote donne trop de hasard.
+		for but: float in [0.3, -0.8, 0.6]:
+			var scores := []
+			for f: float in facteurs:
+				forme.regler(j.vague(i, sens, f))
+				var s := Surfeur.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/surfeur.json")), forme)
+				s.vent = Vector2.from_angle(deg_to_rad(j.spots[i].vent.direction)) * j.spots[i].vent.force * Vector2(1.0, sens)
+				forme.clapot = VueVague.clapot_de(s.vent)
+				s.recommencer(-3.4)
+				var p := Pilote.new(but)
+				while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
+					p.piloter(s)
+					s.avancer(1.0 / 60.0)
+				scores.append(j.score(s))
+			# Le patient prend les trois plus grosses ; le pressé, les trois premières.
+			var rangs := range(facteurs.size())
+			rangs.sort_custom(func(a: int, b: int) -> bool: return facteurs[a] > facteurs[b])
+			var sp: int = maxi(scores[rangs[0]], maxi(scores[rangs[1]], scores[rangs[2]]))
+			var si: int = maxi(scores[0], maxi(scores[1], scores[2]))
+			patient += sp / float(3 * jours)
+			presse += si / float(3 * jours)
+			gagne += int(sp >= si)
 	print("vague qui ne se surfe pas au meilleur spot, sur %d jours : %s" % [jours, ferment])
-	print("meilleure vague : %.0f points en attendant les grosses, %.0f avec les trois premières ; patient au moins aussi bon %d fois sur %d" % [patient, presse, gagne, jours])
+	print("meilleure vague : %.0f points en attendant les grosses, %.0f avec les trois premières ; patient au moins aussi bon %d fois sur %d" % [patient, presse, gagne, 3 * jours])
 	_vrai("toutes les vagues se calculent", mauvaises == 0)
 	_vrai("une belle vague dans chaque session (%d sur %d)" % [belles, jours], belles == jours)
 	_vrai("attendre la bonne vague rapporte plus", patient > presse * 1.05)

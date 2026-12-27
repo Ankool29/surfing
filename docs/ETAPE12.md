@@ -63,21 +63,27 @@ Essai du 2026-12-27, hors du jeu : relevé Litto3D (grille de 5 m) donné tel qu
 
 | Spot | Journées bonnes | Durée médiane | Plus longue | Hauteur médiane |
 |---|---|---|---|---|
-| Pors Carn | 74 % | 10,5 s | 32,6 s | 2,0 m |
-| Lostmarc'h | 58 % | 7,1 s | 28,0 s | 2,0 m |
-| Le Dossen | 45 % | 7,0 s | 28,3 s | 1,1 m |
-| Baie des Trépassés | 33 % | 4,6 s | 16,4 s | 1,6 m |
-| La Palue | 24 % | 3,5 s | 14,6 s | 1,6 m |
-| La Torche | 20 % | 3,7 s | 12,9 s | 1,3 m |
-| Saint-Tugen | 16 % | 3,8 s | 27,1 s | 1,4 m |
-| Le Petit Minou | 11 % | 4,6 s | 26,6 s | 0,9 m |
+| Pors Carn | 72 % | 10,1 s | 35,8 s | 1,8 m |
+| Lostmarc'h | 55 % | 6,6 s | 23,7 s | 2,0 m |
+| Le Dossen | 37 % | 5,9 s | 28,3 s | 1,1 m |
+| Baie des Trépassés | 30 % | 4,2 s | 16,4 s | 1,6 m |
+| La Palue | 20 % | 3,3 s | 14,6 s | 1,6 m |
+| La Torche | 20 % | 3,3 s | 12,9 s | 1,3 m |
+| Saint-Tugen | 14 % | 3,4 s | 28,1 s | 1,4 m |
+| Le Petit Minou | 11 % | 4,4 s | 26,6 s | 0,9 m |
 
 - **Écartés** : Tronoën (jamais plus de 4,2 s sur 40 journées) et Penfoul (le point de l'IGN tombe dans une crique de roche).
-- **Journées** : le jeu tire parmi 136 journées (`data/jours.json`) où un spot au moins offre 6 s, 0,8 m et une note de 25 ou plus.
+- **Journées** : le jeu tire parmi 133 journées (`data/jours.json`) où un spot au moins offre 6 s, 0,8 m et une note de 25 ou plus.
 - **Marée** : niveau moyen et marnage du port de référence de chaque spot, Références altimétriques maritimes du Shom (Roscoff, Le Dellec, Camaret, Port du Vorlen, Audierne, Saint-Guénolé).
 - **Houle** : d'ouest en moyenne, un peu au sud, d'après la climatologie de Météo-France pour les mers celtiques (archimer 00328/43921) ; l'écart de 17° d'un jour à l'autre est un choix de jeu.
 - **Abri** : part du large ouverte dans chaque direction sur 60 km, mesurée sur la carte de l'IGN. Ce n'est pas un calcul de diffraction.
 - Les spots inventés ne restent que dans le mode libre.
+
+## Retour du joueur (2026-12-27)
+- **Pic du jour** : choisi pour la vague normale et pour la grosse vague des séries (`places` et `poids_grosse` dans `data/journee.json`). Sur 192 cas, la grosse vague ferme 43 fois au lieu de 62. Le tableau ci-dessus est calculé ainsi.
+- **Prime de taille** : le choix du pic ne suffisait pas à récompenser la patience ; les points d'une vague sont multipliés selon sa hauteur (×0,9 à 1,5 m, ×1,34 à 2,6 m). Attendre les grosses donne 220 points contre 176 (`banc_series.gd`).
+- **Mousse** : plus de chute au contact. Un équilibre s'épuise dans la mousse (1,2 s environ sur 2,5 m, 2,8 s sur 1 m), moins vite si on file vers l'épaule, et se refait dehors. L'eau pleine d'air secoue et tient moins le rail ; le surfeur s'accroupit. Conseils réels suivis : garder de la vitesse, rester bas, viser la partie lisse (rapturecamps.com, « Foam climb » et « Floater »). Les durées sont des choix de jeu.
+- **Lèvre** : l'effleurer déséquilibre, la prendre en plein fait encore tomber (0,08 s, puis 0,35 s une fois retombée).
 
 ## Hors étape
 Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (étape 13), carnet, records et planches (étape 14).

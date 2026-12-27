@@ -33,7 +33,8 @@ var v_max := 0.0
 var figures: Figures         # figures réussies sur cette vague
 var vent := Vector2.ZERO     # vent du spot (m/s) : x vers la plage, y le long de la crête
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
-var _mousse := 0.0
+var equilibre := 1.0         # 1 : stable ; la mousse et la lèvre l'entament, à 0 on tombe
+var mousse := 0.0            # 0 : eau lisse, 1 : en plein dans la mousse
 var _surplomb := 0.0
 var _passif := 0.0           # temps passé sans monter ni descendre
 var _reste := 0.0
@@ -58,7 +59,8 @@ func recommencer(depuis: float) -> void:
 	t_tube = 0.0
 	v_max = 0.0
 	figures.recommencer()
-	_mousse = 0.0
+	equilibre = 1.0
+	mousse = 0.0
 	_surplomb = 0.0
 	_passif = 0.0
 	virage = 0.0
@@ -174,7 +176,7 @@ func _glisser(dt: float) -> void:
 	var rl := r.dot(cap)
 	var rt := r - cap * rl
 	var f: Vector3 = pes - cap * signf(rl) * (fs.trainee_fixe + k * (1.0 + frein) * rl * rl + frein)
-	var prise: float = lerpf(1.0, fs.prise_retour, coupe)
+	var prise: float = lerpf(1.0, fs.prise_retour, coupe) * (1.0 - fs.mousse.derape * mousse)      # eau pleine d'air : le rail tient moins
 	var rail: Vector3 = -rt * minf(fs.accroche * prise, fs.accroche_max * prise / maxf(rt.length(), 0.01))
 	f += rail
 	if etat == RAME:
@@ -186,7 +188,7 @@ func _glisser(dt: float) -> void:
 	f += pousse - n * pousse.dot(n)
 	# Clapot : secousses le long de la face, au rythme des bosses traversées.
 	var q := (z + vague.z_monde) * 2.3 + vague.temps * 5.0
-	var secousse: float = fs.clapot_secousse * vague.clapot * minf(r.length() / 6.0, 1.5)
+	var secousse: float = fs.clapot_secousse * vague.clapot * minf(r.length() / 6.0, 1.5) + fs.mousse.secousse * mousse
 	f += (tu * sin(q) + tl * 0.6 * sin(q * 1.7 + 1.0)) * secousse
 	virage = lerpf(virage, rail.dot(cap.cross(n)), 0.12)
 	acc = acc.lerp(f + n * 2.0 * secousse * sin(q * 1.3 + 2.0), 0.08)
@@ -246,6 +248,7 @@ func _regles(dt: float) -> void:
 	if _surplomb > fs.tolerance_surplomb_s or n.y < -0.35:
 		_fin(CHUTE, "Emporté par la lèvre")
 		return
+	var force: float = clampf(vague.H / 1.5, 0.6, 1.8)         # une grosse vague pardonne moins
 	# Lèvre au-dessus ou sur la tête.
 	dans_tube = false
 	if a > 0.0 and vague.creux_ici > 0.3 and u > VagueForme.U_PIED - 8.0:
@@ -255,19 +258,29 @@ func _regles(dt: float) -> void:
 		dans_tube = etat == DEBOUT and a > 0.35 and p.x < bout.x + 0.15 and u > VagueForme.U_PIED - 3.0
 		# Collé à la paroi, il est sous la voûte : seule la partie qui tombe devant lui est dangereuse.
 		var abri: bool = p.x < bout.x - fs.abri and vague.ecume(u) < 0.5
+		# L'effleurer déséquilibre, la prendre en plein fait tomber ; une fois retombée (âge 1), elle n'a plus la même force.
+		var touche := false
 		for i in (9 if a > 0.3 and not abri else 0):
 			var q := vague.pt(VagueForme.U_LEVRE + 4.0 + i * 2.35)
 			for j in 3:
-				if q.distance_to(p + axe * taille * (0.4 + 0.3 * j)) < fs.marge_levre:
-					_fin(CHUTE, "La lèvre t'est tombée dessus")
-					return
+				touche = touche or q.distance_to(p + axe * taille * (0.4 + 0.3 * j)) < fs.marge_levre
+		if touche:
+			equilibre -= dt * force / lerpf(fs.mousse.levre_s, fs.mousse.levre_tard_s, smoothstep(1.0, 1.8, a))
+			if equilibre <= 0.0:
+				_fin(CHUTE, "La lèvre t'est tombée dessus")
+				return
 	if dans_tube:
 		t_tube += dt
 	var vise := 1.0 if dans_tube or (a > -0.5 and vague.creux_ici > 0.3 and tu.y > 0.5) else clampf(absf(virage) / 26.0, 0.12, 0.75)
-	baisse = move_toward(baisse, vise, dt * 4.5)
+	baisse = move_toward(baisse, maxf(vise, mousse), dt * 4.5)
 	# Mousse.
-	_mousse = _mousse + dt if vague.ecume(u) > 0.62 and a > 0.2 else maxf(_mousse - dt, 0.0)
-	if _mousse > fs.tolerance_mousse_s:
+	mousse = move_toward(mousse, smoothstep(0.35, 0.85, vague.ecume(u)) if a > 0.2 and etat == DEBOUT else 0.0, dt * 6.0)
+	# Filer vers l'épaule aide à tenir ; rester sans rien faire, non. Hors de la mousse, on se rétablit, sauf dans le tube.
+	var repos: float = 0.0 if dans_tube else 1.0 / fs.mousse.retour_s
+	var fuite: float = 1.0 - fs.mousse.fuite * clampf(commande.x, 0.0, 1.0)
+	equilibre += dt * (-mousse * force * fuite / fs.mousse.tenue_s if mousse > 0.2 else repos)
+	equilibre = minf(equilibre, 1.0)
+	if equilibre <= 0.0:
 		_fin(CHUTE, "Rattrapé par la mousse")
 		return
 	# Nez planté : on arrive droit en bas, à pleine vitesse.

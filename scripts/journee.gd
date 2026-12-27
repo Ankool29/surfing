@@ -76,7 +76,7 @@ func _varier(i: int) -> void:
 		t.append(spots[i] if f == 1.0 else spots[i].variante(f))
 	tailles[i] = t
 
-## Le fond ne change pas : on cherche le pic du jour le long de la plage.
+## Le fond ne change pas : on cherche le pic du jour le long de la plage, celui qui tient aussi les grosses vagues des séries.
 func preparer(i: int) -> void:
 	var s := spots[i]
 	s.sim.H0 = maxf(houle.x * cote.abri(cles[i]), 0.15)
@@ -85,18 +85,26 @@ func preparer(i: int) -> void:
 	s.vent.force = vent.force
 	s.vent.direction = rad_to_deg(angle_difference(deg_to_rad(orientations[i]), deg_to_rad(vent.direction)))
 	var f := cote.lire(cles[i])
-	var mieux := -1.0
-	var garde: float = 0.5 * (f.places[0] + f.places[1])
+	var essais: Array[Vector2] = []           # place, note
 	var ou: float = f.places[0]
 	while ou <= f.places[1] and not arret:
 		cote.poser(s, f, ou)
 		if cote.sable(s, f) > 0.4:
 			s.propager()
-			var n: Dictionary = noter(s)
-			if n.note > mieux:
-				mieux = n.note
-				garde = ou
+			essais.append(Vector2(ou, noter(s).note))
 		ou += f.places[2]
+	# Grosse vague calculée aux meilleures places seulement : c'est elle qui coûte.
+	essais.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y > b.y)
+	var mieux := -1.0
+	var garde: float = 0.5 * (f.places[0] + f.places[1])
+	for e in essais.slice(0, int(fj.series.places)):
+		if arret:
+			break
+		cote.poser(s, f, e.x)
+		var n: float = e.y + fj.series.poids_grosse * float(noter(s.variante(fj.series.calculees[-1])).note)
+		if n > mieux:
+			mieux = n
+			garde = e.x
 	cote.poser(s, f, garde)
 	s.propager()
 	notes[i] = noter(s)
@@ -167,7 +175,15 @@ func noter(s: SpotSim) -> Dictionary:
 		raison = "longue, " + ("creuse" if q.creux > 0.7 else "douce") + (" et lisse" if clapot < 0.15 else " mais un peu hachée")
 	return {"note": note, "raison": raison}
 
+## Une grosse vague rapporte plus : c'est ce qui récompense d'attendre la série.
+func _prime(s: Surfeur) -> float:
+	var t: Dictionary = fj.score.taille
+	return clampf(t.base + t.par_metre * s.vague.H, t.limites[0], t.limites[1])
+
 func score(s: Surfeur) -> int:
+	return roundi(_brut(s) * _prime(s))
+
+func _brut(s: Surfeur) -> int:
 	var b: Dictionary = fj.score
 	if s.t_ride <= 0.0:
 		return 0
@@ -176,7 +192,7 @@ func score(s: Surfeur) -> int:
 ## D'où viennent les points d'une vague, en une ligne.
 func detail(s: Surfeur) -> String:
 	var parts: PackedStringArray = []
-	var reste := score(s)
+	var reste := _brut(s)
 	for genre: String in ["retour", "haut", "bas"]:
 		var n := 0
 		var p := 0.0
@@ -191,6 +207,7 @@ func detail(s: Surfeur) -> String:
 		parts.append("Tube : %d" % roundi(s.t_tube * fj.score.tube))
 		reste -= roundi(s.t_tube * fj.score.tube)
 	parts.append("Temps et vitesse : %d" % reste)
+	parts.append(("Vague de %.1f m : ×%.2f" % [s.vague.H, _prime(s)]).replace(".", ","))
 	return "     ".join(parts)
 
 ## Indices des spots, du meilleur au moins bon.

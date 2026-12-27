@@ -380,6 +380,8 @@ func _afficher_ride() -> void:
 				annonce.text = "Touche l'écran pour te lever !" if journee.etat != EcranJournee.SURF or journee.passees > 2 else "Touche l'écran pour la prendre, ou laisse-la passer"
 		Surfeur.DEBOUT:
 			annonce.text = "Glisse le pouce pour diriger" if s.t_ride < 2.5 and pouce.vecteur == Vector2.ZERO else ""
+			if s.mousse > 0.3 and s.equilibre < 0.85:
+				annonce.text = "Dans la mousse : file devant !"
 		_:
 			annonce.text = s.message
 			if s.t_ride > 0.0:

@@ -37,7 +37,7 @@ func _init() -> void:
 	# 2) Pilote automatique.
 	for cas in [["8 %, 1,5 m, 50°", 1.5, 10.0, 0.08, 50.0, -0.8, true], ["tube", 1.5, 10.0, 0.08, 50.0, 0.7, true],
 			["2 %, 1,5 m, 50°", 1.5, 10.0, 0.02, 50.0, -1.2, true], ["12 %, 3 m, 50°", 3.0, 14.0, 0.12, 50.0, -0.8, true],
-			["petite houle à 30°", 0.6, 7.0, 0.08, 30.0, -0.8, false]]:
+			["petite houle à 24°", 0.6, 7.0, 0.08, 24.0, -0.8, false]]:
 		_houle(sim, forme, cas[1], cas[2], cas[3], cas[4])
 		s = Surfeur.new(fs, forme)
 		var pilote := Pilote.new(cas[5])
@@ -90,6 +90,43 @@ func _init() -> void:
 		print("sans rien toucher : %s après %.1f s" % [s.message, s.t_ride])
 		if s.message == "Vague terminée" or s.t_ride < 4.0:
 			echecs += 1
+	# 6) Rattrapé par la mousse : on s'en sort en filant vers l'épaule.
+	_houle(sim, forme, 1.5, 10.0, 0.02, 50.0)
+	var sauves := 0
+	for essai in 10:
+		s.recommencer(-3.4)
+		var pilote := Pilote.new(-0.8)
+		var touche := -1.0
+		while (s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT) and (touche < 0.0 or s.t_ride < touche + 3.5):
+			pilote.piloter(s)
+			if s.t_ride > 3.0 and touche < 0.0:
+				s.commande = Vector2(-0.6 if s.v.z > forme.v_en(s.z) * 0.8 else 0.0, 0.0)      # il traîne
+				touche = s.t_ride if s.mousse > 0.3 else -1.0
+			elif touche >= 0.0 and s.t_ride > touche + 0.4:
+				s.commande = Vector2(1.0, -0.25)
+			s.avancer(1.0 / 60.0)
+		sauves += int(touche >= 0.0 and s.etat == Surfeur.DEBOUT)
+	print("sorti de la mousse : %d fois sur 10" % sauves)
+	echecs += int(sauves < 7)
+	# En plein dedans sans en sortir, on tombe quand même, et plus vite sur une grosse vague.
+	var tenues: Array[float] = []
+	for h: float in [1.0, 2.5]:
+		forme.H = h
+		forme.t = 5.0
+		forme.avancer(0.0)
+		s.recommencer(-3.4)
+		s._etat(Surfeur.DEBOUT)
+		var duree := 0.0
+		while s.etat == Surfeur.DEBOUT and duree < 9.0:
+			s.u = 60.0
+			forme.a = 5.0
+			forme._i = forme._na - 2
+			forme._f = 1.0
+			s._regles(Surfeur.PAS)
+			duree += Surfeur.PAS
+		tenues.append(duree)
+	print("dans la mousse sans bouger : %.1f s sur 1 m, %.1f s sur 2,5 m (%s)" % [tenues[0], tenues[1], s.message])
+	echecs += int(tenues[0] > 4.0 or tenues[1] > tenues[0] or tenues[1] < 0.6)
 	print("Échecs : %d" % echecs)
 	quit(1 if echecs > 0 else 0)
 

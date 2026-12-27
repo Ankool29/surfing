@@ -28,9 +28,10 @@
 - Balade : on ne laisse pas soi-même de traces dans le sable (celles qu'on voit font partie du décor) ; l'eau ne bouge pas autour des chevilles.
 - Balade : en plein soleil, les rides du sable restent discrètes.
 - Plage : la vue à la première personne coûte plus de calcul (mesuré sans carte graphique : +12 % face à la mer, +28 % en haut de la dune) ; à alléger si le téléphone passe sous 60 images/s.
-- Vrais spots : les grosses séries y ferment souvent, si bien que patienter ne rapporte plus (`banc_series.gd` : 1 échec, 171 points contre 185 avec les trois premières vagues). À trancher avec le joueur.
+- Corrigé le 2026-12-27 : patienter ne rapportait plus sur les vrais spots ; pic du jour choisi aussi pour les grosses vagues, et prime de taille au score.
 - Vrais spots : le dessin de la dune reste celui des spots inventés ; seules les parties rocheuses ou hautes viennent du relevé.
 - Vrais spots : à Pors Carn, certains jours la vague casse derrière les rochers ; il faut marcher pour la voir.
 - Vrais spots : au Petit Minou, la houle arrive très de travers ; la crête paraît bosselée depuis la plage.
 - Carte : coût sur téléphone non mesuré (la mer n'y est redessinée que 12 fois par seconde).
 - Corrigé le 2026-12-27 : depuis la plage, la vague était coupée net au bout du relevé ; elle continue maintenant au-delà (`bord` dans `vague3d.gdshader`).
+- Mousse : tolérance réglée avec un pilote automatique, pas au pouce (`data/surfeur.json`, « mousse »).
