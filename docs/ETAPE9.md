@@ -1,6 +1,6 @@
 # Étape 9 — Le son et les séries de vagues
 
-Statut : En cours (cahier validé le 2026-12-26). Son validé sur téléphone le 2026-12-27 ; séries de vagues livrées, à tester.
+Statut : Terminée (2026-12-27, son et séries confirmés sur téléphone)
 
 ## Objectif
 Entendre la mer, et avoir une vraie décision à prendre au pic : partir sur cette vague, ou attendre la plus grosse qui arrive derrière.
