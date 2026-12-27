@@ -1,4 +1,4 @@
-## La journée : observer les spots depuis la plage, choisir, surfer trois vagues, verdict.
+## La journée : choisir un spot sur la carte, l'observer depuis la plage, surfer trois vagues, verdict.
 class_name EcranJournee
 extends Control
 
@@ -6,7 +6,7 @@ signal surfer(spot: SpotSim, i_ride: int)
 signal libre
 signal retour_plage
 
-enum { PLAGE, SURF, VERDICT, LIBRE }
+enum { CARTE, PLAGE, SURF, VERDICT, LIBRE }
 
 const SEUIL := 4.0           # unités d'écran avant que le pouce fasse avancer
 
@@ -14,8 +14,11 @@ var _pied := -1              # doigt qui fait marcher (moitié gauche)
 var _tete := -1              # doigt qui tourne la tête (moitié droite)
 var _origine := Vector2.ZERO
 var _b_jumelles: Button
+var _b_carte: Button
 var _repere: Control
-var etat := PLAGE
+var carte: CarteCote
+var _depart := false              # « Y aller » touché, spot pas encore calculé
+var etat := CARTE
 var jour: Journee
 var vue: VuePlage
 var i_spot := 0
@@ -54,6 +57,14 @@ func _init(taille: Vector2) -> void:
 	_ecran.mouse_filter = MOUSE_FILTER_IGNORE
 	_ecran.material = VueVague.materiau_pixel(vue.size)
 	add_child(_ecran)
+	carte = CarteCote.new()
+	carte.choisi.connect(func(i: int) -> void:
+		_depart = false
+		jour.urgent = i)
+	carte.aller.connect(func() -> void:
+		_depart = true
+		carte.attendre(true))
+	add_child(carte)
 	_repere = Control.new()
 	_repere.mouse_filter = MOUSE_FILTER_IGNORE
 	_repere.draw.connect(_dessiner_repere)
@@ -64,7 +75,7 @@ func _init(taille: Vector2) -> void:
 	_titre.offset_top = 14
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_conseil = _texte(Vector2.ZERO, 8)
-	_conseil.text = "Pouce gauche pour marcher, pouce droit pour tourner la tête\nJumelles à droite pour voir la vague de près"
+	_conseil.text = "Pouce gauche pour marcher, pouce droit pour tourner la tête\nÀ droite : les jumelles, et la carte pour changer de spot"
 	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_conseil.offset_top = 34
 	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -83,12 +94,10 @@ func _init(taille: Vector2) -> void:
 	_bas.grow_vertical = GROW_DIRECTION_BEGIN
 	_bas.offset_bottom = -6
 	add_child(_bas)
-	_bouton(_bas, "‹ Autre spot").pressed.connect(func() -> void: _aller(-1))
 	_b_gauche = _bouton(_bas, "Surfer la gauche")
 	_b_gauche.pressed.connect(func() -> void: _partir(-1))
 	_b_droite = _bouton(_bas, "Surfer la droite")
 	_b_droite.pressed.connect(func() -> void: _partir(1))
-	_bouton(_bas, "Autre spot ›").pressed.connect(func() -> void: _aller(1))
 	_b_libre = _bouton(self, "Mode libre", CarteSpot.icone())
 	_b_libre.position = Vector2(taille.x - 72, 2)
 	_b_libre.pressed.connect(func() -> void:
@@ -99,6 +108,11 @@ func _init(taille: Vector2) -> void:
 	_b_jumelles.gui_input.connect(func(e: InputEvent) -> void:      # au doigt : marche aussi pendant que l'autre pouce fait avancer
 		if e is InputEventScreenTouch and e.pressed:
 			vue.jumelles = not vue.jumelles)
+	_b_carte = _bouton(self, "", CarteSpot.icone())
+	_b_carte.position = Vector2(taille.x - 28, 56)
+	_b_carte.pressed.connect(func() -> void:
+		carte.montrer(i_spot)
+		_passer(CARTE))
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
 	_b_plage.pressed.connect(revenir)
@@ -138,16 +152,19 @@ func nouvelle_journee() -> void:
 	_attendre()
 	for _i in 4:                              # pas deux fois de suite le même ciel, si possible
 		jour = Journee.new()
-		jour.tirer(randi())
+		jour.tirer(Journee.bonne_graine())
 		if jour.ambiance != Ambiance.actuelle:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
-	i_spot = jour.ordre[0]
+	Ambiance.decor = randi() % 4
+	Ambiance.appliquer(jour.ambiance)
+	carte.regler(jour)
+	_depart = false
 	i_choisi = -1
 	meilleur = 0
 	_montre = -1
 	_aide = 6.0
-	_passer(PLAGE)
+	_passer(CARTE)
 
 func _attendre() -> void:
 	if _tache >= 0:
@@ -158,13 +175,11 @@ func _exit_tree() -> void:
 	jour.arret = true
 	_attendre()
 
-func _pret(i: int) -> bool:
-	return jour.ordre.find(i) < jour.prets
-
 func _passer(e: int) -> void:
 	etat = e
 	_lacher()
 	visible = e != LIBRE
+	carte.visible = e == CARTE
 	mouse_filter = MOUSE_FILTER_STOP if e == PLAGE or e == VERDICT else MOUSE_FILTER_IGNORE
 	var plage := e == PLAGE or e == VERDICT
 	_ecran.visible = plage
@@ -172,25 +187,21 @@ func _passer(e: int) -> void:
 	_meteo.visible = e == PLAGE
 	_titre.visible = e == PLAGE
 	_bas.visible = e == PLAGE
-	_b_libre.visible = e == PLAGE
+	_b_libre.visible = e == CARTE or e == PLAGE
 	_b_jumelles.visible = e == PLAGE
+	_b_carte.visible = e == PLAGE
 	_b_plage.visible = e == SURF
 	_points.visible = e == SURF
 	_profil.visible = e == SURF
 	_conseil.visible = false
 	_panneau.visible = e == VERDICT
 
-## Retour sur le sable, depuis une vague ou depuis le mode libre.
+## Retour sur le sable, depuis une vague ou depuis le mode libre ; à la carte si aucune plage n'a été visitée.
 func revenir() -> void:
-	_passer(PLAGE)
+	_passer(PLAGE if _montre >= 0 else CARTE)
 	retour_plage.emit()
 
-func _aller(pas: int) -> void:
-	i_spot = posmod(i_spot + pas, jour.spots.size())
-
 func _partir(sens: int) -> void:
-	if not _pret(i_spot):
-		return
 	var s := jour.spots[i_spot]
 	var i := 0
 	for k in s.rides.size():
@@ -266,29 +277,32 @@ func _ligne(t: String, corps: int, couleur: Color) -> void:
 func avancer(delta: float) -> void:
 	if _tache >= 0 and WorkerThreadPool.is_task_completed(_tache):
 		_attendre()
-	var la := _pret(i_spot)
-	if la and _montre != i_spot:
-		_montre = i_spot
-		if Ambiance.actuelle != jour.ambiance:
-			Ambiance.decor = randi() % 4
-			Ambiance.appliquer(jour.ambiance)
-		vue.regler(jour.spots[i_spot], jour.champs[i_spot], jour.orientations[i_spot], jour.serie)
-	_b_gauche.disabled = not la
-	_b_droite.disabled = not la
-	if la:
-		var sens := jour.spots[i_spot].rides.map(func(r: Dictionary) -> int: return r.sens)
-		_b_gauche.visible = sens.is_empty() or -1 in sens
-		_b_droite.visible = 1 in sens
-		_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
+	if etat == CARTE:
+		carte.avancer(delta)
+		if _depart and jour.pret(carte.i_spot):
+			_arriver(carte.i_spot)
+		return
 	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h\n%d images/s" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6), Engine.get_frames_per_second()]).replace(".", ",")
-	if jour.cles[i_spot] != "":
-		_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient]
+	_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient]
 	_aide -= delta
-	_titre.text = "%s  (%d sur %d)" % [jour.noms[i_spot], i_spot + 1, jour.spots.size()] if la else "En route vers la plage…"
 	_conseil.visible = etat == PLAGE and _aide > 0.0
 	_b_jumelles.modulate = Color("ffb060") if vue.jumelles else Color.WHITE
-	if _montre >= 0:
-		vue.avancer(delta)
+	vue.avancer(delta)
+
+## On arrive sur le sable du spot choisi.
+func _arriver(i: int) -> void:
+	_depart = false
+	carte.attendre(false)
+	i_spot = i
+	if _montre != i:
+		_montre = i
+		vue.regler(jour.spots[i], jour.champs[i], jour.orientations[i], jour.serie)
+	var sens := jour.spots[i].rides.map(func(r: Dictionary) -> int: return r.sens)
+	_b_gauche.visible = sens.is_empty() or -1 in sens
+	_b_droite.visible = 1 in sens
+	_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
+	_titre.text = jour.noms[i]
+	_passer(PLAGE)
 
 ## Deux pouces : le gauche fait marcher tant qu'il est tenu décalé, le droit tourne la tête.
 func _gui_input(e: InputEvent) -> void:

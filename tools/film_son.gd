@@ -1,5 +1,5 @@
 ## Le vrai jeu avec son vrai son : la plage, puis une vague surfée par le pilote. À lancer avec --write-movie /tmp/son.avi --fixed-fps 30.
-## GRAINE (journée), SPOT (0 à 3), PLAGE et SURF (secondes), AGE (0,7 : dans le tube).
+## GRAINE (journée), SPOT (0 à 7), PLAGE et SURF (secondes), AGE (0,7 : dans le tube).
 extends SceneTree
 
 const Pilote := preload("res://tools/pilote.gd")
@@ -14,11 +14,11 @@ func _initialize() -> void:
 	await process_frame
 	var j = scene.journee
 	j._attendre()
-	for i in 4:
+	for i in j.jour.spots.size():
 		var s: SpotSim = j.jour.spots[i]
 		print("spot %d : %s" % [i, "rien" if s.rides.is_empty() else "H %.1f creux %.2f durée %.0f s" % [s.rides[0].H, s.rides[0].table[40 * 4 + 2], s.rides[0].duree]])
 	j.i_spot = int(_env("SPOT", 0))
-	j._montre = -1
+	j._arriver(j.i_spot)
 	var trace := ""
 	for i in int(_env("PLAGE", 12.0) * 30.0):
 		await process_frame

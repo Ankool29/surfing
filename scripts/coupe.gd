@@ -416,9 +416,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172}.get(journee.etat, 100)
-	if journee.etat == EcranJournee.PLAGE or journee.etat == EcranJournee.VERDICT:
+	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT]:
 		journee.avancer(delta)
-		if journee.vue.ligne.is_empty():
+		if journee.etat == EcranJournee.CARTE:
 			son.silence(delta)
 		else:
 			son.plage(journee.vue, delta, 1.0 if journee.etat == EcranJournee.PLAGE else 0.5)

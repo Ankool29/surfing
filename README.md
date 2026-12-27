@@ -5,4 +5,6 @@ Jeu de surf mobile en pixel art, avec une physique des vagues réaliste : de la 
 Récupérer le projet : `jeu surfing` dans Termux, puis Importer > `surfing/project.godot` dans Godot.
 
 ## Données
-Fonds et relief de Lostmarc'h et de la Baie des Trépassés : Litto3D® Finistère 2014, © Shom-IGN, licence ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence). Données simplifiées pour le jeu : ne pas utiliser pour la navigation.
+Niveaux de marée : Références altimétriques maritimes du Shom. Relief de la carte : IGN, Géoplateforme (licence ouverte 2.0).
+
+Fonds et relief du Dossen, du Petit Minou, de Lostmarc'h, de La Palue, de la Baie des Trépassés, de Saint-Tugen, de La Torche et de Pors Carn : Litto3D® Finistère 2014, © Shom-IGN, licence ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence). Données simplifiées pour le jeu : ne pas utiliser pour la navigation.

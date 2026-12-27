@@ -17,7 +17,7 @@ func _initialize() -> void:
 			var j := Journee.new()
 			j.tirer(g * 31 + 5)
 			var i := j.cles.find(cle)
-			j._faire_reel(i)
+			j.preparer(i)
 			var s := j.spots[i]
 			durees.append(s.rides[0].duree if s.rides.size() > 0 else 0.0)
 			var f: Dictionary = s.reel.releve
@@ -31,7 +31,7 @@ func _initialize() -> void:
 			var large := 0.0
 			for b in s.nz:
 				large += s.h[b] / s.nz
-			bord = bord and large > 3.0
+			bord = bord and large > maxf(2.0, 1.5 * s.sim.H0)      # la houle entre sans avoir déjà cassé
 			vue.regler(s, VuePlage.champs(s, j.fp), j.orientations[i])
 			arrivee = arrivee and vue.permis(vue.pos)
 			for a in 24:                          # tours au hasard : jamais dans la roche
@@ -48,6 +48,9 @@ func _initialize() -> void:
 		basse.coefficient = 95.0
 		essais["marée : plus de 4 m entre basse et haute mer"] = haute.niveau(cle) - basse.niveau(cle) > 4.0
 		essais["de l'eau au large"] = bord
+		var abris: Array = haute.fc.spots[cle].abri
+		essais["abri : 25 directions entre 0 et 1, et la houle entre quelque part"] = abris.size() == 25 and abris.min() >= 0.0 and abris.max() <= 1.0 and abris.max() > 0.9
+		essais["une fiche pour chaque fond"] = FileAccess.file_exists("res://data/cote/%s.bin" % cle)
 		essais["on arrive sur le sable"] = arrivee
 		essais["on ne traverse pas la roche"] = marche
 		durees.sort()

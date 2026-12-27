@@ -1,6 +1,6 @@
 # Étape 12 — Les vrais spots du Finistère
 
-Statut : En cours — essai 1 (Lostmarc'h, Baie des Trépassés) approuvé par le joueur le 2026-12-27, vagues courtes comprises ; il a choisi de finir le Finistère avant les spots du monde (étape 13). Maquette de la carte envoyée, avis attendu ; aucun code de la carte avant
+Statut : En cours — essai 1 et carte approuvés par le joueur le 2026-12-27 ; carte, marée et huit spots dans le jeu (essai 2), à confirmer sur le téléphone. Ensuite : étape 13 (spots du monde)
 
 ## Objectif
 Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.
@@ -57,6 +57,27 @@ Essai du 2026-12-27, hors du jeu : relevé Litto3D (grille de 5 m) donné tel qu
 - Sur 40 jours tirés : La Palue donne 6 s ou plus 13 jours (médiane 4,5 s, maximum 10 s) ; les Trépassés 7 jours (médiane 3,6 s, maximum 11 s). Plus court que les spots inventés.
 - Provisoire : écart de marée de chaque spot et niveau moyen de la mer mis à la main (2,9 m, 2,6 m, 0,5 m IGN69), à remplacer par les valeurs du Shom ; direction de houle par défaut (12° au nord de l'ouest, plus ou moins 16°), sans source pour l'instant ; pas d'abri par les îles.
 - La plage est resserrée : la largeur réelle du sable à marée basse n'est pas rendue.
+
+## Résultat de l'essai 2 (2026-12-27)
+160 journées calculées avec la vraie orientation, l'abri et la marée du Shom. « Bonne » : 6 s ou plus et au moins 0,8 m.
+
+| Spot | Journées bonnes | Durée médiane | Plus longue | Hauteur médiane |
+|---|---|---|---|---|
+| Pors Carn | 74 % | 10,5 s | 32,6 s | 2,0 m |
+| Lostmarc'h | 58 % | 7,1 s | 28,0 s | 2,0 m |
+| Le Dossen | 45 % | 7,0 s | 28,3 s | 1,1 m |
+| Baie des Trépassés | 33 % | 4,6 s | 16,4 s | 1,6 m |
+| La Palue | 24 % | 3,5 s | 14,6 s | 1,6 m |
+| La Torche | 20 % | 3,7 s | 12,9 s | 1,3 m |
+| Saint-Tugen | 16 % | 3,8 s | 27,1 s | 1,4 m |
+| Le Petit Minou | 11 % | 4,6 s | 26,6 s | 0,9 m |
+
+- **Écartés** : Tronoën (jamais plus de 4,2 s sur 40 journées) et Penfoul (le point de l'IGN tombe dans une crique de roche).
+- **Journées** : le jeu tire parmi 136 journées (`data/jours.json`) où un spot au moins offre 6 s, 0,8 m et une note de 25 ou plus.
+- **Marée** : niveau moyen et marnage du port de référence de chaque spot, Références altimétriques maritimes du Shom (Roscoff, Le Dellec, Camaret, Port du Vorlen, Audierne, Saint-Guénolé).
+- **Houle** : d'ouest en moyenne, un peu au sud, d'après la climatologie de Météo-France pour les mers celtiques (archimer 00328/43921) ; l'écart de 17° d'un jour à l'autre est un choix de jeu.
+- **Abri** : part du large ouverte dans chaque direction sur 60 km, mesurée sur la carte de l'IGN. Ce n'est pas un calcul de diffraction.
+- Les spots inventés ne restent que dans le mode libre.
 
 ## Hors étape
 Météo réelle en direct, plusieurs moments dans la journée, marée qui bouge pendant la session, courants, autres régions (étape 13), carnet, records et planches (étape 14).

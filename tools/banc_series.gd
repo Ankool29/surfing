@@ -46,12 +46,13 @@ func _init() -> void:
 	var patient := 0.0
 	var presse := 0.0
 	var gagne := 0
+	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).jours
 	var jours := int(OS.get_environment("JOURS")) if OS.get_environment("JOURS") != "" else 30
 	for g in jours:
 		var j := Journee.new()
-		j.tirer(g * 77 + 3)
+		j.tirer(int(liste[g * 7 % liste.size()]))
 		j.calculer()
-		for i in 4:
+		for i in j.spots.size():
 			for sens in [1, -1]:
 				for f: float in [0.6, 0.8, 1.0, 1.15, 1.3]:
 					var r := j.vague(i, sens, f)

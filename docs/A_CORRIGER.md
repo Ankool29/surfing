@@ -13,7 +13,6 @@
 - Spot : les bancs de sable donnent surtout des vagues douces, presque jamais de tube.
 - Spot : pas de vraie diffraction ; derrière un récif, la carte est approximative.
 - Vent : l'effet du vent de terre sur le tube est complet dès 10 km/h environ (conforme aux mesures) ; au-delà, seuls le panache et la poussée de l'air augmentent.
-- Plage : quand on change de spot, l'image passe d'un coup à l'autre, sans transition.
 - Plage : grosses et petites vagues cassent au même endroit ; au pic, la grosse casse bien plus au large.
 - Séries : en mode libre, toutes les vagues gardent la même taille (réglages).
 - Séries : le temps entre deux vagues au pic est raccourci à quelques secondes.
@@ -29,5 +28,9 @@
 - Balade : on ne laisse pas soi-même de traces dans le sable (celles qu'on voit font partie du décor) ; l'eau ne bouge pas autour des chevilles.
 - Balade : en plein soleil, les rides du sable restent discrètes.
 - Plage : la vue à la première personne coûte plus de calcul (mesuré sans carte graphique : +12 % face à la mer, +28 % en haut de la dune) ; à alléger si le téléphone passe sous 60 images/s.
-- Vrais spots : vagues souvent courtes (médiane 4 s) ; les grosses séries y ferment souvent, si bien que patienter ne rapporte presque plus (`banc_series.gd` : 1 échec, 280 points contre 274). À trancher après l'avis du joueur.
+- Vrais spots : les grosses séries y ferment souvent, si bien que patienter ne rapporte plus (`banc_series.gd` : 1 échec, 171 points contre 185 avec les trois premières vagues). À trancher avec le joueur.
 - Vrais spots : le dessin de la dune reste celui des spots inventés ; seules les parties rocheuses ou hautes viennent du relevé.
+- Vrais spots : à Pors Carn, certains jours la vague casse derrière les rochers ; il faut marcher pour la voir.
+- Vrais spots : au Petit Minou, la houle arrive très de travers ; la crête paraît bosselée depuis la plage.
+- Carte : coût sur téléphone non mesuré (la mer n'y est redessinée que 12 fois par seconde).
+- Corrigé le 2026-12-27 : depuis la plage, la vague était coupée net au bout du relevé ; elle continue maintenant au-delà (`bord` dans `vague3d.gdshader`).

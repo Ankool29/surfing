@@ -14,6 +14,7 @@ func _initialize() -> void:
 	if OS.get_environment("AMB") != "":
 		noms = OS.get_environment("AMB").split(";")
 	sc.journee._attendre()
+	sc.journee._passer(EcranJournee.PLAGE)
 	sc.set_process(false)
 	sc.bouton_son.visible = false
 	var j = sc.journee

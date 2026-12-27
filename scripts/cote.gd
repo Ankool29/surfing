@@ -20,9 +20,21 @@ func tirer(graine: int) -> void:
 	maree = [-1.0, r.randf_range(-0.4, 0.4), 1.0, r.randf_range(-0.4, 0.4)][k]
 	nom_maree = ["basse", "montante", "haute", "descendante"][k]
 
-## Hauteur de la mer du jour à ce spot, en mètres IGN69.
+## Hauteur de la mer du jour à ce spot, en mètres IGN69 (port de référence le plus proche).
 func niveau(cle: String) -> float:
-	return fc.niveau_moyen + maree * coefficient / 100.0 * fc.spots[cle].demi_marnage
+	var f: Dictionary = fc.spots[cle]
+	return f.niveau_moyen + maree * coefficient / 100.0 * f.demi_marnage
+
+## Part de la hauteur de houle qui arrive jusqu'au spot : le reste est arrêté par les pointes et les îles.
+func abri(cle: String) -> float:
+	var t: Array = fc.spots[cle].abri
+	var q := clampf((direction + 90.0) / 180.0, 0.0, 0.999) * (t.size() - 1)
+	return lerpf(t[int(q)], t[int(q) + 1], q - int(q))
+
+## D'où vient ce qui arrive avec cet angle (degrés au nord de l'ouest) : « l'ouest-nord-ouest »…
+static func provenance(angle: float) -> String:
+	const ROSE := ["l'ouest", "l'ouest-nord-ouest", "le nord-ouest", "le nord-nord-ouest", "le nord", "le nord-nord-est", "le nord-est", "l'est-nord-est", "l'est", "l'est-sud-est", "le sud-est", "le sud-sud-est", "le sud", "le sud-sud-ouest", "le sud-ouest", "l'ouest-sud-ouest"]
+	return ROSE[posmod(roundi(angle / 22.5), 16)]
 
 ## Le relevé d'un spot, à charger une fois par journée : altitude, puis relief solide, en mètres.
 func lire(cle: String) -> Dictionary:

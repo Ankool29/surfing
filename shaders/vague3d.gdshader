@@ -155,7 +155,9 @@ void vertex() {
 	v_la = 1.0;
 	if (plage) {
 		int u = int(UV.x * float(nu - 1) + 0.5);
-		float z = (UV.y - 0.5) * float(textureSize(ligne, 0).x - 1) * 4.0 * echelle.y;
+		float bord = UV.y * 2.0 - 1.0;       // les derniers rangs prolongent la vague au-delà du relevé
+		float e = max(abs(bord) - 0.88, 0.0) / 0.12;
+		float z = sign(bord) * (min(abs(bord) / 0.88, 1.0) + e * (0.3 + 0.7 * e)) * 0.5 * float(textureSize(ligne, 0).x - 1) * 4.0 * echelle.y;
 		float n = premiere + float(INSTANCE_ID) - floor(omega * temps / TAU);
 		float phi = omega * temps + TAU * n;
 		Rang g = rang_plage(z, phi, n);
