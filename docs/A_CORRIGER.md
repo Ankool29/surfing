@@ -44,3 +44,5 @@
 - Taapuna : une vague sur deux environ part à droite, alors que le vrai spot est une gauche.
 - Tahiti : la plage est un îlot inventé ; pas de lagon ni de montagnes derrière.
 - `tools/banc_journee.gd` prend plus de dix minutes sur 50 journées depuis la mise en pointe des fonds : le lancer avec JOURS=15 (`banc_series.gd` : JOURS=12).
+- Corrigé le 2026-12-28 : ralentissement sur les très grosses vagues, qui remplissent plus d'écran. Sillage cherché seulement près de lui, une forme de moins lue pour les vagues creuses, rangées hors de l'écran sautées (`vague3d.gdshader`), gouttes à quatre coins au lieu de six. Mesuré sans carte graphique : environ 25 % de temps en moins par image ; à confirmer sur le téléphone.
+- Difficulté : fixée à la main pour chaque spot (`niveau` dans `data/caracteres.json`), pas calculée d'après la vague du jour comme le prévoit le cahier de l'étape 13.

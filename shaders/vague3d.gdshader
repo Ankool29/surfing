@@ -24,11 +24,14 @@ uniform float z_monde = 0.0;    // décalage cumulé, pour que l'eau ne saute pa
 uniform float etendue = 90.0;
 uniform int nu = 176;
 uniform int na = 256;
+uniform int nz = 300;
+const vec2 BORDS = vec2(-76.0, 49.0);    // étendue d'une coupe en x, en H : data/vague3d.bin et ondule() compris
 uniform vec2 ages = vec2(-7.0, 13.0);
 
 // Sillage : derniers passages de la planche (z, abscisse de l'eau, âge en s, force), du plus récent au plus ancien.
 uniform vec4 sillage[40];
 uniform int n_sillage = 0;
+uniform vec4 sillage_zones[5];  // cadre (min, max) de chaque paquet de huit segments : loin de tous, rien à calculer
 
 // Vent du spot (m/s) : x vers la plage, y le long de la crête. clapot : 0 à 1. huile : eau lissée quand l'air est calme.
 uniform vec2 vent = vec2(0.0);
@@ -76,10 +79,10 @@ vec4 lire(int plan, int u, float a, float cr) {
 	int i = min(int(q), na - 2);
 	float f = q - float(i);
 	vec4 p = mix(texelFetch(formes, ivec3(u, i, plan), 0), texelFetch(formes, ivec3(u, i + 1, plan), 0), f);
-	vec4 s = mix(texelFetch(formes, ivec3(u, i, plan + 2), 0), texelFetch(formes, ivec3(u, i + 1, plan + 2), 0), f);
-	if (cr <= 1.0) return mix(s, p, cr);
-	vec4 g = mix(texelFetch(formes, ivec3(u, i, plan + 4), 0), texelFetch(formes, ivec3(u, i + 1, plan + 4), 0), f);
-	return mix(p, g, cr - 1.0);   // grand tube (vent de terre)
+	// L'autre forme : glissante, ou grand tube si creux > 1. Une seule des deux est lue, pour ne pas ralentir les vagues creuses.
+	int autre = cr > 1.0 ? plan + 4 : plan + 2;
+	vec4 o = mix(texelFetch(formes, ivec3(u, i, autre), 0), texelFetch(formes, ivec3(u, i + 1, autre), 0), f);
+	return mix(p, o, abs(cr - 1.0));
 }
 
 // Une vraie crête n'est pas une règle : bosses et creux le long de la vague (x : avance, y : hauteur, en H).
@@ -91,8 +94,8 @@ vec2 ondule(float z) {
 		+ clapot * vec2(0.050 * sin(q * 4.3 - temps * 2.1), 0.045 * sin(q * 5.7 + temps * 2.6 + 0.9));
 }
 
-vec3 position(int u, float z, float a, vec4 s) {
-	vec4 p = lire(0, clamp(u, 0, nu - 1), a, creux * s.z);
+// p : ce que lire(0, …) donne pour ce point de la coupe.
+vec3 position(vec4 p, float z, float a, vec4 s) {
 	// L'épaule s'abaisse en s'éloignant de la cassure.
 	float h = H * s.y * vie * mix(0.30, 1.0, exp(min(a + 1.5, 0.0) / 9.0));
 	float l = H * s.y * mix(1.25, 1.0, vie);
@@ -208,17 +211,32 @@ void vertex() {
 		int u = int(UV.x * float(nu - 1) + 0.5);
 		float w = UV.y * 2.0 - 1.0;
 		float z = z_vue + sinh(w * 4.2) / sinh(4.2) * etendue;   // mailles serrées autour de la cassure
+		// Rangée tout entière à gauche ou à droite de l'écran, marge comprise (rangée voisine, mousse) : rien d'autre à calculer.
+		vec4 b0 = PROJECTION_MATRIX * VIEW_MATRIX * vec4(BORDS.x * H, 0.0, z, 1.0);
+		vec4 b1 = PROJECTION_MATRIX * VIEW_MATRIX * vec4(BORDS.y * H, 0.0, z, 1.0);
+		float marge = (0.4 * H + 2.0 * etendue * 4.2 * cosh(w * 4.2) / sinh(4.2) * 2.0 / float(nz)) * (PROJECTION_MATRIX[0][0] + 1.0);
+		if ((b0.x > b0.w + marge && b1.x > b1.w + marge) || (b0.x < -b0.w - marge && b1.x < -b1.w - marge)) {
+			VERTEX = vec3(0.0, 0.0, z);
+			v_pos = VERTEX;
+			v_n = vec3(0.0, 1.0, 0.0);
+			v_mat = vec4(0.0);
+			v_bout = 0.0;
+			v_haut = 0.0;
+			v_u = 0.0;
+		} else {
 		vec4 s = spot_en(z);
 		float cr = creux * s.z;
 		float a = age_en(z, s);
-		vec3 p = position(u, z, a, s);
 		vec4 q0 = lire(0, u, a, cr);
+		vec3 p = position(q0, z, a, s);
 		vec4 q1 = lire(1, u, a, cr);
 		float dz = 0.12 * H;
-		vec3 du = position(u + 2, z, a, s) - position(u - 2, z, a, s);
+		vec3 du = position(lire(0, min(u + 2, nu - 1), a, cr), z, a, s) - position(lire(0, max(u - 2, 0), a, cr), z, a, s);
 		vec4 s1 = spot_en(z + dz);
 		vec4 s0 = spot_en(z - dz);
-		vec3 dv = position(u, z + dz, age_en(z + dz, s1), s1) - position(u, z - dz, age_en(z - dz, s0), s0);
+		float a1 = age_en(z + dz, s1);
+		float a0 = age_en(z - dz, s0);
+		vec3 dv = position(lire(0, u, a1, creux * s1.z), z + dz, a1, s1) - position(lire(0, u, a0, creux * s0.z), z - dz, a0, s0);
 		vec3 n = cross(du, dv);
 		n = length(n) > 1e-7 ? normalize(n) : vec3(0.0, 1.0, 0.0);
 		float arc = q1.y * H;
@@ -236,6 +254,7 @@ void vertex() {
 		v_haut = p.y / H;
 		v_u = float(u);
 		VERTEX = p;
+		}
 	}
 }
 
@@ -275,6 +294,13 @@ void fragment() {
 	if (!plan_eau) {
 		float bulles = texture(eau, m * vec2(0.62, 0.34) + 0.2).b * 0.6 + texture(eau, m * vec2(1.7, 0.95)).b * 0.4;
 		for (int i = 0; i + 1 < n_sillage; i++) {
+			if (i % 8 == 0) {
+				vec4 zone = sillage_zones[i / 8];
+				if (any(lessThan(m, zone.xy)) || any(greaterThan(m, zone.zw))) {
+					i += 7;
+					continue;
+				}
+			}
 			vec4 s0 = sillage[i];
 			vec4 s1 = sillage[i + 1];
 			vec2 ab = s1.xy - s0.xy;

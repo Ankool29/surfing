@@ -46,6 +46,7 @@ func _init(config: Dictionary, taille_ecran: Vector2) -> void:
 	m.set_shader_parameter("formes", formes)
 	m.set_shader_parameter("nu", nu)
 	m.set_shader_parameter("na", na)
+	m.set_shader_parameter("nz", int(fv.mailles_long))
 	m.set_shader_parameter("ages", Vector2(fv.age_min, fv.age_max))
 	m.set_shader_parameter("etendue", fv.etendue_m)
 	var mer := PlaneMesh.new()
@@ -94,6 +95,7 @@ static func _gouttes(n: int) -> ArrayMesh:
 			st.set_uv(coin)
 			st.set_uv2(Vector2(i + 1, 0))
 			st.add_vertex(Vector3.ZERO)
+	st.index()                   # quatre coins calculés par goutte au lieu de six
 	return st.commit()
 
 ## La vague à surfer (une entrée de SpotSim.rides).
@@ -222,5 +224,13 @@ func _maj_sillage(delta: float) -> void:
 		tete.append(ici)
 	var points := PackedVector4Array(tete + _sillage)
 	mats[0].set_shader_parameter("n_sillage", mini(points.size(), 40))
+	var zones := PackedVector4Array()
+	for k in range(0, 40, 8):
+		var z := Vector4(INF, INF, -INF, -INF)
+		for i in range(k, mini(k + 9, mini(points.size(), 40))):
+			var q := points[i]
+			z = Vector4(minf(z.x, q.x), minf(z.y, q.y), maxf(z.z, q.x), maxf(z.w, q.y))
+		zones.append(z + Vector4(-1.1, -1.1, 1.1, 1.1))      # 1,1 m : demi-largeur du plus vieux sillage, bords déchirés compris
+	mats[0].set_shader_parameter("sillage_zones", zones)
 	points.resize(40)
 	mats[0].set_shader_parameter("sillage", points)
