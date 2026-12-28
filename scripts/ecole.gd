@@ -64,7 +64,7 @@ func _init(v: VueVague, p: Pouce) -> void:
 	_panneau.grow_vertical = GROW_DIRECTION_BOTH
 	add_child(_panneau)
 	var liste := VBoxContainer.new()
-	liste.add_theme_constant_override("separation", 5)
+	liste.add_theme_constant_override("separation", 2)
 	_panneau.add_child(liste)
 	var haut := Label.new()
 	haut.text = "Quelle figure veux-tu apprendre ?"
@@ -76,7 +76,7 @@ func _init(v: VueVague, p: Pouce) -> void:
 		rang.add_theme_constant_override("separation", 8)
 		liste.add_child(rang)
 		var b := _bouton(rang, Figures.NOMS[quoi])
-		b.custom_minimum_size = Vector2(92, 22)
+		b.custom_minimum_size = Vector2(92, 20)
 		b.pressed.connect(func() -> void:
 			lecon = quoi
 			_lancer(DEMO))

@@ -1,6 +1,6 @@
 # Étape 14 — Nouvelles figures : rebond, floater, dérapage, aérien
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 (rebond, dérapage) gardé tel quel le 2026-12-28 : difficile, mais pas trop ; essai 2 : floater
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 (rebond, dérapage) gardé tel quel le 2026-12-28 : difficile, mais pas trop ; essai 2 (floater) validé ; essai 3 : aérien et 360, à essayer sur le téléphone
 
 ## Objectif
 Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce, toujours reconnues d'après ce que la planche fait vraiment.
@@ -83,7 +83,7 @@ Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et
 - Le pouce vers l'avant le sépare du dérapage et du virage en haut, qui se font pouce tout en haut.
 - Réglages : `floater` dans `data/surfeur.json`.
 
-## Essai 3 (2026-12-28) : aérien et 360 — sur la branche, images envoyées, pas encore dans le jeu
+## Essai 3 (2026-12-28) : aérien et 360 — images validées le même jour, dans le jeu
 - **Envol** : pouce tout en haut et bien droit, tenu 0,15 s, avec au moins 1,6 m/s vers le haut près de la crête. L'aide qui fait redescendre s'efface alors.
 - **Vol** : pesanteur vraie, plus l'air (vent de mer : plaque ; vent de terre : soulève et écarte). Environ une seconde. Simplification assumée : une petite poussée vers la plage au décollage (1,3 m/s) et l'extension des jambes (0,9 m/s).
 - **360** : pouce en arrière et gardé ; relâché, la rotation s'arrête et la planche revient dans sa trajectoire.

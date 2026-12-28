@@ -50,4 +50,4 @@
 - Mavericks et Ocean Beach ont les mêmes palmiers que Malibu, alors que le nord de la Californie en a peu.
 - Rebond : sur une vague creuse, la mousse passe devant la caméra au moment du contact et cache un peu le surfeur.
 - Figures : le retour simple est reconnu environ deux fois sur trois avec le pilote (déjà le cas avant l'étape 14).
-- Floater : réception sur les vagues de plus de 3 m non vérifiée ; l'équilibre perdu y sera plus fort.
+- Floater, aérien et 360 : vérifiés au pilote jusqu'à 4 m ; à 5,5 m il n'arrive jamais à les tenter (vague régulière d'essai).
