@@ -242,7 +242,7 @@ func _deraper(r: Vector3, dt: float) -> bool:
 ## La mousse avance le long de la crête : au bout d'un retour, le rail présenté (pouce en haut), elle renvoie vers l'épaule.
 func _rebondir(dt: float) -> Vector3:
 	var b: Dictionary = fs.rebond
-	_retour_s = 0.0 if v.z < -b.recul and commande.x < -b.pouce and glisse <= 0.0 else _retour_s + dt
+	_retour_s = 0.0 if v.z < -b.recul and commande.x < -b.arriere and glisse <= 0.0 else _retour_s + dt
 	appui_mousse = false
 	if etat != DEBOUT or t_ride < 1.0 or _retour_s > b.duree_s or commande.y < b.pouce or vague.a < b.age:
 		if _retour_s > b.oubli_s:

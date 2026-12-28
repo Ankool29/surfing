@@ -61,13 +61,21 @@ L'aide qui fait redescendre en haut de la vague reste active par défaut. Elle s
 3. Aérien, puis 360. Une planche d'images du vol envoyée avant d'entrer dans le jeu → essai.
 
 ## Essai 1 (2026-12-28) : rebond et dérapage
-- **Dérapage** : la planche tourne tant que le pouce reste en bas-arrière. Relâcher vers l'avant avant 135° de travers rend l'accroche ; au-delà, chute. Impossible dans le tube. Il remplace le virage en haut dans les points.
+- **Dérapage** : la planche tourne tant que le pouce reste en bas-arrière. Relâcher vers l'avant avant 120° de travers rend l'accroche ; au-delà, chute. Impossible dans le tube. Il remplace le virage en haut dans les points.
 - **Rebond** : revenir pouce en arrière, puis pouce tout en haut quand le nez touche la mousse. Aller plus profond rapporte un peu plus, mais fait tomber plus souvent. Il remplace le retour dans les points.
 - Pilote d'essai, vingt vagues (`tools/banc_figures.gd`) : dérapage reconnu 35 fois pour 41 tentatives, rebond 53 pour 74 ; jamais comptés deux fois. Les scores des pilotes « tout droit » et « figures » n'ont pas bougé d'un point.
 - Réglages : `derapage` et `rebond` dans `data/surfeur.json`.
 
+## Écran « Apprendre » (demandé le 2026-12-28, prévu d'abord à l'étape 15)
+Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et sur la plage :
+- **Démonstration** : le moniteur fait la figure dans le vrai jeu, à demi-vitesse, au quart au moment décisif ; un rond jaune montre son pouce, une phrase dit le geste.
+- **À toi** : même vague, déjà debout, même ralenti (« Ralenti : non » pour la vraie vitesse). Rond jaune : le geste à faire ; rond blanc : ton pouce. Une phrase explique l'échec, et ça recommence.
+- Banc (`tools/banc_ecole.gd`) : les cinq démonstrations réussissent, et un élève qui suit le rond avec 0 à 0,4 s de retard réussit aussi.
+- Gestes assouplis partout : dérapage, 0,35 s pour renverser le pouce (au lieu de 0,28) et rotation plus lente ; rebond, pouce moins loin en arrière (0,35 au lieu de 0,5).
+- Floater, aérien et 360 y seront ajoutés avec leur essai.
+
 ## Hors étape
-Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), écran d'apprentissage (étape 15), circuit et tournois (étape 15).
+Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), circuit et tournois (étape 15).
 
 ## Critères de réussite (sur le téléphone)
 - Chaque figure se réussit en quelques vagues d'essai, sauf le 360, qui se mérite.

@@ -11,6 +11,9 @@ var vecteur := Vector2.ZERO
 var _doigt := -1
 var _origine := Vector2.ZERO
 
+func pose() -> bool:
+	return _doigt >= 0
+
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)

@@ -2,7 +2,6 @@
 extends SceneTree
 
 const Pilote := preload("res://tools/pilote.gd")
-const Essai := preload("res://tools/pilote_essai.gd")
 const Figurant := preload("res://tools/pilote_figures.gd")
 var echecs := 0
 
@@ -61,7 +60,7 @@ func _init() -> void:
 			forme.temps = 0.0
 			forme.z_monde = 0.0          # chaque essai part de la même eau
 			s.recommencer(-3.4)
-			var p := Essai.new(quoi)
+			var p := Moniteur.new(quoi)
 			while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
 				p.piloter(s)
 				s.avancer(1.0 / 60.0)
@@ -82,13 +81,13 @@ func _init() -> void:
 				forme.temps = 0.0
 				forme.z_monde = 0.0          # chaque essai part de la même eau
 				s.recommencer(-3.4)
-				var p := Essai.new(quoi)
+				var p := Moniteur.new(quoi)
 				p.tenue = 1.5
 				while s.etat == Surfeur.RAME or s.etat == Surfeur.DEBOUT:
 					p.piloter(s)
 					s.avancer(1.0 / 60.0)
-				chutes += int(s.message.contains("travers"))
-			_vrai("dérapage tenu trop longtemps : %d chutes sur 6" % chutes, chutes >= 4)
+				chutes += int(s.etat == Surfeur.CHUTE and not s.figures.faites.any(func(x: Dictionary) -> bool: return x.genre == quoi))
+			_vrai("dérapage tenu trop longtemps : %d chutes sur 6" % chutes, chutes >= 5)
 	print("scores moyens : ", total)
 	print("figures faites par le pilote %s, reconnues %s ; chez celui qui file tout droit : %d" % [faites, vues, fausses])
 	for k in faites:

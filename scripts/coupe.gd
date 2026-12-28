@@ -35,6 +35,7 @@ var tache := -1                  # recherche d'un spot en cours (WorkerThreadPoo
 var pouce: Pouce
 var annonce: Label               # consigne ou raison de la chute, au centre
 var son: Son
+var ecole: Ecole
 var bouton_son: Button
 var figure: Label                # nom et points de la dernière figure, près du surfeur
 var t_figure := 9.0
@@ -165,6 +166,17 @@ func _ready() -> void:
 	journee.surfer.connect(_surfer_spot)
 	journee.libre.connect(_mode_libre)
 	journee.retour_plage.connect(_a_la_plage)
+	ecole = Ecole.new(vue_vague, pouce)
+	add_child(ecole)
+	journee.apprendre.connect(func() -> void:
+		_finir_tache()
+		vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		sens = 1.0
+		ecran_face.flip_h = false
+		ecole.ouvrir())
+	ecole.quitter.connect(func() -> void:
+		ecole.visible = false
+		journee.revenir())
 	vue_vague.vague_finie.connect(func() -> void:
 		journee.compter(vue_vague.surfeur)
 		if journee.etat == EcranJournee.SURF:
@@ -417,13 +429,17 @@ func _exit_tree() -> void:
 		tube.liberer()
 
 func _process(delta: float) -> void:
-	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172}.get(journee.etat, 100)
+	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172, EcranJournee.ECOLE: 28}.get(journee.etat, 100)
 	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT]:
 		journee.avancer(delta)
 		if journee.etat == EcranJournee.CARTE:
 			son.silence(delta)
 		else:
 			son.plage(journee.vue, delta, 1.0 if journee.etat == EcranJournee.PLAGE else 0.5)
+		return
+	if journee.etat == EcranJournee.ECOLE:
+		ecole.avancer(delta)
+		son.surf(vue_vague.surfeur, sens, delta)
 		return
 	if vue != 2 or VITESSES[i_vitesse] == 0.0:
 		son.silence(delta)

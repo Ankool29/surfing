@@ -4,9 +4,10 @@ extends Control
 
 signal surfer(spot: SpotSim, i_ride: int)
 signal libre
+signal apprendre
 signal retour_plage
 
-enum { CARTE, PLAGE, SURF, VERDICT, LIBRE }
+enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE }
 
 const SEUIL := 4.0           # unités d'écran avant que le pouce fasse avancer
 
@@ -16,6 +17,7 @@ var _origine := Vector2.ZERO
 var _b_jumelles: Button
 var _b_carte: Button
 var _b_region: Button
+var _b_ecole: Button
 var region := "finistere"
 var _repere: Control
 var carte: CarteCote
@@ -105,6 +107,12 @@ func _init(taille: Vector2) -> void:
 	_b_libre.pressed.connect(func() -> void:
 		_passer(LIBRE)
 		libre.emit())
+	_b_ecole = _bouton(self, "Apprendre")
+	_b_ecole.pressed.connect(func() -> void:
+		_depart = false
+		carte.attendre(false)
+		_passer(ECOLE)
+		apprendre.emit())
 	_b_jumelles = _bouton(self, "", icone_jumelles())
 	_b_jumelles.position = Vector2(taille.x - 28, 30)
 	_b_jumelles.gui_input.connect(func(e: InputEvent) -> void:      # au doigt : marche aussi pendant que l'autre pouce fait avancer
@@ -201,7 +209,7 @@ func _exit_tree() -> void:
 func _passer(e: int) -> void:
 	etat = e
 	_lacher()
-	visible = e != LIBRE
+	visible = e != LIBRE and e != ECOLE
 	carte.visible = e == CARTE
 	mouse_filter = MOUSE_FILTER_STOP if e == PLAGE or e == VERDICT else MOUSE_FILTER_IGNORE
 	var plage := e == PLAGE or e == VERDICT
@@ -211,6 +219,8 @@ func _passer(e: int) -> void:
 	_titre.visible = e == PLAGE
 	_bas.visible = e == PLAGE
 	_b_libre.visible = e == CARTE or e == PLAGE
+	_b_ecole.visible = _b_libre.visible
+	_b_ecole.position = Vector2(160.0 if e == CARTE else size.x - 152.0, 2)
 	_b_jumelles.visible = e == PLAGE
 	_b_carte.visible = e == PLAGE
 	_b_region.visible = e == CARTE
