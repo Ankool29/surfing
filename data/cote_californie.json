@@ -1,0 +1,128 @@
+{
+	"maree": {
+		"coefficient": [70.0, 22.0],
+		"limites": [25.0, 115.0]
+	},
+	"vent": {
+		"force": [4.5, 2.6],
+		"direction": [40.0, 40.0]
+	},
+	"saisons": [
+		[
+			{
+				"direction_houle": [20.0, 12.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [1200.0, 4000.0],
+				"direction": 18.0,
+				"H": [1.4, 3.6]
+			},
+			{
+				"direction_houle": [-72.0, 9.0],
+				"force": [15.0, 24.0],
+				"taille": [400.0, 900.0],
+				"duree": [24.0, 60.0],
+				"distance": [6000.0, 9000.0],
+				"direction": 18.0,
+				"H": [0.3, 0.7]
+			}
+		],
+		[
+			{
+				"direction_houle": [-70.0, 10.0],
+				"force": [17.0, 25.0],
+				"taille": [500.0, 900.0],
+				"duree": [30.0, 60.0],
+				"distance": [6000.0, 9000.0],
+				"direction": 18.0,
+				"H": [0.5, 1.2]
+			},
+			{
+				"direction_houle": [38.0, 10.0],
+				"force": [10.0, 15.0],
+				"taille": [150.0, 400.0],
+				"duree": [12.0, 36.0],
+				"distance": [100.0, 600.0],
+				"direction": 18.0,
+				"H": [0.9, 1.8]
+			}
+		]
+	],
+	"rang_du_bord": 245,
+	"pente_m": 12.0,
+	"nom": "Californie",
+	"source": "Fonds : NOAA, USACE    Relief : Terrain Tiles",
+	"spots": {
+		"oceanbeach": {
+			"nom": "Ocean Beach",
+			"orientation": -6,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.89,
+			"abri": [0.73, 0.89, 0.97, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.97, 0.89, 0.73, 0.52, 0.31, 0.15, 0.06, 0.02, 0.0, 0.0, 0.0],
+			"places": [-500.0, 500.0, 40.0],
+			"fond": "Bancs de sable",
+			"carte": [237.7, 20.0],
+			"etiquette": [222, 30],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"mavericks": {
+			"nom": "Mavericks",
+			"orientation": -20,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.89,
+			"abri": [0.96, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.94, 0.83, 0.64, 0.42, 0.22, 0.1],
+			"places": [-300.0, 300.0, 40.0],
+			"fond": "Récif profond",
+			"carte": [238.2, 33.2],
+			"etiquette": [222, 48],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"steamer": {
+			"nom": "Steamer Lane",
+			"orientation": -115,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.89,
+			"abri": [0.83, 0.94, 0.99, 1.0, 1.0, 1.0, 1.0, 0.98, 0.92, 0.79, 0.59, 0.37, 0.19, 0.08, 0.03, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+			"places": [-200.0, 300.0, 40.0],
+			"fond": "Dalle rocheuse",
+			"carte": [256.9, 60.3],
+			"etiquette": [232, 72],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"cowells": {
+			"nom": "Cowell's",
+			"orientation": -115,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.89,
+			"abri": [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35],
+			"places": [-300.0, 200.0, 40.0],
+			"fond": "Sable et rochers",
+			"carte": [257.1, 59.9],
+			"etiquette": [232, 90],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"malibu": {
+			"nom": "Malibu",
+			"orientation": -88,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.83,
+			"abri": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.94, 0.84, 0.65, 0.43, 0.23, 0.1, 0.04, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+			"places": [-300.0, 300.0, 40.0],
+			"fond": "Galets et sable",
+			"carte": [389.8, 202.6],
+			"etiquette": [350, 218],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		}
+	}
+}

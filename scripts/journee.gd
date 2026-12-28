@@ -7,6 +7,7 @@ var fp: Dictionary                   # data/plage.json, pour préparer les champ
 var tempete := {}
 var region := "finistere"
 var _graine := 0
+var niveau := 1                      # difficulté du spot surfé, de 1 à 5 : elle multiplie les points
 var houle := Vector2.ZERO            # hauteur, période au large (la plus grosse du jour)
 var houles: Array[Vector3] = []      # toutes : hauteur, période, d'où elle vient (degrés au nord de l'ouest)
 var vent := VentSim.new()            # vent du jour, rapporté à la côte moyenne
@@ -232,7 +233,7 @@ func _prime(s: Surfeur) -> float:
 	return clampf(t.base + t.par_metre * s.vague.H, t.limites[0], t.limites[1])
 
 func score(s: Surfeur) -> int:
-	return roundi(_brut(s) * _prime(s))
+	return roundi(_brut(s) * _prime(s) * float(fj.score.niveaux[niveau - 1]))
 
 func _brut(s: Surfeur) -> int:
 	var b: Dictionary = fj.score
@@ -259,6 +260,8 @@ func detail(s: Surfeur) -> String:
 		reste -= roundi(s.t_tube * fj.score.tube)
 	parts.append("Temps et vitesse : %d" % reste)
 	parts.append(("Vague de %.1f m : ×%.2f" % [s.vague.H, _prime(s)]).replace(".", ","))
+	if niveau > 1:
+		parts.append(("%s : ×%.2f" % [CarteCote.NIVEAUX[niveau - 1], fj.score.niveaux[niveau - 1]]).replace(".", ","))
 	return "     ".join(parts)
 
 ## Indices des spots, du meilleur au moins bon.

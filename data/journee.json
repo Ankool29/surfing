@@ -23,7 +23,8 @@
 			"base": 0.3,
 			"par_metre": 0.4,
 			"limites": [0.6, 1.8]
-		}
+		},
+		"niveaux": [1.0, 1.15, 1.35, 1.6, 2.0]
 	},
 	"caractere": {
 		"mauvais_jour": 0.15,

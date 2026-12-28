@@ -7,6 +7,10 @@ Récupérer le projet : `jeu surfing` dans Termux, puis Importer > `surfing/proj
 ## Données
 Fonds de Waikiki et Pipeline : OCM Partners, 2026: 2013 USACE NCMP Topobathy Lidar DEM (LMSL): Oahu, HI, https://www.fisheries.noaa.gov/inport/item/65476 (levé : USACE, JALBTCX), complété par NOAA NCEI CUDEM ; marée : NOAA CO-OPS.
 
+Fonds de Sunset, Waimea (2013 USACE NCMP, Oahu), de Honolua et Ho'okipa (2013 USACE NCMP, Maui), de Californie (2009-2011 Coastal California, 2014 USACE NCMP) : NOAA Office for Coastal Management, OCM Partners, https://coast.noaa.gov/dataviewer/
+
+Relief des cartes hors de France et planisphère : Terrain Tiles (Mapzen, Tilezen), https://registry.opendata.aws/terrain-tiles/ , d'après SRTM, GMTED2010, ETOPO1 et 3DEP notamment.
+
 Niveaux de marée : Références altimétriques maritimes du Shom. Relief de la carte : IGN, Géoplateforme (licence ouverte 2.0).
 
 Fonds et relief du Dossen, du Petit Minou, de Lostmarc'h, de La Palue, de la Baie des Trépassés, de Saint-Tugen, de La Torche et de Pors Carn : Litto3D® Finistère 2014, © Shom-IGN, licence ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence). Données simplifiées pour le jeu : ne pas utiliser pour la navigation.

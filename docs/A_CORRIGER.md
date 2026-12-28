@@ -38,3 +38,5 @@
 - Oahu : le frottement sur le corail n'est pas calculé.
 - Petites vagues des séries (facteur 0,6) : parfois trop plates pour se lever. Il faut les laisser passer.
 - Cocotiers : coût sur téléphone non mesuré (60 arbres).
+- Californie : décor du Finistère en attendant le sien ; falaises très sombres à Cowell's quand elles sont à l'ombre.
+- Vagues de plus de 5 m (Waimea, Mavericks) : glisse vérifiée au pilote automatique seulement.

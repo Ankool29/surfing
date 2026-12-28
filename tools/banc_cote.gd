@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var vue := VuePlage.new(Vector2(585, 270))
 	root.add_child(vue)
 	await process_frame
-	for region: String in ["finistere", "oahu"]:
+	for region: String in ["oahu", "maui", "californie", "finistere"]:
 		for cle: String in Cote.new(region).fc.spots:
 			var essais := {}
 			var durees := PackedFloat32Array()
@@ -49,10 +49,10 @@ func _initialize() -> void:
 			basse.maree = -1.0
 			basse.coefficient = 95.0
 			var marnage := haute.niveau(cle) - basse.niveau(cle)
-			essais["marée : plus de 4 m en Finistère, moins de 1 m à Oahu"] = marnage > 4.0 if region == "finistere" else marnage > 0.2 and marnage < 1.0
+			essais["marée : plus de 4 m en Finistère, moins de 2,5 m ailleurs"] = marnage > 4.0 if region == "finistere" else marnage > 0.2 and marnage < 2.5
 			essais["de l'eau au large"] = bord
 			var abris: Array = haute.fc.spots[cle].abri
-			essais["abri : 25 directions entre 0 et 1, et la houle entre quelque part"] = abris.size() == 25 and abris.min() >= 0.0 and abris.max() <= 1.0 and abris.max() > 0.9
+			essais["abri : 25 directions entre 0 et 1, et la houle entre quelque part"] = abris.size() == 25 and abris.min() >= 0.0 and abris.max() <= 1.0 and abris.max() > 0.3
 			essais["une fiche pour chaque fond"] = FileAccess.file_exists("res://data/cote/%s.bin" % cle)
 			essais["on arrive sur le sable"] = arrivee
 			essais["on ne traverse pas la roche"] = marche

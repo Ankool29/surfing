@@ -25,15 +25,15 @@ region = sys.argv[2] if len(sys.argv) > 2 else "finistere"
 E = np.fromfile(sys.argv[1] + ("/e.bil" if region == "finistere" else f"/{region}.bil"), "<f4").reshape(H * SUR, L * SUR)
 T = E > 0.6
 n, _ = label(T)
-T &= np.bincount(n.ravel())[n] > 25                       # pas d'îlot de moins d'un pixel
+T &= np.bincount(n.ravel())[n] > (25 if region != "monde" else 4)                       # pas d'îlot de moins d'un pixel
 bloc = lambda a: a.reshape(H, SUR, L, SUR).mean((1, 3))
 terre = bloc(T.astype(float)) > .5
 alt = np.maximum(bloc(np.where(T, E, 0)), 0) * terre
 gy, gx = np.gradient(gaussian_filter(alt, .6))
-lumiere = np.clip(.56 + (gx * .62 + gy * .55) * (.040 if region == "finistere" else .012), 0, 1)      # hautes montagnes : ombres moins dures
+lumiere = np.clip(.56 + (gx * .62 + gy * .55) * {"finistere": .040, "monde": .0016, "californie": .005}.get(region, .012), 0, 1)      # hautes montagnes : ombres moins dures
 octet = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
 os.makedirs("art/carte", exist_ok=True)
-Image.fromarray(octet(np.stack([.5 + (edt(~terre) - edt(terre)) / 64, lumiere, alt / 400], -1))).save(f"art/carte/{region}.png")
+Image.fromarray(octet(np.stack([.5 + (edt(~terre) - edt(terre)) / 64, lumiere, alt / (400 if region != "monde" else 6000)], -1))).save(f"art/carte/{region}.png")
 r = np.random.default_rng(4)
 def grain(s):
     g = gaussian_filter(r.standard_normal((H, L)), s, mode="wrap")

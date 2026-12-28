@@ -1,0 +1,30 @@
+{
+	"finistere": {
+		"nom": "Finistère",
+		"carte": [253.4, 71.9],
+		"etiquette": [214, 72],
+		"spots": 8,
+		"niveaux": [1, 4]
+	},
+	"oahu": {
+		"nom": "Oahu, Hawaii",
+		"carte": [31.9, 120.1],
+		"etiquette": [62, 132],
+		"spots": 4,
+		"niveaux": [1, 5]
+	},
+	"maui": {
+		"nom": "Maui, Hawaii",
+		"carte": [34.2, 121.0],
+		"etiquette": [62, 150],
+		"spots": 2,
+		"niveaux": [3, 4]
+	},
+	"californie": {
+		"nom": "Californie",
+		"carte": [85.2, 96.0],
+		"etiquette": [70, 82],
+		"spots": 5,
+		"niveaux": [1, 5]
+	}
+}

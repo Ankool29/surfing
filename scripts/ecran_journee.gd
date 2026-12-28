@@ -118,7 +118,18 @@ func _init(taille: Vector2) -> void:
 	_b_region = _bouton(self, "")
 	_b_region.position = Vector2(taille.x - 184, 2)
 	_b_region.pressed.connect(func() -> void:
-		region = "oahu" if region == "finistere" else "finistere"
+		_depart = false
+		if carte.monde:
+			carte.regler(jour)
+		else:
+			carte.montrer_monde()
+		_nommer_region())
+	carte.voyager.connect(func(ou: String) -> void:
+		if ou == region:
+			carte.regler(jour)
+			_nommer_region()
+			return
+		region = ou
 		nouvelle_journee())
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
@@ -164,16 +175,19 @@ func nouvelle_journee() -> void:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	Ambiance.decor = randi() % 4
-	Ambiance.tropiques = region != "finistere"
+	Ambiance.tropiques = region in ["oahu", "maui"]
 	Ambiance.appliquer(jour.ambiance)
 	carte.regler(jour)
-	_b_region.text = "Partir à Oahu ›" if region == "finistere" else "‹ Finistère"
+	_nommer_region()
 	_depart = false
 	i_choisi = -1
 	meilleur = 0
 	_montre = -1
 	_aide = 6.0
 	_passer(CARTE)
+
+func _nommer_region() -> void:
+	_b_region.text = "‹ %s" % carte.regions[region].nom if carte.monde else "Voyager"
 
 func _attendre() -> void:
 	if _tache >= 0:
@@ -212,6 +226,7 @@ func revenir() -> void:
 	retour_plage.emit()
 
 func _partir(sens: int) -> void:
+	jour.niveau = int(jour.cote.caracteres[jour.cles[i_spot]].niveau)
 	var s := jour.spots[i_spot]
 	var i := 0
 	for k in s.rides.size():

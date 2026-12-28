@@ -5,6 +5,7 @@ extends Control
 
 signal choisi(i: int)
 signal aller
+signal voyager(region: String)
 
 const TAILLE := Vector2(520, 240)     # pixels de la carte
 const NIVEAUX := ["Débutant", "Facile", "Moyen", "Difficile", "Expert"]
@@ -16,6 +17,8 @@ const EAU := Color("78dceb")
 
 var jour: Journee
 var i_spot := -1
+var monde := false                    # planisphère : on choisit une région au lieu d'un spot
+var regions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
 var _temps := 0.0
 var _vue: SubViewport
 var _mer: ShaderMaterial
@@ -84,10 +87,13 @@ func _init() -> void:
 		f.bg_color = VIF if etat != "disabled" else Color("a08a78")
 		_b_aller.add_theme_stylebox_override(etat, f)
 		_b_aller.add_theme_color_override("font_%scolor" % ("" if etat == "normal" else etat + "_"), NOIR)
-	_b_aller.pressed.connect(func() -> void: aller.emit())
+	_b_aller.pressed.connect(func() -> void:
+		if monde:
+			voyager.emit(regions.keys()[i_spot])
+		else:
+			aller.emit())
 	pile.add_child(_b_aller)
 	_aide = Label.new()
-	_aide.text = "Touche le nom d'un spot"
 	_aide.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	_aide.grow_horizontal = GROW_DIRECTION_BOTH
 	_aide.offset_top = 6
@@ -121,6 +127,9 @@ func regler(j: Journee) -> void:
 	_mer.set_shader_parameter("direction2", deg_to_rad(j.houles[1].z) if j.houles.size() > 1 else 0.0)
 	_mer.set_shader_parameter("creux2", clampf(0.35 + 0.35 * j.houles[1].x, 0.5, 1.4) if j.houles.size() > 1 else 0.0)
 	_source.text = "Fonds : Litto3D, Shom-IGN    Marées : Shom    Relief : IGN" if bretagne else j.cote.fc.source
+	monde = false
+	_aide.text = "Touche le nom d'un spot"
+	_meteo.visible = true
 	_meteo.size.y = 78.0 + 24.0 * (j.houles.size() - 1)
 	_mer.set_shader_parameter("direction", deg_to_rad(j.cote.direction))
 	_mer.set_shader_parameter("creux", clampf(0.35 + 0.35 * j.houle.x, 0.5, 1.4))
@@ -135,21 +144,42 @@ func regler(j: Journee) -> void:
 	montrer(-1)
 	_meteo.queue_redraw()
 
+## Le planisphère, avec les régions où aller surfer.
+func montrer_monde() -> void:
+	monde = true
+	_mer.set_shader_parameter("cote", load("res://art/carte/monde.png"))
+	_mer.set_shader_parameter("lande", 0.35)
+	_mer.set_shader_parameter("ombre_est", 0.0)
+	_mer.set_shader_parameter("direction", 0.25)
+	_mer.set_shader_parameter("creux", 0.6)
+	_mer.set_shader_parameter("creux2", 0.0)
+	_meteo.visible = false
+	_aide.text = "Où veux-tu surfer ?"
+	_source.text = "Relief : Terrain Tiles"
+	montrer(-1)
+
+## Ce qui est écrit sur la carte : les spots de la région, ou les régions du monde.
+func _points() -> Array:
+	return regions.values() if monde else jour.cote.fc.spots.values()
+
 func montrer(i: int) -> void:
 	i_spot = i
 	_fiche.visible = i >= 0
 	_aide.visible = i < 0
 	if i >= 0:
-		var f: Dictionary = jour.cote.fc.spots[jour.cles[i]]
+		var f: Dictionary = _points()[i]
 		_nom.text = f.nom
-		_detail.text = "%s\n%s\nRegarde vers %s" % [NIVEAUX[int(jour.cote.caracteres[jour.cles[i]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
+		if monde:
+			_detail.text = "%d spots, de %s à %s" % [f.spots, NIVEAUX[int(f.niveaux[0]) - 1], NIVEAUX[int(f.niveaux[1]) - 1]]
+		else:
+			_detail.text = "%s\n%s\nRegarde vers %s" % [NIVEAUX[int(jour.cote.caracteres[jour.cles[i]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
 	attendre(false)
 	queue_redraw()
 
 ## Le spot demandé se calcule encore : on patiente sur la carte.
 func attendre(oui: bool) -> void:
 	_b_aller.disabled = oui
-	_b_aller.text = "En route…" if oui else "Y aller"
+	_b_aller.text = "En route…" if oui else ("Partir" if monde else "Y aller")
 
 func avancer(delta: float) -> void:
 	var avant := int(_temps / CADENCE)
@@ -168,21 +198,24 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	var mieux := -1
 	var pres := 14.0                     # unités d'écran autour du nom ou du point
-	for i in jour.cles.size():
+	for i in _points().size():
 		var z := _zone(i)
-		var d: float = minf(e.position.distance_to(e.position.clamp(z.position, z.end)), e.position.distance_to(_place(jour.cote.fc.spots[jour.cles[i]].carte)))
+		var d: float = minf(e.position.distance_to(e.position.clamp(z.position, z.end)), e.position.distance_to(_place(_points()[i].carte)))
 		if d < pres:
 			pres = d
 			mieux = i
 	if mieux >= 0:
 		montrer(mieux)
-		choisi.emit(mieux)
+		if not monde:
+			choisi.emit(mieux)
 
 ## Rectangle du nom d'un spot, pastille comprise.
 func _zone(i: int) -> Rect2:
-	var f: Dictionary = jour.cote.fc.spots[jour.cles[i]]
+	var f: Dictionary = _points()[i]
 	var l := get_theme_default_font().get_string_size(f.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var p := _place(f.etiquette)
+	if f.etiquette[0] > f.carte[0]:       # le nom s'écrit du côté opposé au point
+		return Rect2(p.x - 4.0, p.y - 6.0, l + 11.0, 12.0)
 	return Rect2(p.x - l - 7.0, p.y - 6.0, l + 11.0, 12.0)
 
 func _draw() -> void:
@@ -190,10 +223,10 @@ func _draw() -> void:
 		return
 	var police := get_theme_default_font()
 	for passe in 2:                      # le spot choisi par-dessus les autres
-		for i in jour.cles.size():
+		for i in _points().size():
 			if (i == i_spot) != (passe == 1):
 				continue
-			var f: Dictionary = jour.cote.fc.spots[jour.cles[i]]
+			var f: Dictionary = _points()[i]
 			var ton := VIF if i == i_spot else CLAIR
 			var a := _place(f.etiquette)
 			var b := _place(f.carte)
@@ -203,7 +236,7 @@ func _draw() -> void:
 			draw_rect(Rect2(b - Vector2(1.5, 1.5), Vector2(3, 3)), ton)
 			draw_circle(a, 4.0, NOIR)
 			draw_circle(a, 3.0, ton)
-			var o := Vector2(_zone(i).position.x, a.y + 3.5)
+			var o := Vector2(a.x + 7.0 if f.etiquette[0] > f.carte[0] else _zone(i).position.x, a.y + 3.5)
 			draw_string_outline(police, o, f.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, NOIR)
 			draw_string(police, o, f.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, ton)
 

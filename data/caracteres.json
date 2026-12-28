@@ -68,5 +68,68 @@
 		"duree": [7.0, 12.0],
 		"houle": [1.6, 2.8],
 		"creux": [1.2, 1.8]
+	},
+	"sunset": {
+		"niveau": 4,
+		"sens": 1,
+		"duree": [8.0, 14.0],
+		"houle": [1.5, 2.8],
+		"creux": [0.4, 1.2]
+	},
+	"waimea": {
+		"niveau": 5,
+		"sens": 1,
+		"duree": [5.0, 9.0],
+		"houle": [2.3, 3.6],
+		"creux": [0.8, 1.5]
+	},
+	"honolua": {
+		"niveau": 4,
+		"sens": 1,
+		"duree": [12.0, 22.0],
+		"houle": [0.9, 1.8],
+		"creux": [0.7, 1.6]
+	},
+	"hookipa": {
+		"niveau": 3,
+		"sens": 0,
+		"duree": [7.0, 12.0],
+		"houle": [1.0, 2.0],
+		"creux": [0.3, 1.0]
+	},
+	"malibu": {
+		"niveau": 2,
+		"sens": 1,
+		"duree": [14.0, 26.0],
+		"houle": [0.7, 1.3],
+		"creux": [0, 0.6]
+	},
+	"steamer": {
+		"niveau": 3,
+		"sens": 1,
+		"duree": [9.0, 16.0],
+		"houle": [0.9, 1.8],
+		"creux": [0.1, 0.9]
+	},
+	"cowells": {
+		"niveau": 1,
+		"sens": 1,
+		"duree": [12.0, 22.0],
+		"houle": [0.7, 1.2],
+		"creux": [0, 0.2]
+	},
+	"oceanbeach": {
+		"niveau": 4,
+		"sens": 0,
+		"duree": [5.0, 10.0],
+		"houle": [1.1, 2.3],
+		"creux": [0.5, 1.4]
+	},
+	"mavericks": {
+		"niveau": 5,
+		"sens": 1,
+		"duree": [7.0, 12.0],
+		"houle": [2.6, 4.0],
+		"creux": [0.7, 1.5]
 	}
 }

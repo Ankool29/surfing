@@ -1,6 +1,6 @@
 # Étape 13 — Les spots du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — essai Waikiki et Pipeline
+Statut : En cours (cahier validé le 2026-12-28) — Finistère, Oahu, Maui et Californie dans le jeu, à confirmer sur le téléphone ; restent Aquitaine, Porto Rico, Réunion, Tahiti
 
 ## Objectif
 Partir surfer ailleurs qu'en Finistère : des spots connus, sur leurs vrais fonds, du plus facile au plus dangereux.
@@ -81,6 +81,31 @@ Il a trouvé Pipeline trop courte et Waikiki trop petite. Décision : garder l'i
 (24 journées à Oahu, 8 en Finistère ; hauteur de Waikiki mesurée après avoir remonté ses bornes, sur 16.) Pilote automatique : Waikiki 82 points et presque aucune chute ; Pipeline 379 points, 5 s de tube, une chute deux fois sur trois.
 
 Décor d'Oahu validé par le joueur le 2026-12-28 et mis dans le jeu.
+
+## Essai 2 (2026-12-28) : reste d'Hawaii, Californie, planisphère
+« Voyager » ouvre le planisphère ; quatre régions, dix-neuf spots. La difficulté multiplie les points (×1 à ×2, `niveaux` dans `data/journee.json`).
+Dix journées par spot ; hauteur : petite, médiane, grosse.
+
+| Spot | Niveau | Sens | Durée médiane | Hauteur (m) |
+|---|---|---|---|---|
+| Cowell's | Débutant | droite | 10,1 s | 0,7 – 1,2 – 1,5 |
+| Malibu | Facile | droite | 11,0 s | 1,3 – 1,5 – 1,7 |
+| Steamer Lane | Moyen | droite | 14,0 s | 1,3 – 2,0 – 2,3 |
+| Ho'okipa | Moyen | gauche | 5,9 s | 1,6 – 2,6 – 3,7 |
+| Honolua Bay | Difficile | droite | 9,3 s | 1,2 – 1,7 – 2,3 |
+| Ocean Beach | Difficile | droite | 7,9 s | 1,8 – 2,6 – 3,2 |
+| Sunset Beach | Difficile | droite | 7,8 s | 2,4 – 2,9 – 4,1 |
+| Waimea Bay | Expert | droite | 5,7 s | 2,9 – 4,6 – 6,1 |
+| Mavericks | Expert | droite | 7,9 s | 2,8 – 4,2 – 5,2 |
+
+- **Relevés** : Maui 2013, Californie 2009-2011 et 2014 (Malibu), complétés au large. 18 % de la bande de Malibu est hors relevé, surtout au large : prolongée depuis le point le plus proche.
+- **Mavericks** : la vraie vague casse à 800 m du bord ; ici elle est ramenée à moins de 500 m, la taille de la grille.
+- **Cowell's** : la houle contourne la pointe ; la part qui arrive (35 % au moins) est un choix de jeu.
+- **Climat de Californie** : 2,3 m en moyenne l'hiver et 1,5 m l'été, surtout de l'ouest (bouée 46026) ; houle du sud l'été, vent dominant de nord-ouest (USGS). Dispersions choisies pour le jeu.
+- **Marées** : écart moyen (GT) de 1,78 m à San Francisco, 1,65 m à Santa Monica, 0,69 m à Kahului (NOAA).
+- **Décor** : Maui prend celui d'Oahu ; la Californie garde pour l'instant celui du Finistère.
+
+Sources : https://labouee.app/en/buoy/san-francisco-18nm-west-of-san-francisco-ca ; https://pubs.usgs.gov/of/2006/1219/of2006-1219.pdf ; https://www.perfectwavetravel.com/hawaii-surf-guide/ ; https://www.surfline.com/surf-report/malibu-first-point/584204214e65fad6a7709b9f/spot-guide
 
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.
