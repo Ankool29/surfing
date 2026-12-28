@@ -1,5 +1,5 @@
-## Garde les journées où un spot au moins offre une vague de 6 s : data/jours.json. À relancer si les spots ou la physique changent.
-## DE=0 A=200 godot --headless --path . -s res://tools/choisir_jours.gd > morceau   (lignes « jour graine durée… »)
+## Ce que donnent les spots sur une suite de journées : durée, hauteur et note de la meilleure vague.
+## REGION=oahu DETAIL=1 DE=0 A=40 godot --headless --path . -s res://tools/stat_jours.gd   (« jour graine spot:durée:hauteur:note… »)
 extends SceneTree
 
 func _initialize() -> void:

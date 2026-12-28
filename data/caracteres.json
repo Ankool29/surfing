@@ -1,0 +1,72 @@
+{
+	"dossen": {
+		"niveau": 1,
+		"sens": 0,
+		"duree": [9.0, 18.0],
+		"houle": [0.5, 1.0],
+		"creux": [0, 0.5]
+	},
+	"minou": {
+		"niveau": 3,
+		"sens": 0,
+		"duree": [8.0, 14.0],
+		"houle": [0.9, 1.7],
+		"creux": [0.4, 1.2]
+	},
+	"lostmarch": {
+		"niveau": 3,
+		"sens": 0,
+		"duree": [8.0, 14.0],
+		"houle": [0.9, 1.7],
+		"creux": [0.3, 1.2]
+	},
+	"palue": {
+		"niveau": 3,
+		"sens": 0,
+		"duree": [6.0, 11.0],
+		"houle": [0.9, 1.8],
+		"creux": [0.4, 1.3]
+	},
+	"trepasses": {
+		"niveau": 2,
+		"sens": 0,
+		"duree": [8.0, 15.0],
+		"houle": [0.6, 1.3],
+		"creux": [0, 0.8]
+	},
+	"tugen": {
+		"niveau": 4,
+		"sens": 0,
+		"duree": [6.0, 11.0],
+		"houle": [1.0, 2.0],
+		"creux": [0.6, 1.5]
+	},
+	"torche": {
+		"niveau": 2,
+		"sens": 0,
+		"duree": [7.0, 14.0],
+		"houle": [0.7, 1.6],
+		"creux": [0, 0.9]
+	},
+	"porscarn": {
+		"niveau": 1,
+		"sens": 0,
+		"duree": [10.0, 20.0],
+		"houle": [0.6, 1.3],
+		"creux": [0, 0.6]
+	},
+	"waikiki": {
+		"niveau": 1,
+		"sens": 0,
+		"duree": [14.0, 26.0],
+		"houle": [0.9, 1.5],
+		"creux": [0, 0.25]
+	},
+	"pipeline": {
+		"niveau": 5,
+		"sens": -1,
+		"duree": [7.0, 12.0],
+		"houle": [1.6, 2.8],
+		"creux": [1.2, 1.8]
+	}
+}

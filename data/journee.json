@@ -12,15 +12,29 @@
 		"largeur_proche": 0.1,
 		"largeur_loin": 0.05,
 		"calculees": [0.72, 1.0, 1.22],
-		"belle": 1.12,
-		"places": 5,
-		"poids_grosse": 1.0
+		"belle": 1.12
 	},
 	"score": {
 		"seconde": 4.0,
 		"tube": 25.0,
 		"vitesse": 2.0,
 		"vitesse_min": 20.0,
-		"taille": {"base": 0.3, "par_metre": 0.4, "limites": [0.6, 1.8]}
+		"taille": {
+			"base": 0.3,
+			"par_metre": 0.4,
+			"limites": [0.6, 1.8]
+		}
+	},
+	"caractere": {
+		"mauvais_jour": 0.15,
+		"houle_m": 1.1,
+		"oblique": 55.0,
+		"places": 2,
+		"angles": [50.0, 60.0, 40.0],
+		"pics": [0.2, 0.05],
+		"autre_cote": 35.0,
+		"avance_m_s": 11.0,
+		"longueur": [80.0, 240.0],
+		"assez": 0.8
 	}
 }

@@ -2,6 +2,14 @@
 
 Statut : En attente (2026-12-27) — passe après les étapes 12 (Finistère) et 13 (monde) ; à relire et valider à ce moment-là, aucun code avant
 
+## Demande du joueur (2026-12-28) — à intégrer au cahier avant de le valider
+Une courbe d'apprentissage, des tournois, et voyager dans le monde entier pour essayer des vagues différentes. Proposition :
+- **Le circuit** : chaque région s'ouvre en réussissant dans la précédente, des spots pour débutants vers les spots d'experts.
+- **Un tournoi par région** : des séries contre des adversaires simulés de niveau croissant, les deux meilleures vagues comptent.
+- **Apprendre** : un objectif simple par spot de débutant (tenir 10 s, premier virage, premier retour), puis le tube.
+- Le mode actuel reste ouvert à côté, pour surfer sans enjeu dans les régions déjà ouvertes.
+Le carnet, les planches et la sauvegarde ci-dessous servent de base au circuit.
+
 ## Objectif
 Que chaque journée laisse quelque chose : un record à battre, une côte qu'on apprend à connaître, une planche de plus à essayer.
 

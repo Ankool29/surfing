@@ -38,8 +38,8 @@ Pas de relevé fin et libre trouvé : Teahupo'o (grille de 20 m seulement), Peni
 5. **Décor** : récif sous l'eau claire, sable et végétation selon la région, combinaison ou short selon l'eau. Maquette en image avant le jeu.
 
 ## Règles
-- Un spot n'entre que s'il offre 6 s de vague dans certaines conditions, comme en Finistère.
-- Un spot sans relevé fin n'est pas inventé : il reste dehors tant qu'aucune source libre n'est trouvée. Teahupo'o sera essayé sur sa grille de 20 m, et signalé comme approché s'il entre.
+- Un spot garde son identité : taille, sens, creux et vitesse rappellent le vrai.
+- Un spot sans relevé fin est signalé comme reconstitué (Teahupo'o part de sa grille de 20 m).
 - Le poids reste raisonnable : environ 0,8 Mo par spot. Une seule région en mémoire.
 
 ## Risques
@@ -59,11 +59,28 @@ Pas de relevé fin et libre trouvé : Teahupo'o (grille de 20 m seulement), Peni
 - **Deux houles par jour**, une du nord-ouest et une du sud ; chaque spot prend celle qui lui arrive la plus haute. Une journée sur deux est d'hiver. Nord-ouest : dominante 315° (Caldwell et Aucan), un peu plus à l'ouest l'hiver ; exemple d'hiver, 2,5 m et 14 s. Sud : secteur 200°. Alizés : 6 m/s en moyenne, du nord-est (Ocean Atlas of Hawai'i). Dispersions choisies pour le jeu.
 - **Marée** : 0,58 m d'écart à Honolulu (station NOAA 1612340).
 - **Pente du fond** mesurée sur 24 m au lieu de 8 : sur un récif bosselé, chaque tête de corail rendait Waikiki creuse. La longueur est un réglage (`pente_m`).
-- **Journées** : 88, dont la moitié où Pipeline marche.
 - **Limites** : le frottement sur le corail n'est pas calculé ; Pipeline donne surtout des droites (Backdoor), la gauche célèbre ne sort que par houle d'ouest.
-- **Décor** : maquette envoyée, code prêt sur la branche `claude/etape-13-decor`, pas dans le jeu avant l'accord du joueur.
+- **Décor** : cocotiers, collines vertes, récif sous l'eau claire.
 
 Sources : https://www.researchgate.net/publication/252626626 ; http://radlab.soest.hawaii.edu/atlas/ ; https://hawaii.surf/surf-report/ ; https://api.tidesandcurrents.noaa.gov (datums 1612340)
+
+## Règle du joueur (2026-12-28) : le réel inspire, le code amuse
+Il a trouvé Pipeline trop courte et Waikiki trop petite. Décision : garder l'identité de chaque spot, l'adapter pour le jeu, et rester un peu imprévisible.
+- **Caractère** (`data/caracteres.json`) : niveau de difficulté, sens préféré, durée visée, taille de houle, creux. Ce sont des choix de jeu, inspirés du vrai spot.
+- **D'abord le vrai fond.** Si la vague n'y tient pas la durée tirée au sort pour ce jour, le même relevé est mis en pointe (`Cote.modeler`), avec l'angle qui s'en approche le mieux. Ses bosses restent, donc deux jours ne se ressemblent pas.
+- **15 % de jours ratés** par spot : la durée visée est divisée par deux environ.
+- La houle et le vent du jour varient toujours, mais entre les bornes du spot.
+- Cette règle remplace « un spot sans relevé n'est pas inventé » : un spot célèbre sans relevé fin pourra entrer, signalé comme reconstitué.
+
+| Spot | Durée médiane avant | après | Hauteur médiane après |
+|---|---|---|---|
+| Pipeline | 2,4 s | 6,6 s | 2,9 m et plus |
+| Waikiki | 8,2 s | 13,4 s | 1,7 m |
+| Finistère, les huit | 3,3 à 10,1 s | 7,1 à 14,4 s | 1,3 à 2,2 m |
+
+(24 journées à Oahu, 8 en Finistère ; hauteur de Waikiki mesurée après avoir remonté ses bornes, sur 16.) Pilote automatique : Waikiki 82 points et presque aucune chute ; Pipeline 379 points, 5 s de tube, une chute deux fois sur trois.
+
+Décor d'Oahu validé par le joueur le 2026-12-28 et mis dans le jeu.
 
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.

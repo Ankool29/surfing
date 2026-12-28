@@ -35,5 +35,6 @@
 - Carte : coût sur téléphone non mesuré (la mer n'y est redessinée que 12 fois par seconde).
 - Corrigé le 2026-12-27 : depuis la plage, la vague était coupée net au bout du relevé ; elle continue maintenant au-delà (`bord` dans `vague3d.gdshader`).
 - Mousse : tolérance réglée avec un pilote automatique, pas au pouce (`data/surfeur.json`, « mousse »).
-- Pipeline : surtout des droites ; la gauche ne sort que par houle d'ouest. Le frottement sur le corail n'est pas calculé.
-- Oahu : la terre et les plages ont encore le décor breton (étape 13, décor à valider).
+- Oahu : le frottement sur le corail n'est pas calculé.
+- Petites vagues des séries (facteur 0,6) : parfois trop plates pour se lever. Il faut les laisser passer.
+- Cocotiers : coût sur téléphone non mesuré (60 arbres).

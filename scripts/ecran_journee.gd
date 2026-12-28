@@ -159,7 +159,7 @@ func nouvelle_journee() -> void:
 	_attendre()
 	for _i in 4:                              # pas deux fois de suite le même ciel, si possible
 		jour = Journee.new(region)
-		jour.tirer(Journee.bonne_graine(region))
+		jour.tirer(randi())
 		if jour.ambiance != Ambiance.actuelle:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)

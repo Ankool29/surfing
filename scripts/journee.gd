@@ -6,6 +6,7 @@ var fj: Dictionary
 var fp: Dictionary                   # data/plage.json, pour préparer les champs de la vue de la plage
 var tempete := {}
 var region := "finistere"
+var _graine := 0
 var houle := Vector2.ZERO            # hauteur, période au large (la plus grosse du jour)
 var houles: Array[Vector3] = []      # toutes : hauteur, période, d'où elle vient (degrés au nord de l'ouest)
 var vent := VentSim.new()            # vent du jour, rapporté à la côte moyenne
@@ -33,6 +34,7 @@ func _init(ou := "finistere") -> void:
 func tirer(graine: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = graine
+	_graine = graine
 	cote.tirer(graine)
 	if cote.fc.has("saisons"):
 		var s: Array = cote.fc.saisons[r.randi() % cote.fc.saisons.size()]
@@ -62,11 +64,6 @@ func tirer(graine: int) -> void:
 		notes.append({})
 		faits.append(0)
 
-## Une journée où un spot au moins vaut le déplacement (liste faite par tools/choisir_jours.gd).
-static func bonne_graine(ou := "finistere") -> int:
-	var t: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json"))[ou]
-	return int(t[randi() % t.size()])
-
 func pret(i: int) -> bool:
 	return faits[i] == 1
 
@@ -94,46 +91,76 @@ func _varier(i: int) -> void:
 		t.append(spots[i] if f == 1.0 else spots[i].variante(f))
 	tailles[i] = t
 
-## Le fond ne change pas : on cherche le pic du jour le long de la plage, celui qui tient aussi les grosses vagues des séries.
+## Le vrai fond d'abord : on cherche les meilleurs pics du jour le long de la plage. Si la vague n'y tient pas la durée
+## qui fait le caractère du spot (tirée au sort chaque jour), on met ce même fond en pointe, juste ce qu'il faut.
 func preparer(i: int) -> void:
 	var s := spots[i]
+	var f := cote.lire(cles[i])
+	var k: Dictionary = f.caractere
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([_graine, cles[i]])
+	var duree: float = r.randf_range(k.duree[0], k.duree[1])
+	if r.randf() < fj.caractere.mauvais_jour:
+		duree *= 0.45
 	# La houle qui compte ici est celle qui arrive la plus haute, une fois l'abri compté.
 	var ici := Vector3(0.0, houle.y, cote.direction)
 	for h in houles:
 		var reste := h.x * cote.abri(cles[i], h.z)
 		if reste > ici.x:
 			ici = Vector3(reste, h.y, h.z)
-	s.sim.H0 = maxf(ici.x, 0.15)
+	# Petite ou grosse pour la région, elle reste dans ce que le spot sait donner.
+	s.sim.H0 = lerpf(k.houle[0], k.houle[1], 1.0 - exp(-ici.x / fj.caractere.houle_m))
 	s.sim.T = ici.y
-	s.direction = clampf(ici.z - orientations[i], -75.0, 75.0)
+	s.direction = clampf(ici.z - orientations[i], -fj.caractere.oblique, fj.caractere.oblique)
 	s.vent.force = vent.force
 	s.vent.direction = rad_to_deg(angle_difference(deg_to_rad(orientations[i]), deg_to_rad(vent.direction)))
-	var f := cote.lire(cles[i])
-	var essais: Array[Vector2] = []           # place, note
+	var essais: Array[Vector2] = []           # place, accord avec le caractère
 	var ou: float = f.places[0]
 	while ou <= f.places[1] and not arret:
 		cote.poser(s, f, ou)
 		if cote.sable(s, f) > 0.4:
 			s.propager()
-			essais.append(Vector2(ou, noter(s).note))
+			essais.append(Vector2(ou, _accord(s, duree, k.sens)))
 		ou += f.places[2]
-	# Grosse vague calculée aux meilleures places seulement : c'est elle qui coûte.
 	essais.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y > b.y)
-	var mieux := -1.0
-	var garde: float = 0.5 * (f.places[0] + f.places[1])
-	for e in essais.slice(0, int(fj.series.places)):
-		if arret:
-			break
-		cote.poser(s, f, e.x)
-		var n: float = e.y + fj.series.poids_grosse * float(noter(s.variante(fj.series.calculees[-1])).note)
-		if n > mieux:
-			mieux = n
-			garde = e.x
-	cote.poser(s, f, garde)
+	if essais.is_empty():
+		essais.append(Vector2(0.5 * (f.places[0] + f.places[1]), 0.0))
+	var mieux: float = essais[0].y
+	var garde := Vector3(essais[0].x, 0.0, 0.0)      # place, angle de la pointe (0 : fond d'origine), pic
+	var c: Dictionary = fj.caractere
+	var sens: int = k.sens if k.sens != 0 else (1 if r.randf() < 0.5 else -1)
+	for e in essais.slice(0, int(c.places)):
+		for angle: float in c.angles:
+			for part: float in c.pics:
+				if arret or mieux > c.assez:
+					break
+				var pic := (0.5 - sens * part) * s.nz * s.dz
+				cote.poser(s, f, e.x)
+				_pointe(s, sens, angle, pic, duree)
+				s.propager()
+				var a := _accord(s, duree, k.sens)
+				if a > mieux:
+					mieux = a
+					garde = Vector3(e.x, angle, pic)
+	cote.poser(s, f, garde.x)
+	if garde.y > 0.0:
+		_pointe(s, sens, garde.y, garde.z, duree)
 	s.propager()
 	notes[i] = noter(s)
 	champs[i] = VuePlage.champs(s, fp)
 	faits[i] = 1
+
+func _pointe(s: SpotSim, sens: int, angle: float, pic: float, duree: float) -> void:
+	var c: Dictionary = fj.caractere
+	var angles := Vector2(c.autre_cote, angle) if sens > 0 else Vector2(angle, c.autre_cote)
+	Cote.modeler(s, pic, angles, clampf(duree * c.avance_m_s, c.longueur[0], c.longueur[1]))
+
+## 1 : la vague dure ce que le jour demande, dans le sens du spot ; moins si elle est plus courte, plus longue, ou de l'autre côté.
+func _accord(s: SpotSim, duree: float, sens: int) -> float:
+	var a := 0.0
+	for r in s.rides:
+		a = maxf(a, minf(r.duree / duree, sqrt(duree / r.duree)) * smoothstep(0.3, 0.8, r.H) * (1.0 if sens == 0 or r.sens == sens else 0.55))
+	return a
 
 ## Le ciel va avec le temps : tempête proche et vent fort, grain ; l'un des deux, gris ; sinon, ciel clair à une heure au hasard.
 func _ciel(graine: int) -> String:

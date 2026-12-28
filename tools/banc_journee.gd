@@ -14,11 +14,10 @@ func _init() -> void:
 	var nuls := 0
 	var t0 := Time.get_ticks_msec()
 	var raisons := {}
-	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).finistere
 	var jours: Array[Journee] = []
 	for g in n:
 		var j := Journee.new()
-		j.tirer(int(liste[g * 7 % liste.size()]))
+		j.tirer(g * 77 + 3)
 		j.calculer()
 		var c := j.classement()
 		ok += int(j.spots.any(func(s: SpotSim) -> bool: return s.rides.size() > 0 and s.rides[0].duree >= 6.0))
@@ -81,12 +80,12 @@ func _init() -> void:
 	print("durée du déroulement, plage / vague surfée : médiane %.2f, de %.2f à %.2f" % [tri[tri.size() / 2], tri[tri.size() / 10], tri[tri.size() * 9 / 10]])
 	_vrai("même cassure sur la plage et dans la vague", absf(tri[tri.size() / 2] - 1.0) < 0.2)
 	var ciels := {}
-	for g in liste.size():
+	for g in 150:
 		var x := Journee.new()
-		x.tirer(int(liste[g % liste.size()]))
+		x.tirer(g * 31 + 7)
 		ciels[x.ambiance] = ciels.get(x.ambiance, 0) + 1
-	print("ciels sur %d journées : " % liste.size(), ciels)
-	var tous: bool = ciels.size() == Ambiance.toutes.size() and ciels.values().min() * 25 >= liste.size()
+	print("ciels sur 150 journées : ", ciels)
+	var tous: bool = ciels.size() == Ambiance.toutes.size() and ciels.values().min() >= 6
 	echecs += int(not tous)
 	print("oui : " if tous else "NON : ", "chaque ciel revient au moins une fois sur 25")
 	print("Échecs : %d" % echecs)

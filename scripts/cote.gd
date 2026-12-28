@@ -4,6 +4,7 @@ class_name Cote
 extends RefCounted
 
 var fc: Dictionary
+var caracteres: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/caracteres.json"))      # ce qui fait l'identité de chaque spot
 var coefficient := 70.0
 var maree := 0.0                     # −1 basse mer, 1 haute mer
 var nom_maree := ""
@@ -47,6 +48,7 @@ func lire(cle: String) -> Dictionary:
 	f.altitude = tout.slice(0, int(f.nx) * int(f.nz))
 	f.solide = tout.slice(int(f.nx) * int(f.nz))
 	f.niveau = niveau(cle)
+	f.caractere = caracteres[cle]
 	return f
 
 ## Valeur lissée au point u (rang, vers la terre), v (colonne, le long du rivage).
@@ -75,7 +77,7 @@ func poser(s: SpotSim, f: Dictionary, z0: float) -> void:
 			break
 	var u0: float = bord - fc.rang_du_bord * s.dx / pas
 	s.famille = SpotSim.REEL
-	s.reel = {"releve": f, "u0": u0, "v0": v0, "pente_m": fc.get("pente_m", 8.0)}
+	s.reel = {"releve": f, "u0": u0, "v0": v0, "pente_m": fc.get("pente_m", 8.0), "creux": f.caractere.creux}
 	# Colonnes et poids calculés une fois : cette boucle tourne pour chaque place essayée.
 	var col := PackedInt32Array()
 	var poids := PackedFloat32Array()
@@ -92,6 +94,24 @@ func poser(s: SpotSim, f: Dictionary, z0: float) -> void:
 			var k := o + col[j]
 			var b := poids[j]
 			s.h[i * s.nz + j] = maxf(mer - (1.0 - a) * (alt[k] + (alt[k + 1] - alt[k]) * b) - a * (alt[k + nz] + (alt[k + nz + 1] - alt[k + nz]) * b), 0.15)
+
+## Met le vrai fond en pointe pour que la vague déroule : le pic avance vers le large, ses épaules reculent.
+## Les bosses et les creux du relevé restent. angles : à gauche (z < pic) et à droite du pic, en degrés ; longueur : des épaules (m).
+static func modeler(s: SpotSim, pic: float, angles: Vector2, longueur: float) -> void:
+	var src := s.h.duplicate()
+	var recul := PackedFloat32Array()
+	var maxi_ := 0.0
+	for j in s.nz:
+		var z := j * s.dz - pic
+		var d := tan(deg_to_rad(angles.y if z > 0.0 else angles.x)) * longueur * (1.0 - exp(-absf(z) / longueur))
+		recul.append(d)
+		maxi_ = maxf(maxi_, d)
+	for i in s.nx:
+		var libre := 1.0 - smoothstep(s.nx - 50.0, s.nx - 10.0, i)      # le bord de l'eau ne bouge pas
+		for j in s.nz:
+			var q := clampf(i - (recul[j] - 0.5 * maxi_) / s.dx * libre, 0.0, s.nx - 1.001)
+			var k := int(q) * s.nz + j
+			s.h[i * s.nz + j] = lerpf(src[k], src[k + s.nz], q - int(q))
 
 ## Part du rivage où l'on peut se tenir sur le sable, au bord de l'eau (0 : que de la roche).
 func sable(s: SpotSim, f: Dictionary) -> float:

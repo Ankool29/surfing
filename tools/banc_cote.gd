@@ -7,7 +7,6 @@ func _initialize() -> void:
 	var vue := VuePlage.new(Vector2(585, 270))
 	root.add_child(vue)
 	await process_frame
-	var jours: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).oahu
 	for region: String in ["finistere", "oahu"]:
 		for cle: String in Cote.new(region).fc.spots:
 			var essais := {}
@@ -17,12 +16,13 @@ func _initialize() -> void:
 			var bord := true
 			for g in 12:
 				var j := Journee.new(region)
-				j.tirer(g * 31 + 5 if region == "finistere" else int(jours[g * 7 % jours.size()]))
+				j.tirer(g * 31 + 5)
 				var i := j.cles.find(cle)
 				j.preparer(i)
 				var s := j.spots[i]
 				durees.append(s.rides[0].duree if s.rides.size() > 0 else 0.0)
 				var f: Dictionary = s.reel.releve
+				j.cote.poser(s, f, 0.0)                  # avant mise en pointe
 				var pire := 0.0                       # profondeur du jeu contre relevé, aux points de la grille
 				for k in 60:
 					var a := (k * 37) % s.nx
@@ -57,7 +57,7 @@ func _initialize() -> void:
 			essais["on arrive sur le sable"] = arrivee
 			essais["on ne traverse pas la roche"] = marche
 			durees.sort()
-			essais["une vague assez longue existe"] = durees[-1] >= (3.5 if cle == "pipeline" else 6.0)      # à Pipeline, 6 s ne sort que 7 % des jours
+			essais["la vague tient la durée du spot un jour sur deux"] = durees[6] >= 0.6 * haute.caracteres[cle].duree[0]
 			print("%s : durées de 12 jours %s" % [cle, Array(durees).map(func(x: float) -> float: return snappedf(x, 0.1))])
 			for nom in essais:
 				if not essais[nom]:

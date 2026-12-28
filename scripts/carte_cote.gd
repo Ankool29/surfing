@@ -7,6 +7,7 @@ signal choisi(i: int)
 signal aller
 
 const TAILLE := Vector2(520, 240)     # pixels de la carte
+const NIVEAUX := ["Débutant", "Facile", "Moyen", "Difficile", "Expert"]
 const CADENCE := 1.0 / 12.0           # la mer de la carte n'a pas besoin de plus
 const CLAIR := Color("fff1d6")
 const VIF := Color("ffb060")
@@ -141,7 +142,7 @@ func montrer(i: int) -> void:
 	if i >= 0:
 		var f: Dictionary = jour.cote.fc.spots[jour.cles[i]]
 		_nom.text = f.nom
-		_detail.text = "%s\nRegarde vers %s" % [f.fond, Cote.provenance(f.orientation)]
+		_detail.text = "%s\n%s\nRegarde vers %s" % [NIVEAUX[int(jour.cote.caracteres[jour.cles[i]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
 	attendre(false)
 	queue_redraw()
 

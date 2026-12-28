@@ -416,7 +416,9 @@ func _valeur(j: int, r: Dictionary) -> Vector2:
 	return Vector2(clampf(H_casse[j] / r.H, 0.55, 1.4), _creux(j))
 
 func _creux(j: int) -> float:
-	return vent.creux(pente[j] / sqrt(sim.H0 / sim.L0), vent.relatif(theta[j], sqrt(G * (h_casse[j] + H_casse[j]))))
+	var c := vent.creux(pente[j] / sqrt(sim.H0 / sim.L0), vent.relatif(theta[j], sqrt(G * (h_casse[j] + H_casse[j]))))
+	# Un vrai spot garde son caractère : le fond et le vent le font varier entre ses deux bornes.
+	return lerpf(reel.creux[0], reel.creux[1], clampf(c / vent.fv.creux_terre_max, 0.0, 1.0)) if reel.has("creux") else c
 
 func _tenue(th: float, prof: float) -> float:
 	return 1.0 if vent.force == 0.0 else vent.facteur_cassure(vent.relatif(th, sqrt(G * prof)))

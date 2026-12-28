@@ -46,11 +46,10 @@ func _init() -> void:
 	var patient := 0.0
 	var presse := 0.0
 	var gagne := 0
-	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).finistere
 	var jours := int(OS.get_environment("JOURS")) if OS.get_environment("JOURS") != "" else 30
 	for g in jours:
 		var j := Journee.new()
-		j.tirer(int(liste[g * 7 % liste.size()]))
+		j.tirer(g * 77 + 3)
 		j.calculer()
 		for i in j.spots.size():
 			for sens in [1, -1]:
