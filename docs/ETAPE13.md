@@ -1,6 +1,6 @@
 # Étape 13 — Les spots du monde
 
-Statut : Cahier à valider (2026-12-28) — aucun code avant
+Statut : En cours (cahier validé le 2026-12-28) — essai Waikiki et Pipeline
 
 ## Objectif
 Partir surfer ailleurs qu'en Finistère : des spots connus, sur leurs vrais fonds, du plus facile au plus dangereux.
@@ -47,6 +47,24 @@ Pas de relevé fin et libre trouvé : Teahupo'o (grille de 20 m seulement), Peni
 - Mavericks et Waimea dépassent les tailles testées jusqu'ici.
 - Les bancs de sable (Ocean Beach, Hossegor) bougent : le jeu garde ceux du jour du relevé.
 
+## Essai 1 (2026-12-28) : Waikiki et Pipeline
+110 journées calculées. « Longue » : 6 s ou plus et au moins 0,8 m.
+
+| Spot | Journées longues | Durée médiane | Plus longue | Hauteur médiane |
+|---|---|---|---|---|
+| Waikiki | 77 % | 8,2 s | 31,9 s | 1,6 m |
+| Pipeline | 7 % | 2,4 s | 9,4 s | 1,8 m |
+
+- **Caractères retrouvés sans rien forcer** : Waikiki déroule lentement et reste molle, Pipeline est haute (3 m et plus par houle du nord-ouest), creuse et courte.
+- **Deux houles par jour**, une du nord-ouest et une du sud ; chaque spot prend celle qui lui arrive la plus haute. Une journée sur deux est d'hiver. Nord-ouest : dominante 315° (Caldwell et Aucan), un peu plus à l'ouest l'hiver ; exemple d'hiver, 2,5 m et 14 s. Sud : secteur 200°. Alizés : 6 m/s en moyenne, du nord-est (Ocean Atlas of Hawai'i). Dispersions choisies pour le jeu.
+- **Marée** : 0,58 m d'écart à Honolulu (station NOAA 1612340).
+- **Pente du fond** mesurée sur 24 m au lieu de 8 : sur un récif bosselé, chaque tête de corail rendait Waikiki creuse. La longueur est un réglage (`pente_m`).
+- **Journées** : 88, dont la moitié où Pipeline marche.
+- **Limites** : le frottement sur le corail n'est pas calculé ; Pipeline donne surtout des droites (Backdoor), la gauche célèbre ne sort que par houle d'ouest.
+- **Décor** : maquette envoyée, code prêt sur la branche `claude/etape-13-decor`, pas dans le jeu avant l'accord du joueur.
+
+Sources : https://www.researchgate.net/publication/252626626 ; http://radlab.soest.hawaii.edu/atlas/ ; https://hawaii.surf/surf-report/ ; https://api.tidesandcurrents.noaa.gov (datums 1612340)
+
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.
 
@@ -59,7 +77,7 @@ Carnet, records et planches (étape 14), météo réelle, marée qui bouge penda
 `jeu surfing` dans Termux, puis ▶ dans Godot.
 
 ## Sources
-- Oahu, Maui : https://www.fisheries.noaa.gov/inport/item/65476 ; Californie et Porto Rico : catalogue https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/index.html (licence à noter jeu par jeu avant intégration)
+- Oahu, Maui : https://www.fisheries.noaa.gov/inport/item/65476 ; Californie et Porto Rico : catalogue https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/index.html ; aucune restriction d'accès ni licence indiquée pour Oahu, seulement une citation demandée (faite dans le README)
 - Shom, Litto3D et lidar de Tahiti, licence ouverte 2.0 : https://diffusion.shom.fr/donnees/altimetrie-littorale.html
 - Tahiti à 20 m : https://diffusion.shom.fr/donnees/bathymerie/mnt-topo-bathymetrique-cotier-de-tahiti.html
 - Houle à Oahu : https://www.pacioos.hawaii.edu/voyager/info/sea_surface_wave_significant_height.html ; https://uhslc.soest.hawaii.edu/outreach/climo/nshore/ns_climo_obs_table.pdf

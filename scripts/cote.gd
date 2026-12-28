@@ -1,4 +1,5 @@
-## Vrais fonds du Finistère (data/cote.json, data/cote/*.bin, tools/generer_spots.py) et marée du jour. Aucun nœud.
+## Vrais fonds d'une région (fiche JSON, data/cote/*.bin) et marée du jour. Aucun nœud.
+## Finistère : data/cote.json, tools/generer_spots.py ; ailleurs : data/cote_<région>.json, tools/generer_monde.py.
 class_name Cote
 extends RefCounted
 
@@ -8,14 +9,15 @@ var maree := 0.0                     # −1 basse mer, 1 haute mer
 var nom_maree := ""
 var direction := 0.0                 # d'où vient la houle : degrés au nord de l'ouest
 
-func _init() -> void:
-	fc = JSON.parse_string(FileAccess.get_file_as_string("res://data/cote.json"))
+func _init(region := "finistere") -> void:
+	fc = JSON.parse_string(FileAccess.get_file_as_string("res://data/cote.json" if region == "finistere" else "res://data/cote_%s.json" % region))
 
 func tirer(graine: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([graine, "maree"])
 	coefficient = roundf(clampf(r.randfn(fc.maree.coefficient[0], fc.maree.coefficient[1]), fc.maree.limites[0], fc.maree.limites[1]))
-	direction = roundf(clampf(r.randfn(fc.houle.direction[0], fc.houle.direction[1]), -fc.houle.limite, fc.houle.limite))
+	if fc.has("houle"):                  # ailleurs, chaque houle de la région a sa direction (Journee.tirer)
+		direction = roundf(clampf(r.randfn(fc.houle.direction[0], fc.houle.direction[1]), -fc.houle.limite, fc.houle.limite))
 	var k := r.randi() % 4
 	maree = [-1.0, r.randf_range(-0.4, 0.4), 1.0, r.randf_range(-0.4, 0.4)][k]
 	nom_maree = ["basse", "montante", "haute", "descendante"][k]
@@ -25,10 +27,10 @@ func niveau(cle: String) -> float:
 	var f: Dictionary = fc.spots[cle]
 	return f.niveau_moyen + maree * coefficient / 100.0 * f.demi_marnage
 
-## Part de la hauteur de houle qui arrive jusqu'au spot : le reste est arrêté par les pointes et les îles.
-func abri(cle: String) -> float:
+## Part de la hauteur d'une houle qui arrive jusqu'au spot : le reste est arrêté par les pointes et les îles.
+func abri(cle: String, venue: float) -> float:
 	var t: Array = fc.spots[cle].abri
-	var q := clampf((direction + 90.0) / 180.0, 0.0, 0.999) * (t.size() - 1)
+	var q := clampf((venue + 90.0) / 180.0, 0.0, 0.999) * (t.size() - 1)
 	return lerpf(t[int(q)], t[int(q) + 1], q - int(q))
 
 ## D'où vient ce qui arrive avec cet angle (degrés au nord de l'ouest) : « l'ouest-nord-ouest »…
@@ -73,7 +75,7 @@ func poser(s: SpotSim, f: Dictionary, z0: float) -> void:
 			break
 	var u0: float = bord - fc.rang_du_bord * s.dx / pas
 	s.famille = SpotSim.REEL
-	s.reel = {"releve": f, "u0": u0, "v0": v0}
+	s.reel = {"releve": f, "u0": u0, "v0": v0, "pente_m": fc.get("pente_m", 8.0)}
 	# Colonnes et poids calculés une fois : cette boucle tourne pour chaque place essayée.
 	var col := PackedInt32Array()
 	var poids := PackedFloat32Array()

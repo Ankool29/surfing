@@ -41,15 +41,18 @@ func creux(iribarren: float, W: float) -> float:
 	return base * (1.0 - 0.22 * clampf(W / fv.W_mer, 0.0, 1.0)) * (1.0 - 0.7 * smoothstep(fv.W_mer, 3.0, W))
 
 ## Une météo vraisemblable : la tempête, puis le vent du spot (rangé dans force et direction).
-func tirer(r: RandomNumberGenerator) -> Dictionary:
-	var h: Dictionary = fv.hasard
+func tirer(r: RandomNumberGenerator, h: Dictionary = fv.hasard) -> Dictionary:
 	var t := {}
 	for _i in 40:
 		t = {"force": r.randf_range(h.force[0], h.force[1]), "taille": r.randf_range(h.taille[0], h.taille[1]), "duree": r.randf_range(h.duree[0], h.duree[1]),
-			"distance": snappedf(fv.distance_max * pow(r.randf(), 1.7), 100.0), "direction": roundf(r.randfn(0.0, 0.45) * h.direction)}
+			"distance": snappedf(r.randf_range(h.distance[0], h.distance[1]) if h.has("distance") else fv.distance_max * pow(r.randf(), 1.7), 100.0), "direction": roundf(r.randfn(0.0, 0.45) * h.direction)}
 		var H := houle(t.force, t.taille, t.duree, t.distance).x
 		if H >= h.H[0] and H <= h.H[1]:
 			break
+	if h.has("vent"):                    # région d'alizés : un vent dominant
+		force = clampf(r.randfn(h.vent.force[0], h.vent.force[1]), 0.0, fv.vent_max)
+		direction = r.randfn(h.vent.direction[0], h.vent.direction[1])
+		return t
 	force = 0.0 if r.randf() < h.calme else fv.vent_max * pow(r.randf(), 1.6)
 	direction = r.randf_range(-180.0, 180.0)
 	return t

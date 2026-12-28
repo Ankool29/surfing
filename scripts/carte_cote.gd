@@ -1,5 +1,5 @@
-## Carte du Finistère : la météo et la marée du jour, les vrais spots, et le bouton pour y aller.
-## Images : tools/generer_carte.py ; places des spots et des noms : data/cote.json (tools/generer_spots.py).
+## Carte d'une région : la météo et la marée du jour, les vrais spots, et le bouton pour y aller.
+## Images : tools/generer_carte.py ; places des spots et des noms : fiche de la région.
 class_name CarteCote
 extends Control
 
@@ -25,12 +25,12 @@ var _nom: Label
 var _detail: Label
 var _b_aller: Button
 var _aide: Label
+var _source: Label
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	_mer = ShaderMaterial.new()
 	_mer.shader = load("res://shaders/carte.gdshader")
-	_mer.set_shader_parameter("cote", load("res://art/carte/finistere.png"))
 	_mer.set_shader_parameter("bruit", load("res://art/carte/bruit.png"))
 	_vue = SubViewport.new()
 	_vue.size = Vector2i(TAILLE)
@@ -92,8 +92,8 @@ func _init() -> void:
 	_aide.offset_top = 6
 	_contour(_aide)
 	add_child(_aide)
-	var source := Label.new()
-	source.text = "Fonds : Litto3D, Shom-IGN    Marées : Shom    Relief : IGN"
+	_source = Label.new()
+	var source := _source
 	source.add_theme_font_size_override("font_size", 6)
 	source.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	source.grow_horizontal = GROW_DIRECTION_BEGIN
@@ -113,6 +113,14 @@ func _contour(l: Label) -> void:
 ## Nouvelle journée. L'ambiance du jour est déjà appliquée ; la carte y ajoute ses verts et sa lande.
 func regler(j: Journee) -> void:
 	jour = j
+	_mer.set_shader_parameter("cote", load("res://art/carte/%s.png" % j.region))
+	var bretagne := j.region == "finistere"
+	_mer.set_shader_parameter("lande", float(bretagne))
+	_mer.set_shader_parameter("ombre_est", float(bretagne))
+	_mer.set_shader_parameter("direction2", deg_to_rad(j.houles[1].z) if j.houles.size() > 1 else 0.0)
+	_mer.set_shader_parameter("creux2", clampf(0.35 + 0.35 * j.houles[1].x, 0.5, 1.4) if j.houles.size() > 1 else 0.0)
+	_source.text = "Fonds : Litto3D, Shom-IGN    Marées : Shom    Relief : IGN" if bretagne else j.cote.fc.source
+	_meteo.size.y = 78.0 + 24.0 * (j.houles.size() - 1)
 	_mer.set_shader_parameter("direction", deg_to_rad(j.cote.direction))
 	_mer.set_shader_parameter("creux", clampf(0.35 + 0.35 * j.houle.x, 0.5, 1.4))
 	var p := Ambiance.palette()
@@ -203,21 +211,28 @@ func _dessiner_meteo() -> void:
 		return
 	_meteo.draw_style_box(CarteSpot.cadre(), Rect2(Vector2.ZERO, _meteo.size))
 	var kmh := roundi(jour.vent.force * 3.6)
-	_ligne_meteo(6, ("Houle %.1f m, %d s" % [jour.houle.x, roundi(jour.houle.y)]).replace(".", ","), _de(jour.cote.direction))
-	_fleche(Vector2(18, 16), jour.cote.direction, EAU)
-	_ligne_meteo(30, "Vent %d km/h" % kmh if kmh >= 2 else "Pas de vent", _de(jour.vent.direction) if kmh >= 2 else "")
+	var y := 6.0
+	for h in jour.houles:
+		_ligne_meteo(y, ("Houle %.1f m, %d s" % [h.x, roundi(h.y)]).replace(".", ","), _de(h.z))
+		_fleche(Vector2(18, y + 10), h.z, EAU)
+		y += 24.0
+	_ligne_meteo(y, "Vent %d km/h" % kmh if kmh >= 2 else "Pas de vent", _de(jour.vent.direction) if kmh >= 2 else "")
 	if kmh >= 2:
-		_fleche(Vector2(18, 40), jour.vent.direction, CLAIR)
-	_ligne_meteo(54, "Marée " + jour.cote.nom_maree, "coefficient %d" % jour.cote.coefficient)
+		_fleche(Vector2(18, y + 10), jour.vent.direction, CLAIR)
+	y += 24.0
+	# Aux tropiques, la mer ne monte que de quelques dizaines de centimètres : pas de coefficient.
+	var haut: float = 2.0 * jour.cote.coefficient / 100.0 * jour.cote.fc.spots[jour.cles[0]].demi_marnage
+	_ligne_meteo(y, "Marée " + jour.cote.nom_maree, "coefficient %d" % jour.cote.coefficient if jour.region == "finistere" else "%d cm entre basse et haute" % roundi(haut * 100.0))
 	# Une onde de marée, et un point à l'heure du jour.
+	var milieu := y + 10.0
 	var onde := PackedVector2Array()
 	for k in 21:
-		onde.append(Vector2(8 + k, 64 + 6.0 * cos(k / 20.0 * TAU)))      # basse aux deux bouts, haute au milieu
+		onde.append(Vector2(8 + k, milieu + 6.0 * cos(k / 20.0 * TAU)))      # basse aux deux bouts, haute au milieu
 	_meteo.draw_polyline(onde, EAU, 1.0)
 	var q := acos(-clampf(jour.cote.maree, -1.0, 1.0)) / TAU
 	if jour.cote.nom_maree == "descendante":
 		q = 1.0 - q
-	_meteo.draw_rect(Rect2(Vector2(8 + 20.0 * q, 64 + 6.0 * cos(q * TAU)) - Vector2(2, 2), Vector2(4, 4)), VIF)
+	_meteo.draw_rect(Rect2(Vector2(8 + 20.0 * q, milieu + 6.0 * cos(q * TAU)) - Vector2(2, 2), Vector2(4, 4)), VIF)
 
 func _ligne_meteo(y: float, haut: String, bas: String) -> void:
 	var police := get_theme_default_font()

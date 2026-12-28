@@ -160,6 +160,7 @@ func propager() -> void:
 	haut.fill(sim.H0)
 	var lis: float = fs.lissage
 	var smax: float = fs.sin_max
+	var recul := roundi(float(reel.get("pente_m", 8.0)) / dx)      # sur un récif bosselé, la vague ne sent que la pente d'ensemble
 	var r := dx / (2.0 * dz)
 	var der := nz - 1
 	for i in nx:
@@ -191,10 +192,10 @@ func propager() -> void:
 			var cg := lerpf(tcg[iq], tcg[iq + 1], q - iq)
 			var hauteur := sqrt(f[j] / (cg * cosinus))
 			total += f[j]
-			# Pente du fond dans le sens de la vague, sur 8 m.
+			# Pente du fond dans le sens de la vague, sur 8 m (plus sur un récif).
 			var m := 0.0
-			if i >= 4:
-				m = (h[ij - 4 * nz] - prof) / (4.0 * dx) * cosinus - (h[i * nz + mini(j + 1, der)] - h[i * nz + maxi(j - 1, 0)]) / (2.0 * dz) * s
+			if i >= recul:
+				m = (h[ij - recul * nz] - prof) / (recul * dx) * cosinus - (h[i * nz + mini(j + 1, der)] - h[i * nz + maxi(j - 1, 0)]) / (2.0 * dz) * s
 			var rapport := hauteur / (sim.gamma_weggel(hauteur, maxf(m, 0.0)) * prof * _tenue(asin(s), prof + hauteur))
 			if rapport >= 1.0:
 				if x_casse[j] < 0.0 and i > 0:

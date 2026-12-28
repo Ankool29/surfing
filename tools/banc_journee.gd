@@ -14,7 +14,7 @@ func _init() -> void:
 	var nuls := 0
 	var t0 := Time.get_ticks_msec()
 	var raisons := {}
-	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).jours
+	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jours.json")).finistere
 	var jours: Array[Journee] = []
 	for g in n:
 		var j := Journee.new()

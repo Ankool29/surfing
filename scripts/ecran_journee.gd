@@ -15,6 +15,8 @@ var _tete := -1              # doigt qui tourne la tête (moitié droite)
 var _origine := Vector2.ZERO
 var _b_jumelles: Button
 var _b_carte: Button
+var _b_region: Button
+var region := "finistere"
 var _repere: Control
 var carte: CarteCote
 var _depart := false              # « Y aller » touché, spot pas encore calculé
@@ -113,6 +115,11 @@ func _init(taille: Vector2) -> void:
 	_b_carte.pressed.connect(func() -> void:
 		carte.montrer(i_spot)
 		_passer(CARTE))
+	_b_region = _bouton(self, "")
+	_b_region.position = Vector2(taille.x - 184, 2)
+	_b_region.pressed.connect(func() -> void:
+		region = "oahu" if region == "finistere" else "finistere"
+		nouvelle_journee())
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
 	_b_plage.pressed.connect(revenir)
@@ -151,14 +158,15 @@ func nouvelle_journee() -> void:
 		jour.arret = true
 	_attendre()
 	for _i in 4:                              # pas deux fois de suite le même ciel, si possible
-		jour = Journee.new()
-		jour.tirer(Journee.bonne_graine())
+		jour = Journee.new(region)
+		jour.tirer(Journee.bonne_graine(region))
 		if jour.ambiance != Ambiance.actuelle:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	Ambiance.decor = randi() % 4
 	Ambiance.appliquer(jour.ambiance)
 	carte.regler(jour)
+	_b_region.text = "Partir à Oahu ›" if region == "finistere" else "‹ Finistère"
 	_depart = false
 	i_choisi = -1
 	meilleur = 0
@@ -190,6 +198,7 @@ func _passer(e: int) -> void:
 	_b_libre.visible = e == CARTE or e == PLAGE
 	_b_jumelles.visible = e == PLAGE
 	_b_carte.visible = e == PLAGE
+	_b_region.visible = e == CARTE
 	_b_plage.visible = e == SURF
 	_points.visible = e == SURF
 	_profil.visible = e == SURF
@@ -283,7 +292,7 @@ func avancer(delta: float) -> void:
 			_arriver(carte.i_spot)
 		return
 	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h\n%d images/s" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6), Engine.get_frames_per_second()]).replace(".", ",")
-	_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient]
+	_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient] if region == "finistere" else "\nMarée %s\nFond réel : NOAA" % jour.cote.nom_maree
 	_aide -= delta
 	_conseil.visible = etat == PLAGE and _aide > 0.0
 	_b_jumelles.modulate = Color("ffb060") if vue.jumelles else Color.WHITE
