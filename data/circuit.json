@@ -1,35 +1,36 @@
 {
 	"finie_s": 4.0,
+	"pour_passer": 2,
 	"regions": {
-		"finistere": {"objectifs": [
+		"finistere": {"tournoi": "La Torche", "niveau": 2, "objectifs": [
 			{"type": "duree", "valeur": 6.0, "texte": "Tenir 6 secondes debout", "geste": "Laisse le pouce au repos ou légèrement vers l'avant"},
 			{"type": "finie", "texte": "Finir une vague sans tomber", "geste": "Reste devant la mousse, puis sors par le haut quand elle s'essouffle"},
 			{"type": "figure", "genres": ["bas"], "texte": "Réussir un virage en bas", "lecon": "bas"}]},
-		"aquitaine": {"objectifs": [
+		"aquitaine": {"tournoi": "Lacanau", "niveau": 3, "objectifs": [
 			{"type": "figure", "genres": ["haut"], "texte": "Réussir un virage en haut", "lecon": "haut"},
 			{"type": "toutes", "genres": ["bas", "haut"], "texte": "Virage en bas et virage en haut sur la même vague", "lecon": "haut"},
 			{"type": "duree", "valeur": 9.0, "texte": "Tenir 9 secondes debout", "geste": "Remonte et redescends pour garder ta vitesse"}]},
-		"californie": {"objectifs": [
+		"californie": {"tournoi": "Steamer Lane", "niveau": 3, "objectifs": [
 			{"type": "figure", "genres": ["retour"], "texte": "Réussir un retour", "lecon": "retour"},
 			{"type": "nombre", "valeur": 3, "texte": "Trois figures sur une vague", "lecon": "haut"},
 			{"type": "duree", "valeur": 12.0, "texte": "Tenir 12 secondes debout", "geste": "Choisis un spot aux longues vagues, comme Malibu"}]},
-		"portorico": {"objectifs": [
+		"portorico": {"tournoi": "Domes", "niveau": 3, "objectifs": [
 			{"type": "figure", "genres": ["rebond", "floater"], "texte": "Réussir un rebond ou un floater", "lecon": "floater"},
 			{"type": "pompe", "valeur": 3, "texte": "Pomper trois fois sur une vague", "lecon": "pompe"},
 			{"type": "finie", "hauteur": 2.5, "texte": "Finir une vague de 2,5 m sans tomber", "geste": "Attends la plus grosse de la série"}]},
-		"reunion": {"objectifs": [
+		"reunion": {"tournoi": "Saint-Leu", "niveau": 4, "objectifs": [
 			{"type": "tube", "valeur": 0.4, "texte": "Entrer dans un tube", "geste": "Près de la mousse, pouce au repos : laisse la lèvre te couvrir"},
 			{"type": "figure", "genres": ["derapage"], "texte": "Réussir un dérapage", "lecon": "derapage"},
 			{"type": "tube", "valeur": 0.4, "figures": 1, "texte": "Un tube et une figure sur la même vague", "geste": "Tourne d'abord, puis ralentis pour le tube"}]},
-		"maui": {"objectifs": [
+		"maui": {"tournoi": "Honolua Bay", "niveau": 4, "objectifs": [
 			{"type": "figure", "genres": ["aerien", "aerien360"], "texte": "Réussir un aérien", "lecon": "aerien"},
 			{"type": "tube", "valeur": 2.0, "texte": "Rester 2 secondes dans un tube", "geste": "Dans le tube, pouce vers l'avant dès que la mousse te rattrape"},
 			{"type": "differentes", "valeur": 3, "texte": "Trois figures différentes sur une vague", "lecon": "derapage"}]},
-		"oahu": {"objectifs": [
+		"oahu": {"tournoi": "Pipeline", "niveau": 5, "objectifs": [
 			{"type": "tube", "valeur": 0.4, "spot": "pipeline", "texte": "Entrer dans un tube à Pipeline", "geste": "Prends-la tôt : elle est courte et creuse"},
 			{"type": "finie", "hauteur": 4.0, "texte": "Finir une vague de 4 m sans tomber", "geste": "Lève-toi dès qu'elle te porte et file devant"},
 			{"type": "note", "valeur": 8.0, "texte": "Une vague notée 8 sur 10", "geste": "Les notes sur 10 arrivent avec les tournois"}]},
-		"tahiti": {"objectifs": [
+		"tahiti": {"tournoi": "Teahupo'o", "niveau": 5, "objectifs": [
 			{"type": "tube", "valeur": 3.0, "texte": "Rester 3 secondes dans un tube", "geste": "Reste haut et près de la lèvre"},
 			{"type": "figure", "genres": ["aerien360"], "ou_note": 9.0, "texte": "Un aérien 360, ou une vague notée 9", "lecon": "aerien360"},
 			{"type": "finie", "niveau": 5, "texte": "Finir une vague « Expert » sans tomber", "geste": "Ici, sortir debout suffit"}]}

@@ -112,8 +112,8 @@ func _ready() -> void:
 	bouton_reglages.pressed.connect(func() -> void: boite.visible = not boite.visible)
 	add_child(bouton_reglages)
 	var bouton_journee := Button.new()
-	bouton_journee.text = "Journée"
-	bouton_journee.icon = EcranJournee.icone()
+	bouton_journee.text = "Accueil"
+	bouton_journee.icon = EcranCarnet.icone_maison()
 	bouton_journee.position = Vector2(taille.x - 144, 2)
 	add_child(bouton_journee)
 	boite = VBoxContainer.new()
@@ -430,9 +430,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172, EcranJournee.ECOLE: 28}.get(journee.etat, 100)
-	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT]:
+	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT, EcranJournee.ACCUEIL]:
 		journee.avancer(delta)
-		if journee.etat == EcranJournee.CARTE:
+		if journee.etat in [EcranJournee.CARTE, EcranJournee.ACCUEIL]:
 			son.silence(delta)
 		else:
 			son.plage(journee.vue, delta, 1.0 if journee.etat == EcranJournee.PLAGE else 0.5)

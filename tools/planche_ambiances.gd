@@ -38,7 +38,7 @@ func _initialize() -> void:
 		j.vue.cap = -0.5
 		j.vue.avancer(0.0)
 		await _photo(nom, "terre", j.vue)
-	j._b_libre.pressed.emit()
+	j._accueil.choisi.emit("vague")
 	sc.spot.sim.H0 = 1.68
 	sc.spot.sim.T = 11.0
 	sc.spot.vent.force = 0.0

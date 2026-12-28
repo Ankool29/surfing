@@ -18,6 +18,8 @@ const EAU := Color("78dceb")
 var jour: Journee
 var carnet: Carnet
 var i_spot := -1
+var fond := false                    # derrière l'accueil : la carte seule, sans noms
+var en_circuit := false              # planisphère : régions numérotées, et fermées tant qu'on ne les a pas gagnées
 var monde := false                    # planisphère : on choisit une région au lieu d'un spot
 var regions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
 var _temps := 0.0
@@ -91,7 +93,7 @@ func _init() -> void:
 		_b_aller.add_theme_color_override("font_%scolor" % ("" if etat == "normal" else etat + "_"), NOIR)
 	_b_aller.pressed.connect(func() -> void:
 		if monde:
-			voyager.emit(regions.keys()[i_spot])
+			voyager.emit(_noms()[i_spot])
 		else:
 			aller.emit())
 	pile.add_child(_b_aller)
@@ -156,13 +158,19 @@ func montrer_monde() -> void:
 	_mer.set_shader_parameter("creux", 0.6)
 	_mer.set_shader_parameter("creux2", 0.0)
 	_meteo.visible = false
-	_aide.text = "Où veux-tu surfer ?"
+	_aide.text = "Ton tour du monde" if en_circuit else "Où veux-tu surfer ?"
 	_source.text = "Relief : Terrain Tiles"
 	montrer(-1)
 
 ## Ce qui est écrit sur la carte : les spots de la région, ou les régions du monde.
 func _points() -> Array:
-	return regions.values() if monde else jour.cote.fc.spots.values()
+	return _noms().map(func(r: String) -> Dictionary: return regions[r]) if monde else jour.cote.fc.spots.values()
+
+func _noms() -> Array:
+	return carnet.ordre() if en_circuit else regions.keys()
+
+func _fermee(i: int) -> bool:
+	return monde and en_circuit and i >= 0 and not carnet.ouverte(_noms()[i])
 
 func montrer(i: int) -> void:
 	i_spot = i
@@ -171,12 +179,24 @@ func montrer(i: int) -> void:
 	if i >= 0:
 		var f: Dictionary = _points()[i]
 		_nom.text = f.nom
-		if monde:
+		if monde and en_circuit:
+			_decrire_etape()
+		elif monde:
 			_detail.text = "%d spots, de %s à %s" % [f.spots, NIVEAUX[int(f.niveaux[0]) - 1], NIVEAUX[int(f.niveaux[1]) - 1]]
 		else:
 			_decrire()
 	attendre(false)
 	queue_redraw()
+
+## Une région du circuit : ce qu'il reste à y faire, ou comment l'ouvrir.
+func _decrire_etape() -> void:
+	var region: String = _noms()[i_spot]
+	var c: Dictionary = carnet.circuit.regions[region]
+	_detail.text = "Étape %d sur %d, niveau %s" % [i_spot + 1, _noms().size(), NIVEAUX[int(c.niveau) - 1].to_lower()]
+	if _fermee(i_spot):
+		_detail.text += "\nPour l'ouvrir : %d objectifs sur 3\ndans la région d'avant (%s)" % [carnet.circuit.pour_passer, regions[_noms()[i_spot - 1]].nom]
+	else:
+		_detail.text += "\nObjectifs réussis : %d sur 3\nTournoi : %s (bientôt)" % [carnet.objectifs(region).count(true), c.tournoi]
 
 ## Difficulté habituelle du spot ; celle du jour s'ajoute dès que ses vagues sont calculées.
 func _decrire() -> void:
@@ -189,8 +209,8 @@ func _decrire() -> void:
 
 ## Le spot demandé se calcule encore : on patiente sur la carte.
 func attendre(oui: bool) -> void:
-	_b_aller.disabled = oui
-	_b_aller.text = "En route…" if oui else ("Partir" if monde else "Y aller")
+	_b_aller.disabled = oui or _fermee(i_spot)
+	_b_aller.text = "Fermée" if _fermee(i_spot) else "En route…" if oui else ("Partir" if monde else "Y aller")
 
 func avancer(delta: float) -> void:
 	var avant := int(_temps / CADENCE)
@@ -232,26 +252,45 @@ func _zone(i: int) -> Rect2:
 	return Rect2(p.x - l - 7.0, p.y - 6.0, l + 11.0, 12.0)
 
 func _draw() -> void:
-	if jour == null:
+	if jour == null or fond:
 		return
 	var police := get_theme_default_font()
+	if monde and en_circuit:
+		_tracer_route()
 	for passe in 2:                      # le spot choisi par-dessus les autres
 		for i in _points().size():
 			if (i == i_spot) != (passe == 1):
 				continue
 			var f: Dictionary = _points()[i]
-			var ton := VIF if i == i_spot else CLAIR
+			var ton := VIF if i == i_spot else (Color("8f8799") if _fermee(i) else CLAIR)
 			var a := _place(f.etiquette)
 			var b := _place(f.carte)
 			draw_line(a, b, NOIR, 3.0)
 			draw_line(a, b, ton, 1.0)
 			draw_rect(Rect2(b - Vector2(2.5, 2.5), Vector2(5, 5)), NOIR)
 			draw_rect(Rect2(b - Vector2(1.5, 1.5), Vector2(3, 3)), ton)
-			draw_circle(a, 4.0, NOIR)
-			draw_circle(a, 3.0, ton)
+			if monde and en_circuit:
+				draw_circle(a, 6.0, NOIR)
+				draw_circle(a, 5.0, ton)
+				if _fermee(i):               # un cadenas
+					draw_rect(Rect2(a + Vector2(-2.5, -0.5), Vector2(5, 3.5)), NOIR)
+					draw_arc(a + Vector2(0, -0.5), 1.7, PI, TAU, 8, NOIR, 1.0)
+				else:
+					draw_string(police, a + Vector2(-5, 3), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 10, 8, NOIR)
+			else:
+				draw_circle(a, 4.0, NOIR)
+				draw_circle(a, 3.0, ton)
 			var o := Vector2(a.x + 7.0 if f.etiquette[0] > f.carte[0] else _zone(i).position.x, a.y + 3.5)
 			draw_string_outline(police, o, f.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, NOIR)
 			draw_string(police, o, f.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, ton)
+
+## La route déjà ouverte, en pointillés, jusqu'à la prochaine étape.
+func _tracer_route() -> void:
+	var p := _points()
+	for i in p.size() - 1:
+		if _fermee(i):
+			return
+		draw_dashed_line(_place(p[i].carte), _place(p[i + 1].carte), VIF if not _fermee(i + 1) else CLAIR, 1.5, 4.0 if not _fermee(i + 1) else 2.0)
 
 func _dessiner_meteo() -> void:
 	if jour == null:

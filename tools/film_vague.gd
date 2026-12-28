@@ -20,7 +20,7 @@ func _initialize() -> void:
 	while scene.vue != 2:
 		scene._basculer_vue()
 	scene.set_process(false)
-	scene.journee._b_libre.pressed.emit()      # mode libre : la vue de face, sans la journée
+	scene.journee._accueil.choisi.emit("vague")      # mode libre : la vue de face, sans la journée
 	scene.spot.vent.force = _env("VENT", 0.0)
 	scene.spot.vent.direction = _env("VERS", 180.0)
 	scene.spot.sim.H0 = _env("H0", 1.5)

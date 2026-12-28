@@ -1,6 +1,6 @@
 # Étape 15 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 : sauvegarde, records, objectifs, leçon « Pomper »
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 validé le même jour ; essai 2 : accueil et régions qui s'ouvrent, images envoyées, pas encore dans le jeu
 
 ## Objectif
 Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.

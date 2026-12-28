@@ -36,6 +36,10 @@ func _init(c: Carnet) -> void:
 	b.pressed.connect(hide)
 	pile.add_child(b)
 
+## Petite maison pour revenir à l'accueil (13 × 12 pixels).
+static func icone_maison() -> Texture2D:
+	return _dessin(["......r......", ".....rrr.....", "....rrrrr....", "...rrrrrrr...", "..rrrrrrrrr..", ".rrrrrrrrrrr.", "...bbbbbbb...", "...bvvbbbb...", "...bvvbaab...", "...bbbbaab...", "...bbbbaab..."], {"r": Color("e8413c"), "b": Color("fff1d6"), "v": Color("2b7480"), "a": Color("a5683f")})
+
 func ouvrir(region: String, nom: String) -> void:
 	_titre.text = "Mon carnet"
 	for e in _colonnes.get_children():

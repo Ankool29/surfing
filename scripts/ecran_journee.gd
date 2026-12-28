@@ -7,7 +7,7 @@ signal libre
 signal apprendre(lecon: String)
 signal retour_plage
 
-enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE }
+enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE, ACCUEIL }
 
 const SEUIL := 4.0           # unités d'écran avant que le pouce fasse avancer
 
@@ -29,7 +29,8 @@ var region := "finistere"
 var _repere: Control
 var carte: CarteCote
 var _depart := false              # « Y aller » touché, spot pas encore calculé
-var etat := CARTE
+var etat := ACCUEIL
+var _accueil: EcranAccueil
 var jour: Journee
 var vue: VuePlage
 var i_spot := 0
@@ -51,7 +52,7 @@ var _conseil: Label
 var _bas: HBoxContainer
 var _b_gauche: Button
 var _b_droite: Button
-var _b_libre: Button
+var _b_accueil: Button
 var _b_plage: Button
 var _points: Label
 var _panneau: PanelContainer
@@ -110,11 +111,9 @@ func _init(taille: Vector2) -> void:
 	_b_gauche.pressed.connect(func() -> void: _partir(-1))
 	_b_droite = _bouton(_bas, "Surfer la droite")
 	_b_droite.pressed.connect(func() -> void: _partir(1))
-	_b_libre = _bouton(self, "Mode libre", CarteSpot.icone())
-	_b_libre.position = Vector2(taille.x - 72, 2)
-	_b_libre.pressed.connect(func() -> void:
-		_passer(LIBRE)
-		libre.emit())
+	_b_accueil = _bouton(self, "Accueil", EcranCarnet.icone_maison())
+	_b_accueil.position = Vector2(taille.x - 72, 2)
+	_b_accueil.pressed.connect(accueillir)
 	_b_ecole = _bouton(self, "Apprendre")
 	_b_ecole.pressed.connect(func() -> void:
 		_depart = false
@@ -148,6 +147,8 @@ func _init(taille: Vector2) -> void:
 			_nommer_region()
 			return
 		region = ou
+		carnet.d.region = ou
+		carnet.sauver()
 		nouvelle_journee())
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
@@ -157,6 +158,9 @@ func _init(taille: Vector2) -> void:
 	_nouveau.offset_top = 112
 	_nouveau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nouveau.add_theme_color_override("font_color", Color("ffd94a"))
+	_accueil = EcranAccueil.new(carnet)
+	_accueil.choisi.connect(_jouer)
+	add_child(_accueil)
 	_page = EcranCarnet.new(carnet)
 	add_child(_page)
 	_page.apprendre.connect(_apprendre)
@@ -171,7 +175,34 @@ func _init(taille: Vector2) -> void:
 	_panneau.add_child(_liste)
 
 func _ready() -> void:
+	region = carnet.d.get("region", "finistere")
 	nouvelle_journee()
+	accueillir()
+
+## L'écran d'ouverture : circuit, surf libre, ou fabriquer sa vague.
+func accueillir() -> void:
+	_depart = false
+	carte.en_circuit = false
+	carte.montrer_monde()
+	_accueil.actualiser(carte.regions)
+	_passer(ACCUEIL)
+
+func _jouer(mode: String) -> void:
+	if mode == "vague":
+		_passer(LIBRE)
+		libre.emit()
+		return
+	carte.en_circuit = mode == "circuit"
+	if carte.en_circuit and not carnet.ouverte(region):      # dernière région visitée en surf libre
+		region = carnet.ordre().filter(carnet.ouverte)[-1]
+		nouvelle_journee()
+		return
+	carte.regler(jour)
+	_nommer_region()
+	_passer(CARTE)
+
+func _compter_objectifs() -> void:
+	_b_carnet.text = "Carnet %d/3" % carnet.objectifs(region).count(true) if carte.en_circuit else "Carnet"
 
 func _texte(p: Vector2, corps: int) -> Label:
 	var l := Label.new()
@@ -228,7 +259,13 @@ func _passer(e: int) -> void:
 	etat = e
 	_lacher()
 	visible = e != LIBRE and e != ECOLE
-	carte.visible = e == CARTE
+	carte.visible = e == CARTE or e == ACCUEIL
+	carte.mouse_filter = MOUSE_FILTER_STOP if e == CARTE else MOUSE_FILTER_IGNORE
+	carte.fond = e == ACCUEIL
+	carte._aide.modulate.a = float(e == CARTE)
+	carte.queue_redraw()
+	if e == CARTE:
+		_compter_objectifs()
 	mouse_filter = MOUSE_FILTER_STOP if e == PLAGE or e == VERDICT else MOUSE_FILTER_IGNORE
 	var plage := e == PLAGE or e == VERDICT
 	_ecran.visible = plage
@@ -236,8 +273,9 @@ func _passer(e: int) -> void:
 	_meteo.visible = e == PLAGE
 	_titre.visible = e == PLAGE
 	_bas.visible = e == PLAGE
-	_b_libre.visible = e == CARTE or e == PLAGE
-	_b_ecole.visible = _b_libre.visible
+	_b_accueil.visible = e == CARTE or e == PLAGE
+	_b_ecole.visible = _b_accueil.visible
+	_accueil.visible = e == ACCUEIL
 	_b_ecole.position = Vector2(160.0 if e == CARTE else size.x - 152.0, 2)
 	_b_jumelles.visible = e == PLAGE
 	_b_carte.visible = e == PLAGE
@@ -253,6 +291,10 @@ func _passer(e: int) -> void:
 
 ## Retour sur le sable, depuis une vague ou depuis le mode libre ; à la carte si aucune plage n'a été visitée.
 func revenir() -> void:
+	if etat == LIBRE:
+		accueillir()
+		retour_plage.emit()
+		return
 	_t_nouveau = 0.0
 	_passer(PLAGE if _montre >= 0 else CARTE)
 	retour_plage.emit()
@@ -310,8 +352,12 @@ func compter(s: Surfeur) -> void:
 ## La vague entre dans le carnet, enregistré aussitôt.
 func _noter(s: Surfeur) -> void:
 	var spot := jour.spots[i_choisi]
+	var avant := carnet.ordre().filter(carnet.ouverte).size()
 	_annonces = carnet.vague(s, jour.score(s), {"region": region, "spot": jour.cles[i_choisi], "nom": jour.noms[i_choisi], "niveau": jour.niveau,
 		"conditions": ("%.1f m, %d s, vent %d km/h, marée %s" % [s.vague.H, roundi(jour.houle.y), roundi(spot.vent.force * 3.6), jour.cote.nom_maree]).replace(".", ",")})
+	var apres := carnet.ordre().filter(carnet.ouverte)
+	if apres.size() > avant:
+		_annonces.insert(0, "Nouvelle région du circuit : %s !" % carte.regions[apres[-1]].nom)
 	_faits.append_array(_annonces)
 	_nouveau.text = "\n".join(_annonces.slice(0, 3))
 	_t_nouveau = 5.0
@@ -355,6 +401,9 @@ func _ligne(t: String, corps: int, couleur: Color) -> void:
 func avancer(delta: float) -> void:
 	if _tache >= 0 and WorkerThreadPool.is_task_completed(_tache):
 		_attendre()
+	if etat == ACCUEIL:
+		carte.avancer(delta)
+		return
 	if etat == CARTE:
 		carte.avancer(delta)
 		if _depart and jour.pret(carte.i_spot):

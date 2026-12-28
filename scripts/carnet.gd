@@ -78,6 +78,15 @@ func vague(s: Surfeur, score: int, ou: Dictionary) -> PackedStringArray:
 func ecrire(cle: String) -> String:
 	return (RECORDS[cle][1] % d.records[cle].valeur).replace(".", ",") if d.records.has(cle) else "–"
 
+## Les régions, dans l'ordre du circuit.
+func ordre() -> Array:
+	return circuit.regions.keys()
+
+## Une région s'ouvre quand la précédente est réussie. En attendant les tournois : deux objectifs sur trois.
+func ouverte(region: String) -> bool:
+	var i := ordre().find(region)
+	return i == 0 or objectifs(ordre()[i - 1]).count(true) >= circuit.pour_passer and ouverte(ordre()[i - 1])
+
 func objectifs(region: String) -> Array:
 	var faits: Array = d.objectifs.get(region, []).duplicate()
 	faits.resize(circuit.regions[region].objectifs.size())
