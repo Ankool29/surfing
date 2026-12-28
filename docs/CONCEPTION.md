@@ -29,7 +29,7 @@ Un jeu de surf sur mobile, en pixel art, où chaque vague est le résultat d'une
 8. Choix du spot (cahier : `ETAPE8.md`) : vue de la plage et conditions du jour. Demande du joueur (2026-12-26) : conditions tirées au hasard (houle, période, direction, vent), le but étant de trouver le meilleur spot du jour.
 9 à 11. Son et séries, figures, image et balade sur la plage (terminées).
 12. Vrais spots du Finistère (cahier : `ETAPE12.md`) : fonds relevés par le Shom et l'IGN, carte, marée. Demande du joueur (2026-12-27).
-13. Spots du monde (cahier à écrire) : une vingtaine de spots de difficultés différentes, vrais fonds quand un relevé libre existe, fond reconstitué et signalé sinon ; difficulté tirée de la hauteur et de l'angle de déroulement. La carte de l'étape 12 est prévue pour s'élargir.
+13. Spots du monde (cahier : `ETAPE13.md`) : une vingtaine de spots de difficultés différentes, vrais fonds quand un relevé libre existe, fond reconstitué et signalé sinon ; difficulté tirée de la hauteur et de l'angle de déroulement. La carte de l'étape 12 est prévue pour s'élargir.
 14. Progression (cahier : `ETAPE14.md`) : carnet des records et des spots, quatre planches. Ensuite, au choix : application APK, plage vivante.
 
 ## Vue du jeu (décidée le 2026-12-15)

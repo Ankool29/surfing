@@ -1,6 +1,6 @@
 # Étape 12 — Les vrais spots du Finistère
 
-Statut : En cours — essai 1 et carte approuvés par le joueur le 2026-12-27 ; carte, marée et huit spots dans le jeu (essai 2), à confirmer sur le téléphone. Ensuite : étape 13 (spots du monde)
+Statut : Terminée (2026-12-28) — carte, marée, huit spots, mousse et prime de taille validés par le joueur sur son téléphone
 
 ## Objectif
 Choisir un vrai spot sur une carte du Finistère, et y trouver la vague que son vrai fond, la houle, le vent et la marée du jour fabriquent.
