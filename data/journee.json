@@ -20,8 +20,8 @@
 		"vitesse": 2.0,
 		"vitesse_min": 20.0,
 		"taille": {
-			"base": 0.3,
-			"par_metre": 0.4,
+			"base": 0.1,
+			"par_metre": 0.54,
 			"limites": [0.6, 1.8]
 		},
 		"niveaux": [1.0, 1.15, 1.35, 1.6, 2.0]
@@ -39,7 +39,7 @@
 		"houle_m": 1.1,
 		"oblique": 55.0,
 		"places": 2,
-		"angles": [50.0, 60.0, 40.0],
+		"deroule": [67.0, 59.0, 51.0, 46.0, 43.0], "ecarts": [2.0, 9.0, -5.0], "allure": 0.5,
 		"pics": [0.2, 0.05],
 		"autre_cote": 35.0,
 		"avance_m_s": 11.0,

@@ -91,7 +91,9 @@ func _init(v: VueVague, p: Pouce) -> void:
 	liste.add_child(note)
 	var fin := _bouton(liste, "Retour au jeu")
 	fin.size_flags_horizontal = SIZE_SHRINK_CENTER
-	fin.pressed.connect(func() -> void: quitter.emit())
+	fin.pressed.connect(func() -> void:
+		vue.surfeur.peut_pomper = true
+		quitter.emit())
 
 func _texte(y: float, corps: int) -> Label:
 	var l := Label.new()
@@ -112,6 +114,7 @@ func _bouton(parent: Node, texte: String) -> Button:
 	return b
 
 func ouvrir() -> void:
+	vue.surfeur.peut_pomper = false
 	visible = true
 	etat = LISTE
 	for quoi: String in _lignes:

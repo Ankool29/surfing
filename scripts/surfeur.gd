@@ -47,6 +47,11 @@ var _droit_s := 0.0          # temps depuis que le pouce est tout en haut, bien 
 var tour := 0.0              # rotation faite en l'air (degrés)
 var _tour_v := 0.0           # vitesse de rotation (rad/s)
 var _nez := Vector3.BACK     # cap de la planche en l'air, à plat
+var peut_pomper := true      # non pendant les leçons : un seul geste à la fois
+var _jambes := 0.0           # pompage : −1 fléchies en bas, 1 tendues
+var _flechi := false
+var _pousse_s := 0.0         # temps de poussée des jambes encore à venir
+var _pompe_s := 9.0          # temps depuis la dernière poussée
 var _pose := 9.0             # temps depuis la réception
 var _chute_v := 0.0          # vitesse de descente avec la lèvre (m/s)
 var _saut := Vector3.ZERO    # passage adouci d'une partie de la nappe à une autre
@@ -86,6 +91,10 @@ func recommencer(depuis: float) -> void:
 	vol = 0.0
 	tour = 0.0
 	_droit_s = 0.0
+	_jambes = 0.0
+	_flechi = false
+	_pousse_s = 0.0
+	_pompe_s = 9.0
 	_pose = 9.0
 	_saut = Vector3.ZERO
 	_haut_s = 9.0
@@ -229,6 +238,7 @@ func _glisser(dt: float) -> void:
 	if etat == RAME:
 		f += cap * fs.rame_poussee * maxf(1.0 - rl / fs.rame_vitesse, 0.0)
 	f += _rebondir(dt)
+	f += _pomper(rl, dt)
 	# Vent : poussée de l'air, comptée en écart avec un air calme (déjà compris dans la traînée).
 	var sol := v + Vector3(vague.c, 0, 0)
 	var air := Vector3(vent.x, 0, vent.y) - sol
@@ -240,8 +250,12 @@ func _glisser(dt: float) -> void:
 	f += (tu * sin(q) + tl * 0.6 * sin(q * 1.7 + 1.0)) * secousse
 	virage = lerpf(virage, rail.dot(cap.cross(n)), 0.12)
 	acc = acc.lerp(f + n * 2.0 * secousse * sin(q * 1.3 + 2.0), 0.08)
+	var avant := v
 	v += f * dt
 	_deplacer(dt)
+	# Là où la vague s'effondre, la nappe se plie d'un coup : le corps amortit au lieu de tout prendre.
+	if vague.a > 0.0:
+		v = avant + (v - avant).limit_length(fs.secousse_max * dt)
 	if etat == DEBOUT:
 		t_ride += dt
 		v_max = maxf(v_max, vitesse_sol())
@@ -448,9 +462,29 @@ func _rebondir(dt: float) -> Vector3:
 	vague.viser(z)
 	var contact := smoothstep(b.ecume[0], b.ecume[1], maxf(blanc, vague.ecume(u)))
 	appui_mousse = contact > 0.05
-	var pousse: float = b.poussee * contact * maxf(vague.v_en(z) + b.elan - v.z, 0.0)
+	var pousse: float = b.poussee * contact * maxf(minf(vague.v_en(z), b.vitesse_max) + b.elan - v.z, 0.0)
 	rebond += pousse * dt
 	return tl * pousse
+
+## Pompage : fléchi en bas, il se redresse en remontant et pousse contre l'eau. Le travail des jambes devient de la vitesse.
+## Seulement près de la cassure, là où la face est raide et où la vague va au moins aussi vite que lui (choix de jeu : pas d'élan involontaire), et pouce vers l'avant. Une vraie extension à chaque fois : agiter le pouce ne sert à rien.
+func _pomper(rl: float, dt: float) -> Vector3:
+	var o: Dictionary = fs.pompage
+	_jambes = move_toward(_jambes, commande.y, o.jambes_s * dt)
+	_pompe_s += dt
+	_pousse_s = maxf(_pousse_s - dt, 0.0)
+	if commande.x < o.avant:
+		_flechi = false
+	elif commande.y < 0.0 and _jambes < -o.flexion:
+		_flechi = true
+	elif _flechi and _jambes > 0.0:
+		_flechi = false
+		if _pompe_s > o.repos_s:
+			_pompe_s = 0.0
+			_pousse_s = o.duree_s
+	if _pousse_s <= 0.0 or not peut_pomper or etat != DEBOUT or mousse > 0.2 or vague.a < o.age or vague.v_en(z + 2.0) < v.z * o.besoin or tu.y < o.pente:
+		return Vector3.ZERO
+	return tl * maxf(cap.dot(tl), 0.0) * o.travail / (o.duree_s * maxf(rl, 3.0))      # le long de la vague, pas vers la crête
 
 ## Ride fini : il ralentit et la vague passe sous lui.
 func _deriver(dt: float) -> void:

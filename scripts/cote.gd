@@ -103,7 +103,7 @@ static func modeler(s: SpotSim, pic: float, angles: Vector2, longueur: float) ->
 	var maxi_ := 0.0
 	for j in s.nz:
 		var z := j * s.dz - pic
-		var d := tan(deg_to_rad(angles.y if z > 0.0 else angles.x)) * longueur * (1.0 - exp(-absf(z) / longueur))
+		var d := tan(deg_to_rad(angles.y if z > 0.0 else angles.x)) * longueur * tanh(absf(z) / longueur)      # pente tenue sur tout le ride, puis l'épaule s'aplatit
 		recul.append(d)
 		maxi_ = maxf(maxi_, d)
 	for i in s.nx:

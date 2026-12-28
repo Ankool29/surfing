@@ -179,10 +179,11 @@ func _clore_virage() -> void:
 func _gagner(genre: String, qualite: float) -> void:
 	if qualite < f.qualite_mini:
 		return
+	var vol := genre.begins_with("aerien")      # les sauts se comptent ensemble : les enchaîner ne remplace pas un beau ride
 	var n := 0
 	for x in faites:
-		n += int(x.genre == genre)
-	var suite: Array = f.repetition
+		n += int(x.genre == genre or vol and String(x.genre).begins_with("aerien"))
+	var suite: Array = f.repetition_vol if vol else f.repetition
 	var p: float = f.points[genre] * qualite * suite[mini(n, suite.size() - 1)]
 	if genre != "bas" and _t - _t_bas < f.elan_s:
 		p *= f.elan

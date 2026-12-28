@@ -121,7 +121,7 @@ func preparer(i: int) -> void:
 		cote.poser(s, f, ou)
 		if cote.sable(s, f) > 0.4:
 			s.propager()
-			essais.append(Vector2(ou, _accord(s, duree, k.sens)))
+			essais.append(Vector2(ou, _accord(s, duree, k)))
 		ou += f.places[2]
 	essais.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y > b.y)
 	if essais.is_empty():
@@ -131,7 +131,8 @@ func preparer(i: int) -> void:
 	var c: Dictionary = fj.caractere
 	var sens: int = k.sens if k.sens != 0 else (1 if r.randf() < 0.5 else -1)
 	for e in essais.slice(0, int(c.places)):
-		for angle: float in k.get("angles", c.angles):
+		for ecart: float in c.ecarts:
+			var angle := _angle_voulu(k) + ecart
 			for part: float in c.pics:
 				if arret or mieux > c.assez:
 					break
@@ -139,7 +140,7 @@ func preparer(i: int) -> void:
 				cote.poser(s, f, e.x)
 				_pointe(s, sens, angle, pic, duree)
 				s.propager()
-				var a := _accord(s, duree, k.sens)
+				var a := _accord(s, duree, k)
 				if a > mieux:
 					mieux = a
 					garde = Vector3(e.x, angle, pic)
@@ -156,11 +157,18 @@ func _pointe(s: SpotSim, sens: int, angle: float, pic: float, duree: float) -> v
 	var angles := Vector2(c.autre_cote, angle) if sens > 0 else Vector2(angle, c.autre_cote)
 	Cote.modeler(s, pic, angles, clampf(duree * c.avance_m_s, c.longueur[0], c.longueur[1]))
 
+## Angle de déroulement voulu : lent pour débuter, rapide pour les experts.
+func _angle_voulu(k: Dictionary) -> float:
+	return fj.caractere.deroule[int(k.niveau) - 1]
+
 ## 1 : la vague dure ce que le jour demande, dans le sens du spot ; moins si elle est plus courte, plus longue, ou de l'autre côté.
-func _accord(s: SpotSim, duree: float, sens: int) -> float:
+func _accord(s: SpotSim, duree: float, k: Dictionary) -> float:
 	var a := 0.0
+	var sens: int = k.sens
+	var cible := _angle_voulu(k)
 	for r in s.rides:
-		a = maxf(a, minf(r.duree / duree, sqrt(duree / r.duree)) * smoothstep(0.3, 0.8, r.H) * (1.0 if sens == 0 or r.sens == sens else 0.55))
+		a = maxf(a, minf(r.duree / duree, sqrt(duree / r.duree)) * smoothstep(0.3, 0.8, r.H) * (1.0 if sens == 0 or r.sens == sens else 0.55)
+			* (1.0 - fj.caractere.allure * minf(absf(r.angle - cible) / 20.0, 1.0)))
 	return a
 
 ## Le ciel va avec le temps : tempête proche et vent fort, grain ; l'un des deux, gris ; sinon, ciel clair à une heure au hasard.

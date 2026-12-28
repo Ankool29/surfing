@@ -90,10 +90,12 @@ func glisse() -> void:
 			if vs.is_empty(): continue
 			print("H %.1f %s : %.1f s %s | sol moy %.1f max %.1f m/s, repère √(c²+2gH) %.1f | eau moy %.1f max %.1f | g méd %.2f 95%% %.2f max %.2f | rotation 95%% %.0f°/s" % [H, qui, s.t_ride, s.message, vs.reduce(func(a, b): return a + b) / vs.size(), _q(vs, 1.0), sqrt(forme.c * forme.c + 2 * 9.81 * H), va.reduce(func(a, b): return a + b) / va.size(), _q(va, 1.0), _q(g, .5), _q(g, .95), _q(g, 1.0), _q(rot, .95)])
 	# Vitesse de pointe le long de la vague tenue 3 s : filer droit contre pomper (monter et descendre), selon la cadence.
-	for H in [1.0, 2.0, 3.5]:
-		var l := "H %.1f, c %.1f : " % [H, sqrt(9.81 * H * 2.28)]
+	for cas in [[0.45, 1.5], [0.45, 2.5], [0.9, 1.5], [0.9, 2.5]]:
+		var amp: float = cas[0]
+		var H: float = cas[1]
+		var l := "pouce ±%.2f H %.1f, c %.1f : " % [amp, H, sqrt(9.81 * H * 2.28)]
 		for cad in [0.0, 0.7, 1.0, 1.4, 2.0]:
-			_reg(H, 4.0, 0.3)
+			_reg(H, 5.0, 0.5)
 			var s := _surfeur()
 			var b := Pilote.new(-0.9)
 			var d := 0.0
@@ -103,7 +105,7 @@ func glisse() -> void:
 				else:
 					t += 1.0 / 60.0
 					var h := s.p.y / maxf(forme._h, 0.2)
-					s.commande = Vector2(1.0, clampf((0.55 - h) * 1.5 - s.v.dot(s.tu) * 0.3, -0.3, 0.3)) if cad == 0.0 else Vector2(1.0, 0.9 * sin(TAU * cad * t))
+					s.commande = Vector2(1.0, clampf((0.55 - h) * 1.5 - s.v.dot(s.tu) * 0.3, -0.3, 0.3)) if cad == 0.0 else Vector2(1.0, amp * sin(TAU * cad * t))
 					d += s.v.z / 60.0
 				s.avancer(1.0 / 60.0)
 			l += "cadence %.1f → %.1f m/s (%s, a%.1f) ; " % [cad, d / maxf(t, 0.1), s.message, forme.a]
@@ -322,3 +324,78 @@ func spots() -> void:
 	print("départs réussis (pilote, tôt, essais) : %s ; échecs %s" % [paquets, perdu])
 	for k in niveaux: print("niveau %d : angle 10%% %.0f, 50%% %.0f, 90%% %.0f (%d points)" % [k, _q(niveaux[k], .1), _q(niveaux[k], .5), _q(niveaux[k], .9), niveaux[k].size()])
 	print("sections de 8 m qui filent 1,7 fois plus vite que la vague : %d sur %d vagues ; vagues qui en ont : %d" % [sections.reduce(func(a, b): return a + b), sections.size(), sections.filter(func(x): return x > 0).size()])
+
+func allure() -> void:
+	# Par niveau voulu du spot : angle, vitesse de la cassure, durée, difficulté du jour, tenue du pilote prudent, temps de calcul.
+	var par := {}
+	for region in OS.get_environment("REGIONS").split(","):
+		for jj in 3:
+			var j := Journee.new(region)
+			j.tirer(jj * 31 + 7)
+			for i in j.spots.size():
+				var t0 := Time.get_ticks_msec()
+				j.preparer(i)
+				var ms := Time.get_ticks_msec() - t0
+				var k: Dictionary = j.cote.lire(j.cles[i]).caractere
+				if j.spots[i].rides.is_empty():
+					print("FERME %s jour %d" % [j.cles[i], jj])
+					continue
+				var r: Dictionary = j.spots[i].rides[0]
+				forme.temps = 0.0
+				forme.z_monde = 0.0
+				forme.regler(r)
+				var s := _surfeur()
+				var p := Pilote.new(-0.9)
+				while s.etat <= Surfeur.DEBOUT:
+					p.piloter(s)
+					s.avancer(1.0 / 60.0)
+				if not par.has(int(k.niveau)): par[int(k.niveau)] = []
+				par[int(k.niveau)].append([r.angle, r.longueur / r.duree, r.duree, j.difficulte(r), minf(s.t_ride / r.duree, 1.0), ms, r.duree / k.duree[0]])
+				if OS.get_environment("DETAIL") != "": print("  %s n%d angle %.0f v %.1f durée %.0f (veut %.0f-%.0f) H %.1f creux %.1f difficulté %d pilote %.1f s %s %d ms" % [j.cles[i], k.niveau, r.angle, r.longueur / r.duree, r.duree, k.duree[0], k.duree[1], r.H, r.creux, j.difficulte(r), s.t_ride, s.message, ms])
+	for n in [1, 2, 3, 4, 5]:
+		if not par.has(n): continue
+		var l := "niveau %d (%d)" % [n, par[n].size()]
+		for c in [["angle", 0], ["v", 1], ["durée", 2], ["difficulté", 3], ["tenu", 4], ["ms", 5]]:
+			var a: Array = par[n].map(func(x): return x[c[1]])
+			l += " | %s %.1f/%.1f/%.1f" % [c[0], _q(a, .1), _q(a, .5), _q(a, .9)]
+		print(l)
+
+func pompe() -> void:
+	# Section rapide : combien de temps avant que la cassure le rattrape, droit devant ou en pompant (pouce vers l'avant, de haut en bas).
+	for H in [1.2, 2.0, 3.0]:
+		for part in [1.0, 1.2, 1.4]:
+			var l := "H %.1f, cassure à %.1f m/s : " % [H, sqrt(9.81 * H * 2.0) * part]
+			for cas in [[0.0, 0.0], [0.5, 0.8], [0.5, 1.2], [0.8, 0.8], [0.8, 1.2], [0.8, 3.0]]:
+				var tt := 0.0
+				var dd := 0.0
+				var af := 0.0
+				var fin := 0.0
+				for k in 6:
+					var v: float = sqrt(9.81 * H * 2.0) * part
+					var table := PackedFloat32Array()
+					for i in SpotSim.N_TABLE:
+						var z: float = i + SpotSim.Z0
+						table.append_array([absf(z) / 4.5 if z < 12.0 else 12.0 / 4.5 + (z - 12.0) / v, 1.0, 0.6, 1.0])
+					forme.temps = 0.0
+					forme.z_monde = 9.0 * k
+					forme.regler({"H": H, "c": sqrt(9.81 * H * 2.0), "longueur": 150.0, "duree": 30.0, "table": table})
+					var s := _surfeur()
+					var b := Pilote.new(-0.9)
+					var t := 0.0
+					while s.etat <= Surfeur.DEBOUT and t < 10.0:
+						if s.t_ride < 1.5: b.piloter(s)
+						else:
+							t += 1.0 / 60.0
+							var h := s.p.y / maxf(forme._h, 0.2)
+							var tenir := clampf((0.5 - h) * 1.5 - s.v.dot(s.tu) * 0.3, -0.3, 0.3)
+							s.commande = Vector2(1.0, tenir if cas[0] == 0.0 else clampf(tenir + cas[0] * sin(TAU * cas[1] * t), -1.0, 1.0))
+							if t > 3.0:
+								dd += s.v.z / 60.0
+							af = forme.a
+							if OS.get_environment("SUIVI") != "" and k == 0 and H == 2.0 and part == 1.3 and cas[0] == 0.8 and int(t * 60) % 10 == 0:
+								print("t%.1f a%.2f z%.0f h%.2f vz%.1f sol%.1f pente%.2f jambes%.2f pousse%.2f v_en%.1f mousse%.1f cmd%s" % [t, forme.a, s.z, h, s.v.z, s.vitesse_sol(), s.tu.y, s._jambes, s._pousse_s, forme.v_en(s.z + 2.0), s.mousse, s.commande.snapped(Vector2.ONE * .01)])
+						s.avancer(1.0 / 60.0)
+					tt += maxf(t - 3.0, 0.0)
+					fin += af / 6.0
+				l += "%s %.1f m/s avance %.1f | " % ["droit" if cas[0] == 0.0 else "±%.1f %.1f Hz" % cas, dd / maxf(tt, 0.01), -fin]
+			print(l)

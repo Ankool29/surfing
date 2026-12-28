@@ -91,6 +91,9 @@ Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et
 - Pilote : aérien 21 fois sur 25, 360 20 fois sur 24 ; autres figures inchangées.
 - Réglages : `aerien` dans `data/surfeur.json`.
 
+## Audit de la physique (2026-12-28)
+Demandé avant de clore l'étape ; mesures et quatre corrections dans `docs/AUDIT_PHYSIQUE.md`.
+
 ## Hors étape
 Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), circuit et tournois (étape 15).
 
