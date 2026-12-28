@@ -1,6 +1,6 @@
 # Étape 15 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
 
-Statut : En attente (2026-12-28) — passe après les figures (étape 14), à la demande du joueur ; objectifs et notes à revoir avec les nouvelles figures, puis à valider ; aucun code avant
+Statut : À valider (cahier revu le 2026-12-28 avec les huit figures et l'audit de la physique) ; aucun code avant
 
 ## Objectif
 Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.
@@ -12,18 +12,18 @@ Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en 
 ## Le tour du monde
 Une région s'ouvre quand on est dans les deux premiers de la finale de la précédente. Tous les spots d'une région ouverte sont surfables.
 
-| Ordre | Région | Tournoi | Niveau habituel | Objectifs (il en faut deux sur trois pour s'inscrire) |
-|---|---|---|---|---|
-| 1 | Finistère | La Torche | Facile | tenir 6 s debout ; finir une vague sans tomber ; un virage en bas |
-| 2 | Aquitaine | Lacanau | Moyen | un virage en haut ; bas puis haut sur la même vague ; tenir 9 s |
-| 3 | Californie | Steamer Lane | Moyen | un retour vers la mousse ; trois figures sur une vague ; tenir 12 s |
-| 4 | Porto Rico | Domes | Moyen | ressortir de la mousse sans tomber ; une vague de 2,5 m jusqu'au bout ; deux virages en haut sur une vague |
-| 5 | La Réunion | Saint-Leu | Difficile | entrer dans un tube ; 1 s de tube ; tube et figure sur la même vague |
-| 6 | Maui | Honolua Bay | Difficile | 2 s de tube ; deux tubes dans la même journée ; quatre figures sur une vague |
-| 7 | Oahu | Pipeline | Expert | un tube à Pipeline ; finir une vague de 4 m ; une vague notée 8 |
-| 8 | Tahiti | Teahupo'o | Expert | 3 s de tube ; finir une vague « Expert » ; une vague notée 9 |
+| Ordre | Région | Tournoi | Niveau habituel | Ce qu'on y apprend | Objectifs (il en faut deux sur trois pour s'inscrire) |
+|---|---|---|---|---|---|
+| 1 | Finistère | La Torche | Facile | tenir debout, tourner en bas | tenir 6 s debout ; finir une vague sans tomber ; un virage en bas |
+| 2 | Aquitaine | Lacanau | Moyen | tourner en haut | un virage en haut ; bas puis haut sur la même vague ; tenir 9 s |
+| 3 | Californie | Steamer Lane | Moyen | les longues vagues | un retour ; trois figures sur une vague ; tenir 12 s |
+| 4 | Porto Rico | Domes | Moyen | la mousse et les vagues rapides | un rebond ou un floater ; rester devant en pompant ; finir une vague de 2,5 m |
+| 5 | La Réunion | Saint-Leu | Difficile | le tube, le dérapage | entrer dans un tube ; un dérapage ; tube et figure sur la même vague |
+| 6 | Maui | Honolua Bay | Difficile | voler | un aérien ; 2 s de tube ; trois figures différentes sur une vague |
+| 7 | Oahu | Pipeline | Expert | les grosses vagues creuses | un tube à Pipeline ; finir une vague de 4 m ; une vague notée 8 |
+| 8 | Tahiti | Teahupo'o | Expert | tout réunir | 3 s de tube ; un aérien 360 ou une vague notée 9 ; finir une vague « Expert » |
 
-- Les objectifs se valident sur n'importe quel spot de la région, sauf mention contraire. Chacun a une phrase qui explique le geste au pouce.
+- Les objectifs se valident sur n'importe quel spot de la région, sauf mention contraire. Un objectif de figure ouvre directement sa leçon dans « Apprendre ». Aucune région n'exige une figure précise : deux objectifs sur trois suffisent.
 - Les seuils seront réglés avec le pilote automatique : chacun doit être atteignable sur la plupart des journées de sa région.
 - Une région qu'on perd de vue n'est jamais refermée.
 
@@ -32,7 +32,7 @@ Calqué sur les vraies règles, en plus court.
 - Deux manches : une demi-finale puis la finale, à quatre surfeurs. Les deux premiers passent.
 - Chaque vague est notée sur 10 ; les deux meilleures s'additionnent, donc un total sur 20.
 - Par manche, dix vagues passent et on en surfe quatre au plus. Attendre la grosse série ou assurer : c'est le choix du joueur.
-- La note vient des points actuels (durée, tube, figures, vitesse, taille), rapportés à ce que la vague du jour permet : 10 est presque parfait pour ce spot, ce jour-là. Le multiplicateur de difficulté n'y joue pas, puisque tout le monde surfe le même spot.
+- La note vient des points actuels (durée, tube, figures, vitesse, taille), rapportés à ce que la vague du jour permet : 10 est presque parfait pour ce spot, ce jour-là. Comme pour les vrais juges, la variété compte : la même figure répétée rapporte de moins en moins, une figure différente apporte un petit bonus. Le multiplicateur de difficulté n'y joue pas, puisque tout le monde surfe le même spot.
 - **Adversaires** : trois par manche, prénoms inventés, jamais de vrais surfeurs. Chacun a un niveau et un style (régulier, casse-cou, amateur de tubes). Ils prennent des vagues que le joueur laisse passer. Leurs notes sont tirées au hasard autour de leur niveau, pas simulées vague par vague.
 - **À l'écran** : une petite ligne en haut avec sa place, son total et la note qu'il faut pour passer. Le classement complet s'affiche entre les vagues.
 - Le jour du tournoi, la météo est tirée jusqu'à obtenir une journée surfable au spot.
@@ -53,7 +53,7 @@ Calqué sur les vraies règles, en plus court.
 - Limite à connaître : le carnet reste lié à l'éditeur Godot du téléphone. Quand le jeu deviendra une application à part, il faudra le transférer.
 
 ## Ordre de travail
-1. Sauvegarde, records, objectifs → essai sur le téléphone.
+1. Sauvegarde, records, objectifs, et la leçon « Pomper » qui manque dans « Apprendre » → essai sur le téléphone.
 2. Régions qui s'ouvrent, choix entre Circuit et Surf libre. Maquette des écrans envoyée en image avant → essai.
 3. Tournoi : note sur 10, adversaires, classement → essai.
 

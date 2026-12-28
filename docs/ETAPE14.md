@@ -1,6 +1,6 @@
 # Étape 14 — Nouvelles figures : rebond, floater, dérapage, aérien
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 (rebond, dérapage) gardé tel quel le 2026-12-28 : difficile, mais pas trop ; essai 2 (floater) validé ; essai 3 : aérien et 360, à essayer sur le téléphone
+Statut : Terminée (2026-12-28) — confirmée par le joueur, audit de la physique compris
 
 ## Objectif
 Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce, toujours reconnues d'après ce que la planche fait vraiment.

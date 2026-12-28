@@ -52,5 +52,5 @@
 - Figures : le retour simple est reconnu environ deux fois sur trois avec le pilote (déjà le cas avant l'étape 14).
 - Floater, aérien et 360 : vérifiés au pilote jusqu'à 4 m ; à 5,5 m il n'arrive jamais à les tenter (vague régulière d'essai).
 - `tools/banc_journee.gd` échoue sur 15 journées au contrôle « le meilleur spot donne 80 % du meilleur score » (74 à 78 %), déjà le cas avant l'audit.
-- Pompage : pas de leçon dans « Apprendre ».
+- Pompage : pas de leçon dans « Apprendre ». Prévue à l'étape 15, essai 1.
 - `tools/banc_series.gd` (JOURS=12) échoue de justesse à « attendre la bonne vague rapporte plus » : 209 points contre 199, juste sous les 5 % demandés (187 contre 178 avant l'audit).
