@@ -1,6 +1,6 @@
 # Étape 15 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 validé le même jour ; essai 2 : accueil et régions qui s'ouvrent, images envoyées, pas encore dans le jeu
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 validé le même jour ; essai 2 : accueil et régions qui s'ouvrent, images validées, dans le jeu
 
 ## Objectif
 Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.
@@ -65,6 +65,12 @@ Calqué sur les vraies règles, en plus court.
 - Les objectifs « note sur 10 » (Oahu, Tahiti) attendent les tournois ; les deux autres suffisent.
 - Leçon « Pomper » : neuvième de la liste.
 - Le record « meilleur total de tournoi » viendra avec l'essai 3.
+
+## Essai 2 (2026-12-28) : accueil et régions qui s'ouvrent
+- Le jeu s'ouvre sur l'accueil : Circuit, Surf libre, Fabriquer une vague (l'ancien « Mode libre »). Bouton « Accueil » sur la carte et la plage.
+- Circuit : planisphère numéroté, route tracée, cadenas sur les régions fermées, fiche qui dit quoi faire. Le bouton « Carnet » montre les objectifs réussis.
+- En attendant les tournois, deux objectifs sur trois ouvrent la région suivante (`pour_passer` dans `data/circuit.json`). Les objectifs réussis en surf libre comptent.
+- La dernière région visitée est retenue.
 
 ## Hors étape
 Les planches (étape 16), argent, boutique, sponsors, classement en ligne, adversaires visibles sur la vague, priorité et interférences, plusieurs parties sauvegardées, appli APK.
