@@ -116,7 +116,7 @@ Vingt-neuf spots, huit régions. Douze journées par spot ; hauteur : petite, m�
 | Trois-Bassins (Réunion) | Facile | gauche | 8,6 s | 0,9 – 1,9 – 2,6 |
 | Lacanau | Moyen | droite | 7,8 s | 1,7 – 2,3 – 3,0 |
 | Domes (Rincón) | Moyen | droite | 8,0 s | 1,6 – 2,6 – 3,4 |
-| Maria's (Rincón) | Moyen | droite | 13,1 s | 1,5 – 1,9 – 4,0 |
+| Maria's (Rincón) | Facile | droite | 13,1 s | 1,5 – 1,9 – 4,0 |
 | Saint-Leu (Réunion) | Difficile | gauche | 9,5 s | 0,8 – 2,7 – 3,4 |
 | Taapuna (Tahiti) | Difficile | gauche | 8,0 s | 1,9 – 3,0 – 4,0 |
 | La Gravière (Hossegor) | Expert | les deux | 6,5 s | 2,4 – 2,9 – 3,4 |
@@ -137,6 +137,11 @@ Vingt-neuf spots, huit régions. Douze journées par spot ; hauteur : petite, m�
 - **Marées** : Shom (Lacanau, Capbreton, Saint-Jean-de-Luz, Saint-Leu, Papeete, Vairao), NOAA (Magueyes Island).
 
 Sources : https://comptes-rendus.academie-sciences.fr/geoscience/item/10.1016/j.crte.2005.03.012.pdf ; https://www.ndbc.noaa.gov/station_page.php?station=41115 ; https://www.reunion.developpement-durable.gouv.fr/IMG/pdf/2a_deal_fiches_evenements_remarquables_houle_australe_2007_a4_300524.pdf ; https://data-ww3.ifremer.fr/BIB/Barruol_etal_GJI2006.pdf ; https://thesurfingsite.com/surf-destinations-rincon.html ; https://www.strikemission.app/spots/teahupoo
+
+## Difficulté du jour (2026-12-28, demandée par le joueur)
+`Journee.difficulte` additionne la hauteur (de plus en plus forte), le creux, la vitesse de déroulement le long de la crête, et la hauteur rapportée à l'eau qui reste là où la lèvre retombe. Quatre seuils donnent les cinq niveaux ; tout se règle dans `difficulte` de `data/journee.json`. C'est une formule de jeu, calée pour que les spots retrouvent leur réputation un jour ordinaire.
+La fiche de la carte montre la difficulté du jour et l'habituelle (`niveau` dans `data/caracteres.json`, aussi utilisé par le planisphère). C'est celle du jour qui multiplie les points. Quand un spot a une gauche et une droite, la plus dure compte.
+Sur 12 journées par spot, la difficulté médiane reste à un niveau au plus de l'habituelle (`tools/banc_cote.gd`). Saint-Tugen passe de Difficile à Moyen et Maria's de Moyen à Facile : leurs vagues calculées sont plus douces que prévu.
 
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.

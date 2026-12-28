@@ -30,6 +30,7 @@ var _detail: Label
 var _b_aller: Button
 var _aide: Label
 var _source: Label
+var _connu := false                  # la difficulté du jour est écrite sur la fiche
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -172,9 +173,15 @@ func montrer(i: int) -> void:
 		if monde:
 			_detail.text = "%d spots, de %s à %s" % [f.spots, NIVEAUX[int(f.niveaux[0]) - 1], NIVEAUX[int(f.niveaux[1]) - 1]]
 		else:
-			_detail.text = "%s\n%s\nRegarde vers %s" % [NIVEAUX[int(jour.cote.caracteres[jour.cles[i]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
+			_decrire()
 	attendre(false)
 	queue_redraw()
+
+## Difficulté habituelle du spot ; celle du jour s'ajoute dès que ses vagues sont calculées.
+func _decrire() -> void:
+	var f: Dictionary = _points()[i_spot]
+	_connu = jour.pret(i_spot)
+	_detail.text = "%s\n%s\n%s\nRegarde vers %s" % ["Aujourd'hui : " + NIVEAUX[jour.notes[i_spot].niveau - 1] if _connu else "Aujourd'hui : …", "D'habitude : " + NIVEAUX[int(jour.cote.caracteres[jour.cles[i_spot]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
 
 ## Le spot demandé se calcule encore : on patiente sur la carte.
 func attendre(oui: bool) -> void:
@@ -184,6 +191,8 @@ func attendre(oui: bool) -> void:
 func avancer(delta: float) -> void:
 	var avant := int(_temps / CADENCE)
 	_temps += delta
+	if i_spot >= 0 and not monde and not _connu:
+		_decrire()
 	if int(_temps / CADENCE) != avant:
 		_mer.set_shader_parameter("temps", _temps)
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

@@ -226,7 +226,7 @@ func revenir() -> void:
 	retour_plage.emit()
 
 func _partir(sens: int) -> void:
-	jour.niveau = int(jour.cote.caracteres[jour.cles[i_spot]].niveau)
+	jour.niveau = jour.notes[i_spot].niveau
 	var s := jour.spots[i_spot]
 	var i := 0
 	for k in s.rides.size():

@@ -7,7 +7,7 @@ var fp: Dictionary                   # data/plage.json, pour préparer les champ
 var tempete := {}
 var region := "finistere"
 var _graine := 0
-var niveau := 1                      # difficulté du spot surfé, de 1 à 5 : elle multiplie les points
+var niveau := 1                      # difficulté du jour au spot surfé, de 1 à 5 : elle multiplie les points
 var houle := Vector2.ZERO            # hauteur, période au large (la plus grosse du jour)
 var houles: Array[Vector3] = []      # toutes : hauteur, période, d'où elle vient (degrés au nord de l'ouest)
 var vent := VentSim.new()            # vent du jour, rapporté à la côte moyenne
@@ -202,6 +202,20 @@ func premiere(depuis: int) -> int:
 
 ## Note sur 100 et raison, d'après la meilleure vague du spot.
 func noter(s: SpotSim) -> Dictionary:
+	var n := _qualite(s)
+	n.niveau = 1
+	for r in s.rides if s.rides.size() > 0 else [s.secours()]:      # la plus dure des deux vagues du spot
+		n.niveau = maxi(n.niveau, difficulte(r))
+	return n
+
+## De 1 à 5 : hauteur, creux, vitesse de déroulement, et peu d'eau là où la lèvre retombe.
+func difficulte(r: Dictionary) -> int:
+	var d: Dictionary = fj.difficulte
+	var x: float = d.hauteur[0] * r.H + d.hauteur[1] * r.H * r.H + d.creux * r.creux + d.vitesse * r.longueur / maxf(r.duree, 1.0)
+	x += d.fond * smoothstep(d.fond_bornes[0], d.fond_bornes[1], r.H / maxf(r.get("fond", 99.0), 0.15))
+	return 1 + d.seuils.filter(func(s: float) -> bool: return x >= s).size()
+
+func _qualite(s: SpotSim) -> Dictionary:
 	if s.rides.is_empty():
 		var casse := 0
 		for x in s.x_casse:

@@ -26,6 +26,14 @@
 		},
 		"niveaux": [1.0, 1.15, 1.35, 1.6, 2.0]
 	},
+	"difficulte": {
+		"hauteur": [0.5, 0.07],
+		"creux": 1.1,
+		"vitesse": 0.15,
+		"fond": 0.6,
+		"fond_bornes": [0.9, 1.7],
+		"seuils": [2.1, 2.7, 3.6, 4.7]
+	},
 	"caractere": {
 		"mauvais_jour": 0.15,
 		"houle_m": 1.1,

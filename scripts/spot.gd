@@ -348,11 +348,13 @@ func _completer(r: Dictionary) -> void:
 	var am := 0.0
 	var long := 0.0
 	var cr := 0.0
+	var fond := 0.0
 	var j: int = r.debut
 	while j != r.fin:
 		hm += H_casse[j]
 		cm += sqrt(G * (h_casse[j] + H_casse[j]))
 		cr += _creux(j)
+		fond += h[clampi(int((x_casse[j] + H_casse[j]) / dx), 0, nx - 1) * nz + j]      # la lèvre retombe environ une hauteur plus loin
 		var p := _pas(j, s)
 		am += p.y
 		long += p.x
@@ -363,6 +365,7 @@ func _completer(r: Dictionary) -> void:
 	r.angle = rad_to_deg(atan2(am, long))
 	r.longueur = long
 	r.creux = cr / n
+	r.fond = fond / n
 	var avant := _derouler(r, s)
 	var arriere := _derouler(r, -s)
 	var t := PackedFloat32Array()

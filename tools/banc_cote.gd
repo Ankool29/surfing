@@ -11,6 +11,7 @@ func _initialize() -> void:
 		for cle: String in Cote.new(region).fc.spots:
 			var essais := {}
 			var durees := PackedFloat32Array()
+			var niveaux := []
 			var arrivee := true
 			var marche := true
 			var bord := true
@@ -20,6 +21,7 @@ func _initialize() -> void:
 				var i := j.cles.find(cle)
 				j.preparer(i)
 				var s := j.spots[i]
+				niveaux.append(j.notes[i].niveau)
 				durees.append(s.rides[0].duree if s.rides.size() > 0 else 0.0)
 				var f: Dictionary = s.reel.releve
 				j.cote.poser(s, f, 0.0)                  # avant mise en pointe
@@ -57,8 +59,10 @@ func _initialize() -> void:
 			essais["on arrive sur le sable"] = arrivee
 			essais["on ne traverse pas la roche"] = marche
 			durees.sort()
+			niveaux.sort()
+			essais["difficulté du jour proche de l'habituelle un jour sur deux"] = absi(niveaux[6] - int(haute.caracteres[cle].niveau)) <= 1
 			essais["la vague tient la durée du spot un jour sur deux"] = durees[6] >= 0.6 * haute.caracteres[cle].duree[0]
-			print("%s : durées de 12 jours %s" % [cle, Array(durees).map(func(x: float) -> float: return snappedf(x, 0.1))])
+			print("%s : difficulté %d, 12 jours %s, durées %s" % [cle, haute.caracteres[cle].niveau, niveaux, Array(durees).map(func(x: float) -> float: return snappedf(x, 0.1))])
 			for nom in essais:
 				if not essais[nom]:
 					echecs += 1

@@ -4,7 +4,7 @@
 		"carte": [253.4, 71.9],
 		"etiquette": [214, 72],
 		"spots": 8,
-		"niveaux": [1, 4]
+		"niveaux": [1, 3]
 	},
 	"oahu": {
 		"nom": "Oahu, Hawaii",
@@ -39,7 +39,7 @@
 		"carte": [163.2, 124.9],
 		"etiquette": [186, 108],
 		"spots": 3,
-		"niveaux": [3, 5]
+		"niveaux": [2, 5]
 	},
 	"reunion": {
 		"nom": "La Réunion",
