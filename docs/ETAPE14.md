@@ -1,78 +1,90 @@
-# Étape 14 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
+# Étape 14 — Nouvelles figures : rebond, floater, dérapage, aérien
 
-Statut : À valider (cahier réécrit le 2026-12-28) — aucun code avant la validation du joueur
+Statut : À valider (2026-12-28) — aucun code avant la validation du joueur
 
 ## Objectif
-Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.
+Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce, toujours reconnues d'après ce que la planche fait vraiment.
 
-## Deux façons de jouer
-- **Circuit** : une partie qui avance de région en région.
-- **Surf libre** : le jeu d'aujourd'hui, toutes les régions ouvertes, sans enjeu. Les records y comptent aussi.
+## Principe
+- Le pouce commande la trajectoire, comme aujourd'hui. Aucun bouton nouveau.
+- La figure sort de la physique ; `scripts/figures.gd` la reconnaît ensuite, jamais d'après le geste.
+- Elle compte une demi-seconde après être finie, si on est encore debout. Une chute l'annule.
+- Rater coûte : perte de vitesse, d'équilibre, ou chute.
 
-## Le tour du monde
-Une région s'ouvre quand on est dans les deux premiers de la finale de la précédente. Tous les spots d'une région ouverte sont surfables.
+## Les figures
 
-| Ordre | Région | Tournoi | Niveau habituel | Objectifs (il en faut deux sur trois pour s'inscrire) |
+| Figure | Geste | Ce qui se passe | Raté si | Points à qualité parfaite |
 |---|---|---|---|---|
-| 1 | Finistère | La Torche | Facile | tenir 6 s debout ; finir une vague sans tomber ; un virage en bas |
-| 2 | Aquitaine | Lacanau | Moyen | un virage en haut ; bas puis haut sur la même vague ; tenir 9 s |
-| 3 | Californie | Steamer Lane | Moyen | un retour vers la mousse ; trois figures sur une vague ; tenir 12 s |
-| 4 | Porto Rico | Domes | Moyen | ressortir de la mousse sans tomber ; une vague de 2,5 m jusqu'au bout ; deux virages en haut sur une vague |
-| 5 | La Réunion | Saint-Leu | Difficile | entrer dans un tube ; 1 s de tube ; tube et figure sur la même vague |
-| 6 | Maui | Honolua Bay | Difficile | 2 s de tube ; deux tubes dans la même journée ; quatre figures sur une vague |
-| 7 | Oahu | Pipeline | Expert | un tube à Pipeline ; finir une vague de 4 m ; une vague notée 8 |
-| 8 | Tahiti | Teahupo'o | Expert | 3 s de tube ; finir une vague « Expert » ; une vague notée 9 |
+| **Rebond** | un retour, puis pouce en haut au contact de la mousse | la mousse, qui avance avec la vague, repousse la planche vers l'épaule | on arrive trop lent ou trop bas : on reste dans la mousse | 130 (retour compris) |
+| **Floater** | monter de biais sur une partie qui casse, pouce vers l'avant | la planche glisse sur la lèvre ou la mousse, presque sans poids, puis redescend avec elle | trop lent : enfoncé ; trop vertical : on passe derrière la vague | 110 |
+| **Dérapage** | en haut de la face, pouce renversé d'un coup sec | les ailerons décrochent, l'arrière chasse, puis le rail reprend | la planche se met en travers sans reprendre : chute | 120 |
+| **Aérien** | virage en bas, puis pouce tout en haut jusqu'à la crête | on quitte la vague par-dessus la crête et on retombe sur la face | réception de travers, trop à plat devant la vague, ou derrière elle | 200 |
+| **Aérien 360** | en l'air, pouce vers l'arrière et le garder | un tour complet avant de retomber | tour pas fini à la réception | 320 |
 
-- Les objectifs se valident sur n'importe quel spot de la région, sauf mention contraire. Chacun a une phrase qui explique le geste au pouce.
-- Les seuils seront réglés avec le pilote automatique : chacun doit être atteignable sur la plupart des journées de sa région.
-- Une région qu'on perd de vue n'est jamais refermée.
+Les points de départ seront ajustés au banc : un beau tube doit rester ce qui rapporte le plus avec l'aérien 360.
 
-## Le tournoi
-Calqué sur les vraies règles, en plus court.
-- Deux manches : une demi-finale puis la finale, à quatre surfeurs. Les deux premiers passent.
-- Chaque vague est notée sur 10 ; les deux meilleures s'additionnent, donc un total sur 20.
-- Par manche, dix vagues passent et on en surfe quatre au plus. Attendre la grosse série ou assurer : c'est le choix du joueur.
-- La note vient des points actuels (durée, tube, figures, vitesse, taille), rapportés à ce que la vague du jour permet : 10 est presque parfait pour ce spot, ce jour-là. Le multiplicateur de difficulté n'y joue pas, puisque tout le monde surfe le même spot.
-- **Adversaires** : trois par manche, prénoms inventés, jamais de vrais surfeurs. Chacun a un niveau et un style (régulier, casse-cou, amateur de tubes). Ils prennent des vagues que le joueur laisse passer. Leurs notes sont tirées au hasard autour de leur niveau, pas simulées vague par vague.
-- **À l'écran** : une petite ligne en haut avec sa place, son total et la note qu'il faut pour passer. Le classement complet s'affiche entre les vagues.
-- Le jour du tournoi, la météo est tirée jusqu'à obtenir une journée surfable au spot.
-- On perd ? On se réinscrit le jour suivant, sans pénalité.
-- Gagner la finale donne la coupe de la région. Les huit coupes sont le but final.
+## La physique
 
-## Le carnet
-- **Planisphère** : régions ouvertes, région suivante avec ce qu'il reste à faire, coupes gagnées.
-- **Fiche d'un spot sur la carte** : sa meilleure vague et les conditions de ce jour-là, une fois surfé.
-- **Une page de records**, par une petite icône sur la carte : meilleure vague, plus long tube, plus longue vague, vitesse maximale, plus grosse vague finie, meilleur total de tournoi.
-- Un record ou un objectif réussi est annoncé en fin de vague.
-- Le mode libre avec les réglages ne compte pas.
+### Rebond
+La mousse retient déjà la planche. On ajoute sa poussée : une force vers la plage et vers l'épaule, proportionnelle à la vitesse relative entre la mousse et la planche, seulement quand le rail lui est présenté. Assez rapide, on ressort avant que l'équilibre soit épuisé.
 
-## La sauvegarde
-- Un fichier sur le téléphone (`user://carnet.json`), écrit à chaque fin de vague et au verdict.
-- Écriture dans un fichier provisoire puis remplacement, avec une copie de la version d'avant : une coupure ne fait pas perdre le carnet. Fichier abîmé : on reprend la copie.
-- Numéro de version dans le fichier, pour les étapes suivantes.
-- Limite à connaître : le carnet reste lié à l'éditeur Godot du téléphone. Quand le jeu deviendra une application à part, il faudra le transférer.
+### Floater
+- Aujourd'hui, la lèvre fait tomber dès qu'on la touche. Si on arrive par le dessus, de biais et assez vite, la planche se pose sur elle.
+- Sur la lèvre : peu d'appui, donc presque pas de direction ni d'accélération ; la vitesse baisse, et c'est elle qui fixe la durée.
+- On redescend avec la lèvre ou avant de perdre toute sa vitesse. La chute libre qui suit s'amortit comme une réception d'aérien.
+- Utilité de jeu : franchir une partie qui casse d'un coup, là où la vague était perdue.
+
+### Dérapage
+Le rail a déjà une limite d'accroche (`accroche_max`). Près de la crête, ailerons presque hors de l'eau, un renversement brusque la fait tomber pendant une fraction de seconde : la planche pivote plus vite que sa trajectoire. Le rail reprend ensuite si l'angle reste sous une limite.
+
+### Aérien
+- **Envol** : la planche garde la vitesse qu'elle a en quittant la crête. Il faut un angle de montée et une vitesse suffisants ; sinon c'est un virage en haut, comme aujourd'hui.
+- **Vol** : pesanteur, plus une petite poussée du vent sur la planche. Le vent de mer léger la plaque aux pieds, le vent de terre la soulève et l'écarte.
+- **Réception** : on retombe sur la vraie surface de la vague. Bonne si la planche est dans le sens de la marche, sur la face ou la mousse. Le choc dépend de la vitesse perpendiculaire à l'eau : la face penchée amortit, le plat devant la vague non.
+- **Rotation** : lancée au départ, réglée au pouce en l'air.
+
+Mesuré sur le modèle actuel (douze vagues de 1,2 à 2,8 m, sans l'aide qui oblige à redescendre) : le pilote arrive en haut avec 2,2 à 3,7 m/s vers le haut. Cela donne déjà un vol de 0,3 à 0,7 m et 0,5 à 0,75 s, sans rien truquer. Une extension des jambes au bon moment ajoutera un peu de hauteur ; un 360 demande près d'une seconde.
+
+L'aide qui fait redescendre en haut de la vague reste active par défaut. Elle s'efface seulement si on garde le pouce tout en haut avec assez de vitesse : un débutant ne décolle pas par accident.
+
+## À l'image
+- Cinq postures calculées, comme les actuelles : genoux ramenés en l'air, main sur la planche, réception fléchie, planche à plat sur la lèvre, arrière chassé.
+- La gerbe part au décollage, au dérapage et à la réception ; pas de sillage en l'air.
+- La caméra monte légèrement avec le surfeur, sans perdre la vague de vue. Pas de ralenti.
+- Ombre du surfeur sur l'eau pendant le vol, pour juger la réception.
+- Son : silence de l'eau en l'air, claquement à la réception.
+- Aucun PixelLab nécessaire.
 
 ## Ordre de travail
-1. Sauvegarde, records, objectifs → essai sur le téléphone.
-2. Régions qui s'ouvrent, choix entre Circuit et Surf libre. Maquette des écrans envoyée en image avant → essai.
-3. Tournoi : note sur 10, adversaires, classement → essai.
+1. Rebond et dérapage → essai sur le téléphone.
+2. Floater → essai.
+3. Aérien, puis 360. Une planche d'images du vol envoyée avant d'entrer dans le jeu → essai.
 
 ## Hors étape
-Les planches (étape 15), argent, boutique, sponsors, classement en ligne, adversaires visibles sur la vague, priorité et interférences, plusieurs parties sauvegardées, appli APK.
+Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), écran d'apprentissage (étape 15), circuit et tournois (étape 15).
 
 ## Critères de réussite (sur le téléphone)
-- Fermer complètement le jeu et le rouvrir : tout est là.
-- Un joueur qui débute comprend quoi faire sans explication extérieure.
-- On perd parfois, sans trouver ça injuste ; Teahupo'o se mérite.
-- Une manche dure moins de cinq minutes.
-- Images par seconde inchangées en surfant.
+- Chaque figure se réussit en quelques vagues d'essai, sauf le 360, qui se mérite.
+- On comprend pourquoi on est tombé.
+- Aucune figure annoncée sans l'avoir faite, aucune belle figure oubliée.
+- La glisse actuelle ne change pas quand on ne tente rien.
+- Images par seconde inchangées.
 
 ## Contrôle sans écran
-- Sauvegarde : écriture coupée, fichier vide, fichier abîmé, ancienne version.
-- Objectifs : part des journées où le pilote réussit chacun, par région.
-- Tournois : un pilote moyen doit gagner souvent en Finistère et rarement à Tahiti ; un bon pilote doit pouvoir tout gagner.
+- Un pilote par figure, vingt vagues : chaque figure faite est reconnue une fois et une seule ; filer tout droit n'en déclenche aucune.
+- Aériens : ni impossibles, ni gratuits. Repère réel : 35 à 70 % de réussite selon le type chez les professionnels.
+- Énergie : en vol, la hauteur atteinte correspond à la vitesse de départ, à la poussée des jambes et au vent près.
+- Les bancs actuels (surfeur, figures, tube, journée) gardent leurs résultats.
 
 ## Sources
-- Manches de deux à quatre surfeurs, deux meilleures vagues sur 10, total sur 20 — https://www.worldsurfleague.com/pages/rules-and-regulations
-- Critères des juges (engagement et difficulté, variété, enchaînement, vitesse, puissance, fluidité) — https://olympics.com/en/news/surfing-explained-how-the-new-olympic-sport-is-judged
-- Les deux premiers de la manche passent au tour suivant — https://www.surfertoday.com/surfing/all-you-need-to-know-about-surf-judging-criteria
+- Phases d'un aérien (vitesse, envol, vol, réception), réception au-dessus du centre de la planche ; 121 aériens de 2015 — Forsyth et al., 2018, https://onlinelibrary.wiley.com/doi/10.1111/sms.13055
+- Taux de réussite : 360 vers l'avant 70 %, demi-tour vers l'avant 64 %, dos à la vague 35 % ; retomber à mi-hauteur de la face réduit le choc — https://www.scienceofsurfing.com/p/successful-airs
+- Les vagues avec un aérien sont mieux notées — https://ro.ecu.edu.au/theses/2347/
+- Vent de mer de travers, pas trop fort : il garde la planche aux pieds — https://wavelengthmag.com/?p=27216
+- Ne pas aborder la rampe à la verticale : on y perd sa vitesse — https://www.ombe.co/guides/a-guide-to-surfing-airs
+- Floater : arriver vite et avec un angle faible, trop d'angle fait sortir derrière la vague — https://barefootsurftravel.com/?p=9815
+- Floater : ni relance ni virage sur la lèvre, la vitesse d'arrivée fait tout — https://www.rapturecamps.com/learn-to-surf/surf-maneuvers/floater
+- Rebond : la mousse sert de talus et renvoie vers l'avant — https://www.rapturecamps.com/learn-to-surf/surf-maneuvers/cutback
+- Dérapage : prolonger le virage en haut jusqu'à libérer les ailerons, jusqu'à 180° — https://www.boardcave.com/surf-school/how-to-tail-slide
+
+Aucune mesure publiée trouvée sur la hauteur ou la durée des vols, ni sur la poussée de la mousse : ces réglages se feront au banc et au pouce.
