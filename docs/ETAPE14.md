@@ -84,7 +84,7 @@ Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et
 - Réglages : `floater` dans `data/surfeur.json`.
 
 ## Essai 3 (2026-12-28) : aérien et 360 — images validées le même jour, dans le jeu
-- **Envol** : pouce tout en haut et bien droit, tenu 0,15 s, avec au moins 1,6 m/s vers le haut près de la crête. L'aide qui fait redescendre s'efface alors.
+- **Envol** : pouce tout en haut et bien droit, tenu entre 0,15 et 1,3 s (un pouce laissé en haut garde l'aide, pour ne pas punir un débutant), avec au moins 1,6 m/s vers le haut près de la crête. L'aide qui fait redescendre s'efface alors.
 - **Vol** : pesanteur vraie, plus l'air (vent de mer : plaque ; vent de terre : soulève et écarte). Environ une seconde. Simplification assumée : une petite poussée vers la plage au décollage (1,3 m/s) et l'extension des jambes (0,9 m/s).
 - **360** : pouce en arrière et gardé ; relâché, la rotation s'arrête et la planche revient dans sa trajectoire.
 - **Réception** : l'angle entre la planche et la marche, et la vitesse perpendiculaire à l'eau, coûtent de l'équilibre. Sur la lèvre, il continue en floater ; derrière la crête, c'est fini.

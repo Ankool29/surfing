@@ -347,7 +347,7 @@ func _reprendre() -> void:
 ## Aérien : pouce tout en haut (sans pousser vers l'avant), assez d'élan vers le haut : l'aide s'efface et il passe la crête.
 func _vise_envol() -> bool:
 	var o: Dictionary = fs.aerien
-	return etat == DEBOUT and t_ride > 1.0 and not dans_tube and glisse <= 0.0 and _pose > 1.0 and _droit_s >= o.tenu_s \
+	return etat == DEBOUT and t_ride > o.debut_s and not dans_tube and glisse <= 0.0 and _pose > 1.0 and _droit_s >= o.tenu_s[0] and _droit_s < o.tenu_s[1] \
 		and v.dot(tu) >= o.vitesse and vague.a > o.age[0] and vague.a < o.age[1]
 
 ## La lèvre sert de rampe : l'élan part vers le haut, les jambes s'étendent, elle le renvoie vers la plage.
