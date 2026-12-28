@@ -7,6 +7,9 @@ extends RefCounted
 enum { RAME, DEBOUT, CHUTE, FINI }
 
 const PAS := 1.0 / 120.0
+const U_DESSUS := 125.0      # dessus de la lèvre, près de sa racine
+const U_DESCENDU := 107.0    # presque au bout de la lèvre
+const U_DERRIERE := 135.0    # l'autre côté de la crête
 
 var fs: Dictionary
 var vague: VagueForme
@@ -38,6 +41,10 @@ var mousse := 0.0            # 0 : eau lisse, 1 : en plein dans la mousse
 var glisse := 0.0            # dérapage : temps passé ailerons décrochés, 0 sinon
 var travers := 0.0           # angle entre la planche et sa trajectoire dans l'eau (degrés)
 var rebond := 0.0            # élan reçu de la mousse au bout d'un retour (m/s)
+var flotte := 0.0            # floater : temps passé sur la lèvre, 0 sinon
+var _pose := 9.0             # temps depuis la réception
+var _chute_v := 0.0          # vitesse de descente avec la lèvre (m/s)
+var _saut := Vector3.ZERO    # passage adouci d'une partie de la nappe à une autre
 var _haut_s := 9.0           # temps depuis que le pouce était en haut
 var _retour_s := 9.0         # temps depuis qu'il revenait vers la cassure
 var appui_mousse := false   # le rail est présenté à la mousse
@@ -70,6 +77,9 @@ func recommencer(depuis: float) -> void:
 	glisse = 0.0
 	travers = 0.0
 	rebond = 0.0
+	flotte = 0.0
+	_pose = 9.0
+	_saut = Vector3.ZERO
 	_haut_s = 9.0
 	_retour_s = 9.0
 	appui_mousse = false
@@ -128,7 +138,7 @@ func _reperes() -> void:
 	vague.viser(z - 0.12)
 	tz -= vague.pt(u)
 	vague.viser(z)
-	p = vague.pt(u)
+	p = vague.pt(u) + _saut
 	tu = (vague.pt(u + 1.0) - vague.pt(u - 1.0)).normalized()
 	n = tu.cross(tz).normalized()
 	tl = n.cross(tu)
@@ -138,6 +148,11 @@ func _eau() -> Vector3:
 	return tu * sqrt(maxf(vague.c * vague.c - 2.0 * fs.g * maxf(p.y, 0.0), 0.6))
 
 func _glisser(dt: float) -> void:
+	_saut *= exp(-dt / fs.floater.passage_s)
+	_pose += dt
+	if flotte > 0.0 or _monter():
+		_flotter(dt)
+		return
 	var g: float = fs.g
 	var pes := Vector3(0, -g, 0)
 	pes -= n * pes.dot(n)
@@ -162,7 +177,7 @@ func _glisser(dt: float) -> void:
 		if t_etat < 0.6:
 			dir.y = minf(dir.y, -0.35)                  # on descend toujours un peu en se levant
 		# Roller : l'élan compte, le virage du haut s'engage avant l'arête. Loin sur l'épaule, on peut sortir par le haut.
-		if vague.a > fs.roller_age:
+		if vague.a > fs.roller_age and not _vise_levre():
 			var elan: float = maxf(v.dot(tu), 0.0) * fs.roller_avance_s
 			vague.viser(z)
 			var prevu: float = vague.pt(minf(u + elan / maxf(vague.pt(u + 0.5).distance_to(vague.pt(u - 0.5)), 0.01), VagueForme.U_LEVRE)).y / maxf(vague._h, 0.2)
@@ -239,6 +254,84 @@ func _deraper(r: Vector3, dt: float) -> bool:
 		glisse = dt
 	return glisse > 0.0
 
+## Floater : pouce en haut et vers l'avant, près de la crête, là où ça casse, assez vite : la planche passe sur la lèvre.
+func _monter() -> bool:
+	var o: Dictionary = fs.floater
+	if not _vise_levre() or p.y < o.hauteur * vague._h or v.dot(tu) < 0.0:
+		return false
+	var montee := v.dot(tu)
+	_vers(U_DESSUS)
+	v = tl * sqrt(v.z * v.z + o.biais * montee * montee) + tu * montee * o.elan      # la montée de biais se change en vitesse le long de la lèvre
+	flotte = PAS
+	_chute_v = 0.0
+	return true
+
+func _vise_levre() -> bool:
+	var o: Dictionary = fs.floater
+	return etat == DEBOUT and t_ride > 1.0 and not dans_tube and glisse <= 0.0 and _pose > 1.0 and commande.y >= o.pouce and commande.x >= o.avant \
+		and v.z >= o.vitesse and vague.a > o.age[0] and vague.a < o.age[1]
+
+## Change de place sur la nappe sans saut à l'image.
+func _vers(ou: float) -> void:
+	var avant := p
+	u = ou
+	_saut = Vector3.ZERO
+	_reperes()
+	_saut = avant - p
+	p = avant
+
+## Sur la lèvre : presque pas d'appui, donc ni relance ni virage ; la vitesse d'arrivée fait tout.
+## La lèvre file vers la plage et l'emmène ; pouce en haut, il se retient ; sinon il descend avec elle.
+func _flotter(dt: float) -> void:
+	var o: Dictionary = fs.floater
+	var y := p.y
+	flotte += dt
+	t_ride += dt
+	var tenu: bool = commande.y > 0.2 and v.z > o.vitesse_mini
+	var f: Vector3 = -tl * signf(v.z) * (o.frein + o.trainee * v.z * v.z)
+	f -= tu * (o.entraine if tenu else o.descente)
+	if tenu:                                   # il se tient près de la racine de la lèvre
+		f += tu * ((U_DESSUS - u) * o.rappel - v.dot(tu) * o.amorti)
+	v += f * dt
+	_deplacer(dt)
+	cap = cap.slerp((v + tl * 2.0).normalized(), 1.0 - exp(-8.0 * dt))
+	cap = (cap - n * cap.dot(n)).normalized()
+	acc = acc.lerp(f * 0.5 - Vector3(0, 3.0, 0), 0.05)
+	virage = lerpf(virage, 0.0, 0.1)
+	baisse = move_toward(baisse, 0.6, dt * 4.0)
+	_chute_v = lerpf(_chute_v, (y - p.y) / dt, 0.15)
+	v_max = maxf(v_max, vitesse_sol())
+	figures.suivre(self, dt)
+	if vague.t > vague.duree() + 2.5:
+		_fin(FINI, "Vague terminée")
+	elif u > U_DERRIERE:
+		_fin(FINI, "Trop vertical : passé derrière la vague")
+	elif v.z < o.enfonce:
+		_fin(CHUTE, "Trop lent sur la lèvre : enfoncé")
+	elif not tenu and vague.a < o.face_age or u < U_DESCENDU:
+		_reprendre()
+
+## Il quitte la lèvre : sur la face si elle est encore ouverte ou couverte de mousse, sinon devant, avec le choc.
+func _reprendre() -> void:
+	var o: Dictionary = fs.floater
+	var le_long := v.z
+	var devant: bool = vague.creux_ici > 0.5 and vague.a > o.face_age and vague.a < o.roule_age
+	if devant:
+		var x := p.x
+		var ou := VagueForme.U_PIED
+		while ou > 8.0 and vague.pt(ou).x < x:
+			ou -= 0.5
+		_vers(ou)
+	else:
+		_vers(o.face_u)
+	v = tl * (le_long + maxf(_chute_v, o.relance) * o.elan_chute) - tu * o.relance
+	flotte = 0.0
+	_pose = 0.0
+	mousse = 0.0
+	equilibre -= smoothstep(o.choc[0], o.choc[1], _chute_v)
+	if equilibre <= 0.0:
+		_fin(CHUTE, "Réception trop dure")
+
 ## La mousse avance le long de la crête : au bout d'un retour, le rail présenté (pouce en haut), elle renvoie vers l'épaule.
 func _rebondir(dt: float) -> Vector3:
 	var b: Dictionary = fs.rebond
@@ -271,12 +364,12 @@ func _deriver(dt: float) -> void:
 
 ## Avance puis se recolle à la nappe, sans perdre d'énergie dans la courbure.
 func _deplacer(dt: float) -> void:
-	var voulu := p + v * dt
+	var voulu := p - _saut + v * dt
 	z += v.z * dt
 	vague.viser(z)
 	for _i in 2:
 		var pas := vague.pt(u + 0.5) - vague.pt(u - 0.5)
-		u = clampf(u + clampf((voulu - vague.pt(u)).dot(pas) / maxf(pas.length_squared(), 1e-6), -2.0, 2.0), 1.0, 172.0 if etat == FINI else 90.0)
+		u = clampf(u + clampf((voulu - vague.pt(u)).dot(pas) / maxf(pas.length_squared(), 1e-3 if flotte > 0.0 else 1e-6), -2.0, 2.0), U_DESCENDU - 1.0 if flotte > 0.0 else 1.0, 172.0 if etat == FINI or flotte > 0.0 else 90.0)
 	_reperes()
 	var norme := v.length()
 	v -= n * v.dot(n)
@@ -321,7 +414,7 @@ func _regles(dt: float) -> void:
 			var q := vague.pt(VagueForme.U_LEVRE + 4.0 + i * 2.35)
 			for j in 3:
 				touche = touche or q.distance_to(p + axe * taille * (0.4 + 0.3 * j)) < fs.marge_levre
-		if touche:
+		if touche and _pose > fs.floater.sursis_s:
 			equilibre -= dt * force * (fs.rebond.fuite if appui_mousse else 1.0) / lerpf(fs.mousse.levre_s, fs.mousse.levre_tard_s, smoothstep(1.0, 1.8, a))
 			if equilibre <= 0.0:
 				_fin(CHUTE, "La lèvre t'est tombée dessus")
@@ -337,6 +430,8 @@ func _regles(dt: float) -> void:
 	var fuite: float = 1.0 - fs.mousse.fuite * clampf(commande.x, 0.0, 1.0)
 	if appui_mousse:
 		fuite *= fs.rebond.fuite
+	elif _pose < fs.floater.mousse_s:           # il retombe avec la mousse, pas dessous
+		fuite *= fs.floater.mousse
 	equilibre += dt * (-mousse * force * fuite / fs.mousse.tenue_s if mousse > 0.2 else repos)
 	equilibre = minf(equilibre, 1.0)
 	if equilibre <= 0.0:

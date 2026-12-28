@@ -4,13 +4,14 @@ class_name Moniteur
 extends RefCounted
 
 const Pilote := preload("res://tools/pilote.gd")
-const LECONS := ["bas", "haut", "derapage", "retour", "rebond"]
+const LECONS := ["bas", "haut", "derapage", "retour", "rebond", "floater"]
 const RESUMES := {
 	"bas": "Descendre, puis remonter d'un coup : tout part de là",
 	"haut": "Remonter, puis replonger juste sous la crête",
 	"derapage": "En haut, l'arrière de la planche décroche",
 	"retour": "Loin devant, revenir vers la mousse, puis repartir",
 	"rebond": "Revenir jusqu'à la mousse, elle te renvoie",
+	"floater": "Passer par-dessus une partie qui casse",
 }
 const GESTES := {
 	"file": "File devant : pouce vers l'avant",
@@ -21,6 +22,9 @@ const GESTES := {
 	"reprise": "Relâche : pouce vers l'avant",
 	"reviens": "Reviens : pouce en arrière",
 	"tape": "La mousse est là : pouce tout en haut",
+	"attends": "Longe la crête : pouce en haut et vers l'avant",
+	"flotte": "Sur la lèvre : garde le pouce en haut",
+	"quitte": "Redescends avec elle : pouce en bas",
 	"repars": "Repars : pouce vers l'avant",
 }
 
@@ -29,6 +33,9 @@ var phase := "file"
 var tenue := 0.38            # dérapage : temps pouce renversé
 var loin := -1.3             # avance à prendre avant de commencer (âge du déferlement)
 var age_tape := 0.8          # rebond : où il remonte vers la mousse
+var avant := 0.7            # floater : pouce vers l'avant en attendant la mousse
+var tenue_levre := 0.9       # floater : temps passé sur la partie qui casse
+var _casse := 0.0
 var essais := 0
 var _base := Pilote.new(-0.9)
 var _t := 0.0
@@ -41,10 +48,11 @@ var _lent := false
 var _travers := 0.0
 var _recul := 0.0
 var _mousse := false
+var _leve := 0.0             # temps passé sur la lèvre
 
 func _init(quoi: String) -> void:
 	figure = quoi
-	loin = {"rebond": -1.0, "retour": -2.0}.get(quoi, -1.3)
+	loin = {"rebond": -1.0, "floater": -0.9, "retour": -2.0}.get(quoi, -1.3)
 
 func _aller(p: String) -> void:
 	phase = p
@@ -71,12 +79,34 @@ func suivre(s: Surfeur, dt: float) -> Vector2:
 				if h > 0.65:
 					essais += 1
 					_aller("repars")
+			elif figure == "floater":
+				if h > 0.55:
+					_aller("attends")
 			elif h > 0.62 and s.v.dot(s.tu) > 0.5:
 				essais += 1
 				_aller("renverse" if figure == "derapage" else "replonge")
 			elif _t > 2.5:
 				_aller("file")
 			return Vector2(0.5, 1.0)
+		"attends":
+			if s.flotte > 0.0:
+				essais += 1
+				_casse = 0.0
+				_aller("flotte")
+			elif _t > 3.0:
+				_aller("descend")
+			return Vector2(avant if f.a > -0.7 else 0.4, 0.75)
+		"flotte":
+			_casse += dt if f.a > 0.1 else 0.0
+			if s.flotte <= 0.0:
+				_aller("repars")
+			elif _casse > tenue_levre or s.flotte > 3.5:
+				_aller("quitte")
+			return Vector2(0.7, 0.75)
+		"quitte":
+			if s.flotte <= 0.0:
+				_aller("repars")
+			return Vector2(0.7, -0.8)
 		"replonge":
 			if (s.v.dot(s.tu) < -1.5 and _t > 0.3) or _t > 1.2:
 				_aller("repars")
@@ -124,6 +154,7 @@ func observer(s: Surfeur, dt: float) -> void:
 	_haut = maxf(_haut, h if _bas < 0.4 else 0.0)
 	_recul = minf(_recul, s.v.z)
 	_mousse = _mousse or s.vague.ecume(s.u) > 0.1 or s.appui_mousse
+	_leve = maxf(_leve, s.flotte)
 	_travers = maxf(_travers, s.travers if s.glisse > 0.0 else 0.0)
 	_haut_pouce = 0.0 if s.commande.y > s.fs.derapage.haut_pouce else _haut_pouce + dt
 	if s.commande.y < -s.fs.derapage.bas_pouce and h > 0.5:
@@ -153,6 +184,10 @@ func diagnostic(s: Surfeur) -> String:
 			return "Trop lent : passe du haut au bas d'un seul coup" if _lent else "Prends plus de vitesse en bas avant de monter"
 		"retour":
 			return "Garde le pouce en arrière jusqu'à faire demi-tour" if _recul > -0.8 else "File plus loin devant avant de revenir"
+	if figure == "floater":
+		if _leve > 0.0:
+			return "Presque : reste plus longtemps sur la lèvre, pouce en haut"
+		return "Monte plus haut : pouce en haut et vers l'avant" if _haut < 0.65 else "Pousse le pouce en haut ET vers l'avant, jusqu'à passer sur la lèvre"
 	if _recul > -0.3:
 		return "Garde le pouce en arrière jusqu'à faire demi-tour"
 	return "Mets le pouce tout en haut dès que la mousse te touche" if _mousse else "Reviens plus loin, jusqu'à toucher la mousse"

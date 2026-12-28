@@ -134,7 +134,7 @@ func _nommer() -> void:
 
 ## Une vague régulière, toujours la même.
 func _vague() -> void:
-	var o: Dictionary = fe.vague
+	var o: Dictionary = fe.vague.merged(fe.vagues.get(lecon, {}), true)
 	var table := PackedFloat32Array()
 	for i in SpotSim.N_TABLE:
 		table.append_array([absf(i + SpotSim.Z0) / o.deroule, 1.0, o.creux, 1.0])

@@ -172,7 +172,7 @@ func avancer(delta: float) -> void:
 		recommencer(surfeur.fs.reprise_t)
 	corps.actualiser(delta)
 	corps.visible = not surfeur.plonge or surfeur.t_etat < 0.5
-	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
+	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and surfeur.flotte <= 0.0 and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
 	var milieu := surfeur.p + Vector3(0, 0.45, 0) + surfeur.n * 0.3
 	mats[0].set_shader_parameter("surfeur", Vector4(milieu.x, milieu.y, milieu.z, _voir))
 	_maj_sillage(delta)
@@ -214,7 +214,9 @@ func _maj_sillage(delta: float) -> void:
 		_sillage.pop_back()
 	_prochain -= delta
 	var tete: Array[Vector4] = []
-	if surfeur.etat <= Surfeur.DEBOUT:
+	if surfeur.flotte > 0.0:                    # pas de sillage sur la lèvre, et il repart de zéro après
+		_sillage.clear()
+	elif surfeur.etat <= Surfeur.DEBOUT:
 		var force := clampf((surfeur.v - surfeur._eau()).length() / 7.0, 0.0, 1.0) * (1.0 if surfeur.etat == Surfeur.DEBOUT else 0.45)
 		force = clampf(force + absf(surfeur.virage) * 0.02, 0.0, 1.2)
 		var ici := Vector4(surfeur.z + forme.z_monde, forme.arc(surfeur.u) - forme.c * forme.temps, 0.0, force)

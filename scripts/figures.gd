@@ -4,7 +4,7 @@
 class_name Figures
 extends RefCounted
 
-const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour", "derapage": "Dérapage", "rebond": "Rebond"}
+const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour", "derapage": "Dérapage", "rebond": "Rebond", "floater": "Floater"}
 
 var f: Dictionary
 var faites: Array[Dictionary] = []   # genre, qualite (0 à 1), points
@@ -15,6 +15,7 @@ var _v_max := 0.0            # vitesse la plus forte dans ce sens
 var _virage := {}            # virage en cours de vérification
 var _retour := {}            # retour en cours
 var _tape := {}              # rebond en cours
+var _flotte := {}            # floater en cours, puis à tenir
 var _glisse := {}            # dérapage en cours, puis à tenir
 var _recul := 0.0            # secondes passées à repartir vers la cassure
 var _loin := 0.0             # vitesse vers l'épaule juste avant
@@ -32,6 +33,7 @@ func recommencer() -> void:
 	_virage = {}
 	_retour = {}
 	_glisse = {}
+	_flotte = {}
 	_tape = {}
 	_recul = 0.0
 	_loin = 0.0
@@ -48,6 +50,24 @@ func suivre(s: Surfeur, dt: float) -> void:
 	_t += dt
 	if _t < f.debut_s:                       # il se lève et descend : pas encore une figure
 		return
+	# Floater : le temps passé sur la partie cassée ; il compte s'il est encore debout après.
+	if s.flotte > 0.0:
+		if _flotte.is_empty():
+			_flotte = {"v": _v_max, "duree": 0.0, "t": _t}
+			_v_max = 0.0
+		if s.vague.a > f.floater_age:
+			_flotte.duree += dt
+		_flotte.t = _t
+		_sens = 0
+		_virage = {}
+		_retour = {}
+		_glisse = {}
+		_recul = 0.0
+		return
+	if not _flotte.is_empty() and _t - _flotte.t > f.tenue_s:
+		if _flotte.duree > f.floater_s:
+			_gagner("floater", smoothstep(0.0, 1.0, _flotte.duree / f.floater_ref) * clampf(_flotte.v / f.v_ref, 0.0, 1.0))
+		_flotte = {}
 	var vz := s.v.z
 	var vy := s.v.dot(s.tu)
 	var haut: float = s.p.y / maxf(s.vague._h, 0.2)

@@ -24,6 +24,7 @@ var _jet := 0.0
 var _squelette := Skeleton3D.new()
 var _os: Array = []         # [nom, articulation de départ, d'arrivée], dans l'ordre du fichier
 var _axe := Vector3.UP
+var _plane := 0.0            # floater : 1, à plat sur la lèvre, bras ouverts
 var _tord := 0.0             # 1 : en plein dérapage
 var _leve := 0.0            # 0 couché, 1 debout
 var _p_chute := Vector3.ZERO
@@ -168,6 +169,7 @@ func _plier(a: Vector3, b: Vector3, l1: float, l2: float, cote: Vector3) -> Vect
 func actualiser(delta: float) -> void:
 	var s := surfeur
 	_tord = move_toward(_tord, 1.0 if s.glisse > 0.0 else 0.0, delta * (9.0 if s.glisse > 0.0 else 4.0))
+	_plane = move_toward(_plane, 1.0 if s.flotte > 0.0 else 0.0, delta * 6.0)
 	_temps += delta
 	var avant := s.cap
 	# Planche inclinée sur le rail dans les virages.
@@ -205,8 +207,10 @@ func actualiser(delta: float) -> void:
 		m.set_shader_parameter("ombre", 1.0 if s.dans_tube else 0.0)
 
 	var fort := minf(absf(s.virage), 30.0)
-	if s.appui_mousse:
+	if s.appui_mousse or s._pose < 0.25:       # réception du floater : grande gerbe
 		fort = maxf(fort, 22.0)
+	elif s.flotte > 0.0 and s.vague.a > 0.1:
+		fort = 13.0
 	fort = lerpf(fort, 26.0, _tord)
 	gerbe.emitting = s.etat == Surfeur.DEBOUT and fort > 10.5 and s.v.length() > 2.0
 	var cote := -1.0 if s.virage > 0.0 else 1.0
@@ -284,6 +288,9 @@ func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse:
 	# Bras : l'avant montre la direction, l'arrière équilibre ; dans un virage appuyé, celui du dedans descend vers l'eau.
 	var av := (avant * 0.80 + droite * (0.38 + 0.5 * ouvert) + _axe * (-0.38 - 0.45 * maxf(ouvert, 0.0))).normalized()
 	var ar := (-avant * 0.62 + droite * (0.30 - 0.35 * ouvert) + _axe * (-0.12 + 0.45 * absf(ouvert) - 0.7 * maxf(-ouvert, 0.0))).normalized()
+	if _plane > 0.0:                         # sur la lèvre : bras écartés, presque à l'horizontale
+		av = av.lerp((avant * 0.75 + droite * 0.55 + _axe * 0.15).normalized(), _plane).normalized()
+		ar = ar.lerp((-avant * 0.80 - droite * 0.30 + _axe * 0.35).normalized(), _plane).normalized()
 	if surfeur.dans_tube:                    # la main arrière caresse la paroi, l'avant vise la sortie
 		ar = (-avant * 0.45 + surfeur.tu * 0.75 - surfeur.n * 0.35).normalized()
 		av = (avant * 0.95 + droite * 0.15 - _axe * 0.10).normalized()

@@ -1,6 +1,6 @@
 # Étape 14 — Nouvelles figures : rebond, floater, dérapage, aérien
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 : rebond et dérapage
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 (rebond, dérapage) gardé tel quel le 2026-12-28 : difficile, mais pas trop ; essai 2 : floater
 
 ## Objectif
 Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce, toujours reconnues d'après ce que la planche fait vraiment.
@@ -72,7 +72,16 @@ Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et
 - **À toi** : même vague, déjà debout, même ralenti (« Ralenti : non » pour la vraie vitesse). Rond jaune : le geste à faire ; rond blanc : ton pouce. Une phrase explique l'échec, et ça recommence.
 - Banc (`tools/banc_ecole.gd`) : les cinq démonstrations réussissent, et un élève qui suit le rond avec 0 à 0,4 s de retard réussit aussi.
 - Gestes assouplis partout : dérapage, 0,35 s pour renverser le pouce (au lieu de 0,28) et rotation plus lente ; rebond, pouce moins loin en arrière (0,35 au lieu de 0,5).
-- Floater, aérien et 360 y seront ajoutés avec leur essai.
+- Aérien et 360 y seront ajoutés avec leur essai.
+
+## Essai 2 (2026-12-28) : floater
+- **Geste** : près de la crête, juste avant que ça casse, pouce en haut ET vers l'avant, avec au moins 4 m/s le long de la vague. On le garde pour rester sur la lèvre ; pouce en bas pour redescendre.
+- **Sur la lèvre** : ni relance ni virage, la vitesse baisse doucement. Sous 2,5 m/s, il redescend tout seul ; sous 1,5 m/s, il s'enfonce et tombe. Trop vertical, il passe derrière la vague.
+- **Descente** : sur la face si elle est encore ouverte, sinon devant, avec un choc qui dépend de la vitesse de chute. L'équilibre perdu là peut faire tomber sur les grosses vagues.
+- **Utilité mesurée** (`tools/banc_floater.gd`) : une section de 16 m ferme d'un coup, surfeur tout près de la mousse : 11 passages sur 14 par-dessus, 2 sur 14 en filant. Loin devant la mousse, le floater n'apporte rien de plus.
+- Pilote : 13 floaters reconnus pour 13 tentatives. Les scores des pilotes « tout droit », « figures » et « tube » bougent de moins de 1 %.
+- Le pouce vers l'avant le sépare du dérapage et du virage en haut, qui se font pouce tout en haut.
+- Réglages : `floater` dans `data/surfeur.json`.
 
 ## Hors étape
 Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), circuit et tournois (étape 15).

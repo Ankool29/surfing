@@ -45,7 +45,7 @@ func _init() -> void:
 			if OS.get_environment("DETAIL") != "":
 				print("  H %.1f, %2.0f s, %s : %d points, %.1f s, tube %.1f s, %s | %s" % [forme.H, spot.rides[0].duree, nom, j.score(s), s.t_ride, s.t_tube, s.message,
 					", ".join(s.figures.faites.map(func(x: Dictionary) -> String: return "%s %.2f %d" % [x.genre, x.qualite, x.points]))])
-	for quoi: String in ["derapage", "rebond"]:
+	for quoi: String in ["derapage", "rebond", "floater"]:
 		var essais := 0
 		var reussis := 0
 		var autres := 0
@@ -68,7 +68,7 @@ func _init() -> void:
 			var ici: int = s.figures.faites.filter(func(x: Dictionary) -> bool: return x.genre == quoi).size()
 			reussis += ici
 			trop += maxi(ici - p.essais, 0)
-			autres += s.figures.faites.filter(func(x: Dictionary) -> bool: return x.genre in ["derapage", "rebond"] and x.genre != quoi).size()
+			autres += s.figures.faites.filter(func(x: Dictionary) -> bool: return x.genre in ["derapage", "rebond", "floater"] and x.genre != quoi).size()
 		_vrai("%s : %d reconnus pour %d essais, jamais deux fois, %d confondus" % [quoi, reussis, essais, autres], reussis > essais / 2 and trop == 0 and autres == 0)
 		if quoi == "derapage":               # tenu trop longtemps, il fait tomber
 			var chutes := 0

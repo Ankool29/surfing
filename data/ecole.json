@@ -1,9 +1,10 @@
 {
 	"vague": {"hauteur": 1.8, "c": 6.0, "deroule": 4.0, "creux": 0.1, "duree": 45.0},
+	"vagues": {"floater": {"deroule": 6.0, "creux": 0.8}},
 	"depart_age": -0.9,
 	"vitesse": 0.5,
 	"vitesse_cle": 0.25,
-	"duree_max": 8.0,
+	"duree_max": 14.0,
 	"bilan_s": 2.4,
 	"pave_rayon": 34.0
 }
