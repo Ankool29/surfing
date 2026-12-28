@@ -1,6 +1,6 @@
 # Étape 15 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
 
-Statut : À valider (cahier revu le 2026-12-28 avec les huit figures et l'audit de la physique) ; aucun code avant
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 : sauvegarde, records, objectifs, leçon « Pomper »
 
 ## Objectif
 Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.
@@ -56,6 +56,15 @@ Calqué sur les vraies règles, en plus court.
 1. Sauvegarde, records, objectifs, et la leçon « Pomper » qui manque dans « Apprendre » → essai sur le téléphone.
 2. Régions qui s'ouvrent, choix entre Circuit et Surf libre. Maquette des écrans envoyée en image avant → essai.
 3. Tournoi : note sur 10, adversaires, classement → essai.
+
+## Essai 1 (2026-12-28) : sauvegarde, records, objectifs
+- Bouton « Carnet » sur la carte : cinq records et les trois objectifs de la région affichée, avec le geste ou la leçon.
+- Tout compte dès maintenant, dans toutes les régions, sauf en mode libre et dans « Apprendre ». « Finir » une vague : en sortir debout après 4 s au moins.
+- Objectif réussi ou record battu : annoncé pendant 5 s après la vague, puis au verdict.
+- Fiche du spot : meilleure vague et conditions.
+- Les objectifs « note sur 10 » (Oahu, Tahiti) attendent les tournois ; les deux autres suffisent.
+- Leçon « Pomper » : neuvième de la liste.
+- Le record « meilleur total de tournoi » viendra avec l'essai 3.
 
 ## Hors étape
 Les planches (étape 16), argent, boutique, sponsors, classement en ligne, adversaires visibles sur la vague, priorité et interférences, plusieurs parties sauvegardées, appli APK.

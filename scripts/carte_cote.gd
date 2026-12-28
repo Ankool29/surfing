@@ -16,6 +16,7 @@ const NOIR := Color("251b38")
 const EAU := Color("78dceb")
 
 var jour: Journee
+var carnet: Carnet
 var i_spot := -1
 var monde := false                    # planisphère : on choisit une région au lieu d'un spot
 var regions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
@@ -182,6 +183,9 @@ func _decrire() -> void:
 	var f: Dictionary = _points()[i_spot]
 	_connu = jour.pret(i_spot)
 	_detail.text = "%s\n%s\n%s\nRegarde vers %s" % ["Aujourd'hui : " + NIVEAUX[jour.notes[i_spot].niveau - 1] if _connu else "Aujourd'hui : …", "D'habitude : " + NIVEAUX[int(jour.cote.caracteres[jour.cles[i_spot]].niveau) - 1], f.fond, Cote.provenance(f.orientation)]
+	var mieux: Dictionary = carnet.d.spots.get(jour.cles[i_spot], {}) if carnet else {}
+	if not mieux.is_empty():
+		_detail.text += "\nTa meilleure vague : %d points\n(%s)" % [mieux.score, mieux.conditions]
 
 ## Le spot demandé se calcule encore : on patiente sur la carte.
 func attendre(oui: bool) -> void:

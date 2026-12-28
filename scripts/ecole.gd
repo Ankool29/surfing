@@ -56,7 +56,7 @@ func _init(v: VueVague, p: Pouce) -> void:
 	_b_ralenti.pressed.connect(func() -> void:
 		ralenti = not ralenti
 		_nommer())
-	_bouton(_boutons, "Autre figure").pressed.connect(ouvrir)
+	_bouton(_boutons, "Autre leçon").pressed.connect(func() -> void: ouvrir())
 	_panneau = PanelContainer.new()
 	_panneau.add_theme_stylebox_override("panel", CarteSpot.cadre())
 	_panneau.set_anchors_and_offsets_preset(PRESET_CENTER)
@@ -67,7 +67,7 @@ func _init(v: VueVague, p: Pouce) -> void:
 	liste.add_theme_constant_override("separation", 2)
 	_panneau.add_child(liste)
 	var haut := Label.new()
-	haut.text = "Quelle figure veux-tu apprendre ?"
+	haut.text = "Que veux-tu apprendre ?"
 	haut.add_theme_font_size_override("font_size", 12)
 	haut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	liste.add_child(haut)
@@ -75,8 +75,8 @@ func _init(v: VueVague, p: Pouce) -> void:
 		var rang := HBoxContainer.new()
 		rang.add_theme_constant_override("separation", 8)
 		liste.add_child(rang)
-		var b := _bouton(rang, Figures.NOMS[quoi])
-		b.custom_minimum_size = Vector2(92, 20)
+		var b := _bouton(rang, Moniteur.nom(quoi))
+		b.custom_minimum_size = Vector2(92, 18)
 		b.pressed.connect(func() -> void:
 			lecon = quoi
 			_lancer(DEMO))
@@ -113,8 +113,7 @@ func _bouton(parent: Node, texte: String) -> Button:
 	parent.add_child(b)
 	return b
 
-func ouvrir() -> void:
-	vue.surfeur.peut_pomper = false
+func ouvrir(directe := "") -> void:
 	visible = true
 	etat = LISTE
 	for quoi: String in _lignes:
@@ -122,6 +121,9 @@ func ouvrir() -> void:
 		_lignes[quoi].text = Moniteur.RESUMES[quoi] + ("" if n == 0 else "  (réussi %d fois)" % n)
 	_vague()
 	_nommer()
+	if directe != "":
+		lecon = directe
+		_lancer(DEMO)
 
 func _nommer() -> void:
 	var dehors := etat != LISTE
@@ -140,7 +142,9 @@ func _vague() -> void:
 	var o: Dictionary = fe.vague.merged(fe.vagues.get(lecon, {}), true)
 	var table := PackedFloat32Array()
 	for i in SpotSim.N_TABLE:
-		table.append_array([absf(i + SpotSim.Z0) / o.deroule, 1.0, o.creux, 1.0])
+		var z: float = absf(i + SpotSim.Z0)
+		var lent: float = minf(z, o.get("puis_m", INF))      # au-delà, la cassure accélère
+		table.append_array([lent / o.deroule + (z - lent) / o.get("puis", 1.0), 1.0, o.creux, 1.0])
 	vue.forme.temps = 0.0
 	vue.forme.z_monde = 0.0
 	vue.regler({"H": o.hauteur, "c": o.c, "longueur": o.deroule * o.duree, "duree": o.duree, "table": table})
@@ -154,6 +158,7 @@ func _lancer(e: int) -> void:
 	_duree = 0.0
 	_vague()
 	var s := vue.surfeur
+	s.peut_pomper = false
 	moniteur = Moniteur.new(lecon)
 	for k in 1200:
 		moniteur.piloter(s)
@@ -164,9 +169,10 @@ func _lancer(e: int) -> void:
 		if s.t_ride > 1.6 and vue.forme.a < fe.depart_age and s.p.y < 0.6 * vue.forme._h and s.vol <= 0.0 and s.flotte <= 0.0:
 			break
 	_oublier()
+	s.peut_pomper = lecon == "pompe"      # un seul geste à la fois
 	moniteur = Moniteur.new(lecon)
 	_vise = s.commande
-	_titre.text = "%s : %s" % [Figures.NOMS[lecon], "regarde" if _demo else "à toi"]
+	_titre.text = "%s : %s" % [Moniteur.nom(lecon), "regarde" if _demo else "à toi"]
 	_geste.text = Moniteur.GESTES[moniteur.phase]
 	_nommer()
 
@@ -217,15 +223,15 @@ func avancer(delta: float) -> void:
 
 func _conclure(x: Dictionary) -> void:
 	if x.is_empty():
-		_titre.text = Figures.NOMS[lecon]
+		_titre.text = Moniteur.nom(lecon)
 		_geste.text = "" if _demo else moniteur.diagnostic(vue.surfeur)
 	elif _demo:
-		_titre.text = "Voilà : %s" % Figures.NOMS[lecon].to_lower()
+		_titre.text = "Voilà : %s" % Moniteur.nom(lecon).to_lower()
 		_geste.text = "Touche « À toi » pour essayer"
 	else:
 		reussites[lecon] = reussites.get(lecon, 0) + 1
 		_titre.text = "Réussi !"
-		_geste.text = "Qualité : %d sur 10" % roundi(x.qualite * 10.0)
+		_geste.text = "Tu gagnes de la vitesse" if lecon == "pompe" else "Qualité : %d sur 10" % roundi(x.qualite * 10.0)
 	etat = BILAN
 	_t = 0.0
 	_nommer()

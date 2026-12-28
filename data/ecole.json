@@ -1,6 +1,6 @@
 {
 	"vague": {"hauteur": 1.8, "c": 6.0, "deroule": 4.0, "creux": 0.1, "duree": 45.0},
-	"vagues": {"floater": {"deroule": 6.0, "creux": 0.8}, "aerien": {"deroule": 5.0, "creux": 0.8}, "aerien360": {"deroule": 5.0, "creux": 0.8}},
+	"vagues": {"pompe": {"deroule": 4.0, "creux": 0.5, "puis_m": 12.0, "puis": 7.5}, "floater": {"deroule": 6.0, "creux": 0.8}, "aerien": {"deroule": 5.0, "creux": 0.8}, "aerien360": {"deroule": 5.0, "creux": 0.8}},
 	"depart_age": -0.9,
 	"vitesse": 0.5,
 	"vitesse_cle": 0.25,

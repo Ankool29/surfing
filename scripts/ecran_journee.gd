@@ -4,7 +4,7 @@ extends Control
 
 signal surfer(spot: SpotSim, i_ride: int)
 signal libre
-signal apprendre
+signal apprendre(lecon: String)
 signal retour_plage
 
 enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE }
@@ -18,6 +18,13 @@ var _b_jumelles: Button
 var _b_carte: Button
 var _b_region: Button
 var _b_ecole: Button
+var _b_carnet: Button
+var carnet := Carnet.new()
+var _page: EcranCarnet
+var _nouveau: Label          # objectif réussi ou record battu, pendant quelques secondes
+var _t_nouveau := 0.0
+var _annonces: PackedStringArray = []
+var _faits: PackedStringArray = []      # tout ce qui a été réussi pendant la session, pour le verdict
 var region := "finistere"
 var _repere: Control
 var carte: CarteCote
@@ -62,6 +69,7 @@ func _init(taille: Vector2) -> void:
 	_ecran.material = VueVague.materiau_pixel(vue.size)
 	add_child(_ecran)
 	carte = CarteCote.new()
+	carte.carnet = carnet
 	carte.choisi.connect(func(i: int) -> void:
 		_depart = false
 		jour.urgent = i)
@@ -111,8 +119,10 @@ func _init(taille: Vector2) -> void:
 	_b_ecole.pressed.connect(func() -> void:
 		_depart = false
 		carte.attendre(false)
-		_passer(ECOLE)
-		apprendre.emit())
+		_apprendre(""))
+	_b_carnet = _bouton(self, "Carnet", EcranCarnet.icone())
+	_b_carnet.position = Vector2(taille.x - 72, 28)
+	_b_carnet.pressed.connect(func() -> void: _page.ouvrir(region, carte.regions[region].nom))
 	_b_jumelles = _bouton(self, "", icone_jumelles())
 	_b_jumelles.position = Vector2(taille.x - 28, 30)
 	_b_jumelles.gui_input.connect(func(e: InputEvent) -> void:      # au doigt : marche aussi pendant que l'autre pouce fait avancer
@@ -142,6 +152,14 @@ func _init(taille: Vector2) -> void:
 	_b_plage = _bouton(self, "Plage", icone())
 	_b_plage.position = Vector2(taille.x - 54, 2)
 	_b_plage.pressed.connect(revenir)
+	_nouveau = _texte(Vector2.ZERO, 12)
+	_nouveau.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	_nouveau.offset_top = 112
+	_nouveau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nouveau.add_theme_color_override("font_color", Color("ffd94a"))
+	_page = EcranCarnet.new(carnet)
+	add_child(_page)
+	_page.apprendre.connect(_apprendre)
 	_panneau = PanelContainer.new()
 	_panneau.add_theme_stylebox_override("panel", CarteSpot.cadre())
 	_panneau.set_anchors_and_offsets_preset(PRESET_CENTER)
@@ -224,6 +242,9 @@ func _passer(e: int) -> void:
 	_b_jumelles.visible = e == PLAGE
 	_b_carte.visible = e == PLAGE
 	_b_region.visible = e == CARTE
+	_b_carnet.visible = e == CARTE
+	_page.hide()
+	_nouveau.visible = e == SURF
 	_b_plage.visible = e == SURF
 	_points.visible = e == SURF
 	_profil.visible = e == SURF
@@ -232,6 +253,7 @@ func _passer(e: int) -> void:
 
 ## Retour sur le sable, depuis une vague ou depuis le mode libre ; à la carte si aucune plage n'a été visitée.
 func revenir() -> void:
+	_t_nouveau = 0.0
 	_passer(PLAGE if _montre >= 0 else CARTE)
 	retour_plage.emit()
 
@@ -246,12 +268,17 @@ func _partir(sens: int) -> void:
 		meilleur = 0
 	i_choisi = i_spot
 	n_vague = 0
+	_faits.clear()
 	passees = 0
 	_sens = s.rides[i].sens if s.rides.size() > 0 else 1
 	_rang = jour.premiere(vue.prochaine(s.rides[i].debut) if s.rides.size() > 0 else 0)
 	_passer(SURF)
 	_ecrire_points()
 	surfer.emit(s, i)
+
+func _apprendre(lecon: String) -> void:
+	_passer(ECOLE)
+	apprendre.emit(lecon)
 
 func _ecrire_points() -> void:
 	_points.text = "Vague %d sur %d   surfées %d sur %d   meilleur score %d" % [passees + 1, jour.fj.passages, n_vague, jour.fj.vagues, meilleur]
@@ -271,6 +298,7 @@ func compter(s: Surfeur) -> void:
 	passees += 1
 	if s.t_ride > 0.0:
 		n_vague += 1
+		_noter(s)
 		if jour.score(s) > meilleur:
 			meilleur = jour.score(s)
 			_detail = jour.detail(s)
@@ -278,6 +306,19 @@ func compter(s: Surfeur) -> void:
 		_verdict()
 	else:
 		_ecrire_points()
+
+## La vague entre dans le carnet, enregistré aussitôt.
+func _noter(s: Surfeur) -> void:
+	var spot := jour.spots[i_choisi]
+	_annonces = carnet.vague(s, jour.score(s), {"region": region, "spot": jour.cles[i_choisi], "nom": jour.noms[i_choisi], "niveau": jour.niveau,
+		"conditions": ("%.1f m, %d s, vent %d km/h, marée %s" % [s.vague.H, roundi(jour.houle.y), roundi(spot.vent.force * 3.6), jour.cote.nom_maree]).replace(".", ",")})
+	_faits.append_array(_annonces)
+	_nouveau.text = "\n".join(_annonces.slice(0, 3))
+	_t_nouveau = 5.0
+
+func _process(delta: float) -> void:
+	_t_nouveau -= delta
+	_nouveau.modulate.a = clampf(_t_nouveau, 0.0, 1.0)
 
 func _verdict() -> void:
 	_attendre()
@@ -292,6 +333,8 @@ func _verdict() -> void:
 	_ligne("Ta meilleure vague : %d points" % meilleur, 11, Color.WHITE)
 	if meilleur > 0:
 		_ligne(_detail, 8, Color("d9b8a8"))
+	for x in _faits.slice(0, 4):
+		_ligne(x, 9, Color("ffd94a"))
 	var b := HBoxContainer.new()
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_theme_constant_override("separation", 6)

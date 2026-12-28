@@ -4,7 +4,7 @@ class_name Moniteur
 extends RefCounted
 
 const Pilote := preload("res://tools/pilote.gd")
-const LECONS := ["bas", "haut", "derapage", "retour", "rebond", "floater", "aerien", "aerien360"]
+const LECONS := ["bas", "haut", "derapage", "retour", "rebond", "floater", "aerien", "aerien360", "pompe"]
 const RESUMES := {
 	"bas": "Descendre, puis remonter d'un coup : tout part de là",
 	"haut": "Remonter, puis replonger juste sous la crête",
@@ -14,6 +14,7 @@ const RESUMES := {
 	"floater": "Passer par-dessus une partie qui casse",
 	"aerien": "Décoller de la crête et retomber sur la face",
 	"aerien360": "Un tour complet en l'air avant de retomber",
+	"pompe": "Gagner de la vitesse quand la vague va trop vite",
 }
 const GESTES := {
 	"file": "File devant : pouce vers l'avant",
@@ -30,6 +31,8 @@ const GESTES := {
 	"saute": "Tout en haut, bien droit, et garde",
 	"vole": "Reviens vers l'avant pour te poser",
 	"tourne": "Tourne : pouce en arrière, garde",
+	"flechis": "Vers l'avant et en bas : fléchis",
+	"redresse": "Vers l'avant et en haut : pousse !",
 	"repars": "Repars : pouce vers l'avant",
 }
 
@@ -59,7 +62,7 @@ var _leve := 0.0             # temps passé sur la lèvre
 
 func _init(quoi: String) -> void:
 	figure = quoi
-	loin = {"rebond": -1.0, "floater": -0.9, "retour": -2.0}.get(quoi, -1.3)
+	loin = {"rebond": -1.0, "pompe": 9.0, "floater": -0.9, "retour": -2.0}.get(quoi, -1.3)
 
 func _aller(p: String) -> void:
 	phase = p
@@ -75,7 +78,7 @@ func suivre(s: Surfeur, dt: float) -> Vector2:
 		"file":
 			var place := h > 0.45 or figure in ["retour", "rebond"]      # partir d'en haut, pour avoir où descendre
 			if (f.a < loin and place) or (_t > 4.0 and (figure == "rebond" or f.a < -0.7)):
-				_aller("reviens" if figure in ["retour", "rebond"] else "descend")
+				_aller("reviens" if figure in ["retour", "rebond"] else ("flechis" if figure == "pompe" else "descend"))
 			return Vector2(1, tenir)
 		"descend":
 			if h < 0.3 or _t > 2.5:
@@ -105,6 +108,15 @@ func suivre(s: Surfeur, dt: float) -> Vector2:
 			elif _t > 1.2:
 				_aller("file")
 			return Vector2(0.1, 1.0)
+		"flechis":
+			if _t > 0.42:
+				_aller("redresse")
+			return Vector2(0.8, -0.6)
+		"redresse":
+			if _t > 0.42:
+				essais += 1
+				_aller("flechis")
+			return Vector2(0.8, 0.6)
 		"tourne":
 			if s.tour > tour_fini or s.vol <= 0.0:
 				_aller("vole")
@@ -166,7 +178,12 @@ func piloter(s: Surfeur) -> void:
 		return
 	s.commande = suivre(s, 1.0 / 60.0)
 
+static func nom(quoi: String) -> String:
+	return "Pomper" if quoi == "pompe" else Figures.NOMS[quoi]
+
 func reussie(s: Surfeur) -> Dictionary:
+	if figure == "pompe":
+		return {"qualite": 1.0} if s.pompes >= 3 else {}
 	for x in s.figures.faites:
 		if x.genre == figure:
 			return x
@@ -210,6 +227,8 @@ func diagnostic(s: Surfeur) -> String:
 			return "Trop lent : passe du haut au bas d'un seul coup" if _lent else "Prends plus de vitesse en bas avant de monter"
 		"retour":
 			return "Garde le pouce en arrière jusqu'à faire demi-tour" if _recul > -0.8 else "File plus loin devant avant de revenir"
+	if figure == "pompe":
+		return "Presque : continue, du bas vers le haut, une fois par seconde" if s.pompes > 0 else "Garde le pouce vers l'avant, et passe franchement du bas vers le haut"
 	if figure.begins_with("aerien"):
 		if _vole <= 0.0:
 			return "Prends plus de vitesse en bas" if _haut > 0.7 else "Garde le pouce tout en haut, droit, jusqu'à décoller"

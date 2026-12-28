@@ -168,12 +168,12 @@ func _ready() -> void:
 	journee.retour_plage.connect(_a_la_plage)
 	ecole = Ecole.new(vue_vague, pouce)
 	add_child(ecole)
-	journee.apprendre.connect(func() -> void:
+	journee.apprendre.connect(func(lecon: String) -> void:
 		_finir_tache()
 		vue_vague.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		sens = 1.0
 		ecran_face.flip_h = false
-		ecole.ouvrir())
+		ecole.ouvrir(lecon))
 	ecole.quitter.connect(func() -> void:
 		ecole.visible = false
 		journee.revenir())

@@ -49,6 +49,7 @@ var _tour_v := 0.0           # vitesse de rotation (rad/s)
 var _nez := Vector3.BACK     # cap de la planche en l'air, à plat
 var peut_pomper := true      # non pendant les leçons : un seul geste à la fois
 var _jambes := 0.0           # pompage : −1 fléchies en bas, 1 tendues
+var pompes := 0              # poussées des jambes réussies sur cette vague
 var _flechi := false
 var _pousse_s := 0.0         # temps de poussée des jambes encore à venir
 var _pompe_s := 9.0          # temps depuis la dernière poussée
@@ -93,6 +94,7 @@ func recommencer(depuis: float) -> void:
 	_droit_s = 0.0
 	_jambes = 0.0
 	_flechi = false
+	pompes = 0
 	_pousse_s = 0.0
 	_pompe_s = 9.0
 	_pose = 9.0
@@ -484,6 +486,7 @@ func _pomper(rl: float, dt: float) -> Vector3:
 			_pousse_s = o.duree_s
 	if _pousse_s <= 0.0 or not peut_pomper or etat != DEBOUT or mousse > 0.2 or vague.a < o.age or vague.v_en(z + 2.0) < v.z * o.besoin or tu.y < o.pente:
 		return Vector3.ZERO
+	pompes += int(_pousse_s >= o.duree_s)             # comptée une fois, quand elle sert vraiment
 	return tl * maxf(cap.dot(tl), 0.0) * o.travail / (o.duree_s * maxf(rl, 3.0))      # le long de la vague, pas vers la crête
 
 ## Ride fini : il ralentit et la vague passe sous lui.
