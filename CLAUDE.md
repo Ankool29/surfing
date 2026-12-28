@@ -53,7 +53,7 @@ Godot 4.8 (vérifiée le 2026-12-15), GDScript, rendu Mobile, paysage, étiremen
 - `tools/banc_houle.gd` : banc d'essai chiffré sans écran. `tools/capture.gd` : captures (xvfb-run, `--rendering-method gl_compatibility`).
 
 ## Ailleurs
-- `docs/CONCEPTION.md` : décisions de conception et physique retenue. `docs/ETAPEx.md` : cahiers d'étape (lire seulement le dernier). `docs/A_CORRIGER.md` : défauts connus.
+- `docs/CONCEPTION.md` : décisions de conception et physique retenue. `docs/ETAPEx.md` : cahiers d'étape (lire seulement celui en cours : le statut est en tête). `docs/A_CORRIGER.md` : défauts connus.
 
 ## Vérification
 `timeout 180 godot --headless --import --path . < /dev/null` puis `timeout 120 godot --headless --path . -s res://tools/verif.gd < /dev/null` (binaire `Godot_v4.8-stable_linux.x86_64`). La même vérification tourne sur GitHub Actions à chaque push.

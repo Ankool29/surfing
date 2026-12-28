@@ -1,6 +1,6 @@
 # Étape 13 — Les spots du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — les huit régions et vingt-neuf spots sont dans le jeu, à confirmer sur le téléphone ; tous les décors sont en jeu ; reste à confirmer les décors sur le téléphone
+Statut : Terminée (2026-12-28) — confirmée par le joueur sur son téléphone : huit régions, vingt-neuf spots, difficulté du jour, décors
 
 ## Objectif
 Partir surfer ailleurs qu'en Finistère : des spots connus, sur leurs vrais fonds, du plus facile au plus dangereux.
