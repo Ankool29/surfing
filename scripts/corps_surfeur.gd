@@ -24,6 +24,7 @@ var _jet := 0.0
 var _squelette := Skeleton3D.new()
 var _os: Array = []         # [nom, articulation de départ, d'arrivée], dans l'ordre du fichier
 var _axe := Vector3.UP
+var _tord := 0.0             # 1 : en plein dérapage
 var _leve := 0.0            # 0 couché, 1 debout
 var _p_chute := Vector3.ZERO
 var _v_chute := Vector3.ZERO
@@ -166,11 +167,13 @@ func _plier(a: Vector3, b: Vector3, l1: float, l2: float, cote: Vector3) -> Vect
 
 func actualiser(delta: float) -> void:
 	var s := surfeur
+	_tord = move_toward(_tord, 1.0 if s.glisse > 0.0 else 0.0, delta * (9.0 if s.glisse > 0.0 else 4.0))
 	_temps += delta
 	var avant := s.cap
 	# Planche inclinée sur le rail dans les virages.
 	var droite := avant.cross(s.n).normalized()
 	var roulis := clampf(s.virage / 26.0, -0.65, 0.65) if s.etat == Surfeur.DEBOUT else 0.0
+	roulis = lerpf(roulis, -0.30 * signf(s.v.dot(droite)), _tord)      # dérapage : le rail du dessous se lève
 	var haut := s.n.rotated(avant, roulis)
 	droite = avant.cross(haut).normalized()
 	var o := s.p + s.n * 0.05
@@ -189,7 +192,7 @@ func actualiser(delta: float) -> void:
 		appui = s.n.slerp(appui, 0.75 / ecart)
 	_axe = _axe.slerp(_redresse(appui, 0.5), 1.0 - exp(-9.0 * delta)).normalized()
 	_leve = move_toward(_leve, 1.0 if s.etat == Surfeur.DEBOUT else 0.0, delta / 0.38)
-	var debout := _debout(o, avant, droite, haut, s.baisse)
+	var debout := _debout(o, avant, droite, haut, lerpf(s.baisse, 0.72, _tord))
 	var j := debout
 	if _leve < 1.0:
 		var couche := _couche(o, avant, droite, haut)
@@ -202,8 +205,13 @@ func actualiser(delta: float) -> void:
 		m.set_shader_parameter("ombre", 1.0 if s.dans_tube else 0.0)
 
 	var fort := minf(absf(s.virage), 30.0)
+	if s.appui_mousse:
+		fort = maxf(fort, 22.0)
+	fort = lerpf(fort, 26.0, _tord)
 	gerbe.emitting = s.etat == Surfeur.DEBOUT and fort > 10.5 and s.v.length() > 2.0
 	var cote := -1.0 if s.virage > 0.0 else 1.0
+	if s.glisse > 0.0:
+		cote = signf(s.v.dot(droite))        # la planche en travers pousse l'eau devant elle
 	if cote != _cote and _jet < 0.02:
 		_cote = cote              # l'eau s'éteint d'un côté avant de partir de l'autre
 	var vise := smoothstep(6.0, 17.0, fort) if cote == _cote and s.etat == Surfeur.DEBOUT and s.v.length() > 2.0 else 0.0
@@ -254,7 +262,7 @@ func _carrure(j: Dictionary) -> void:
 func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse: float) -> Dictionary:
 	var j := {}
 	var souffle := 0.012 * sin(_temps * 3.2)
-	var ouvert := clampf(surfeur.virage / 24.0, -1.0, 1.0)
+	var ouvert := lerpf(clampf(surfeur.virage / 24.0, -1.0, 1.0), -1.0, _tord)      # dérapage : épaules et regard déjà vers la sortie
 	# Appuis plus larges que les hanches, pieds en travers ; le bassin recule quand on se baisse.
 	j.pied_av = o + avant * 0.34 + haut * 0.105 - droite * 0.03
 	j.pied_ar = o - avant * 0.44 + haut * 0.105 - droite * 0.03

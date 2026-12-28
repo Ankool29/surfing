@@ -35,6 +35,12 @@ var vent := Vector2.ZERO     # vent du spot (m/s) : x vers la plage, y le long d
 var commande := Vector2.ZERO # x : vers l'avant, y : vers la crête (−1..1)
 var equilibre := 1.0         # 1 : stable ; la mousse et la lèvre l'entament, à 0 on tombe
 var mousse := 0.0            # 0 : eau lisse, 1 : en plein dans la mousse
+var glisse := 0.0            # dérapage : temps passé ailerons décrochés, 0 sinon
+var travers := 0.0           # angle entre la planche et sa trajectoire dans l'eau (degrés)
+var rebond := 0.0            # élan reçu de la mousse au bout d'un retour (m/s)
+var _haut_s := 9.0           # temps depuis que le pouce était en haut
+var _retour_s := 9.0         # temps depuis qu'il revenait vers la cassure
+var appui_mousse := false   # le rail est présenté à la mousse
 var _surplomb := 0.0
 var _passif := 0.0           # temps passé sans monter ni descendre
 var _reste := 0.0
@@ -61,6 +67,12 @@ func recommencer(depuis: float) -> void:
 	figures.recommencer()
 	equilibre = 1.0
 	mousse = 0.0
+	glisse = 0.0
+	travers = 0.0
+	rebond = 0.0
+	_haut_s = 9.0
+	_retour_s = 9.0
+	appui_mousse = false
 	_surplomb = 0.0
 	_passif = 0.0
 	virage = 0.0
@@ -171,16 +183,25 @@ func _glisser(dt: float) -> void:
 	else:
 		k = fs.trainee_couche
 	cap = (cap - n * cap.dot(n)).normalized()
-	var ecart := cap.signed_angle_to(but, n)
-	cap = cap.rotated(n, clampf(ecart, -fs.rotation * dt, fs.rotation * dt))
+	var chasse := _deraper(r, dt)
+	if chasse:
+		cap = cap.rotated(n, fs.derapage.rotation * dt)      # de la montée vers l'épaule, puis le bas, puis l'arrière
+		frein = 0.0
+		coupe = 0.0
+	else:
+		var ecart := cap.signed_angle_to(but, n)
+		cap = cap.rotated(n, clampf(ecart, -fs.rotation * dt, fs.rotation * dt))
 	var rl := r.dot(cap)
 	var rt := r - cap * rl
 	var f: Vector3 = pes - cap * signf(rl) * (fs.trainee_fixe + k * (1.0 + frein) * rl * rl + frein)
 	var prise: float = lerpf(1.0, fs.prise_retour, coupe) * (1.0 - fs.mousse.derape * mousse)      # eau pleine d'air : le rail tient moins
+	if chasse:
+		prise *= fs.derapage.prise
 	var rail: Vector3 = -rt * minf(fs.accroche * prise, fs.accroche_max * prise / maxf(rt.length(), 0.01))
 	f += rail
 	if etat == RAME:
 		f += cap * fs.rame_poussee * maxf(1.0 - rl / fs.rame_vitesse, 0.0)
+	f += _rebondir(dt)
 	# Vent : poussée de l'air, comptée en écart avec un air calme (déjà compris dans la traînée).
 	var sol := v + Vector3(vague.c, 0, 0)
 	var air := Vector3(vent.x, 0, vent.y) - sol
@@ -199,6 +220,42 @@ func _glisser(dt: float) -> void:
 		v_max = maxf(v_max, vitesse_sol())
 		figures.suivre(self, dt)
 	_regles(dt)
+
+## Dérapage : en haut de la face, le pouce passé d'un coup du haut vers le bas-arrière décroche les ailerons.
+## L'arrière chasse tant qu'on le garde là ; relâché à temps, le rail reprend.
+func _deraper(r: Vector3, dt: float) -> bool:
+	var d: Dictionary = fs.derapage
+	if etat != DEBOUT:
+		return false
+	travers = rad_to_deg(cap.angle_to(r)) if r.length() > 0.5 else 0.0
+	_haut_s = 0.0 if commande.y > d.haut_pouce else _haut_s + dt
+	var renverse: bool = commande.y < -d.bas_pouce and commande.x < -d.bas_pouce
+	if glisse > 0.0:
+		if renverse and travers > d.angle_chute:
+			_fin(CHUTE, "La planche est partie en travers")
+			return false
+		glisse = glisse + dt if renverse else 0.0
+	elif renverse and _haut_s < d.coup_sec_s and p.y > d.hauteur * vague._h and r.length() > d.vitesse and mousse < 0.2 and not dans_tube and t_ride > 1.0:
+		glisse = dt
+	return glisse > 0.0
+
+## La mousse avance le long de la crête : au bout d'un retour, le rail présenté (pouce en haut), elle renvoie vers l'épaule.
+func _rebondir(dt: float) -> Vector3:
+	var b: Dictionary = fs.rebond
+	_retour_s = 0.0 if v.z < -b.recul and commande.x < -b.pouce and glisse <= 0.0 else _retour_s + dt
+	appui_mousse = false
+	if etat != DEBOUT or t_ride < 1.0 or _retour_s > b.duree_s or commande.y < b.pouce or vague.a < b.age:
+		if _retour_s > b.oubli_s:
+			rebond = 0.0
+		return Vector3.ZERO
+	vague.viser(z - b.nez_m)                   # c'est le nez de la planche qui la touche, puis les pieds
+	var blanc := vague.ecume(u)
+	vague.viser(z)
+	var contact := smoothstep(b.ecume[0], b.ecume[1], maxf(blanc, vague.ecume(u)))
+	appui_mousse = contact > 0.05
+	var pousse: float = b.poussee * contact * maxf(vague.v_en(z) + b.elan - v.z, 0.0)
+	rebond += pousse * dt
+	return tl * pousse
 
 ## Ride fini : il ralentit et la vague passe sous lui.
 func _deriver(dt: float) -> void:
@@ -265,7 +322,7 @@ func _regles(dt: float) -> void:
 			for j in 3:
 				touche = touche or q.distance_to(p + axe * taille * (0.4 + 0.3 * j)) < fs.marge_levre
 		if touche:
-			equilibre -= dt * force / lerpf(fs.mousse.levre_s, fs.mousse.levre_tard_s, smoothstep(1.0, 1.8, a))
+			equilibre -= dt * force * (fs.rebond.fuite if appui_mousse else 1.0) / lerpf(fs.mousse.levre_s, fs.mousse.levre_tard_s, smoothstep(1.0, 1.8, a))
 			if equilibre <= 0.0:
 				_fin(CHUTE, "La lèvre t'est tombée dessus")
 				return
@@ -278,6 +335,8 @@ func _regles(dt: float) -> void:
 	# Filer vers l'épaule aide à tenir ; rester sans rien faire, non. Hors de la mousse, on se rétablit, sauf dans le tube.
 	var repos: float = 0.0 if dans_tube else 1.0 / fs.mousse.retour_s
 	var fuite: float = 1.0 - fs.mousse.fuite * clampf(commande.x, 0.0, 1.0)
+	if appui_mousse:
+		fuite *= fs.rebond.fuite
 	equilibre += dt * (-mousse * force * fuite / fs.mousse.tenue_s if mousse > 0.2 else repos)
 	equilibre = minf(equilibre, 1.0)
 	if equilibre <= 0.0:

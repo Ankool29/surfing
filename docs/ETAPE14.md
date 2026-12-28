@@ -1,6 +1,6 @@
 # Étape 14 — Nouvelles figures : rebond, floater, dérapage, aérien
 
-Statut : À valider (2026-12-28) — aucun code avant la validation du joueur
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 : rebond et dérapage
 
 ## Objectif
 Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce, toujours reconnues d'après ce que la planche fait vraiment.
@@ -17,7 +17,7 @@ Quatre figures de plus, et une version 360 de l'aérien. Toujours un seul pouce,
 |---|---|---|---|---|
 | **Rebond** | un retour, puis pouce en haut au contact de la mousse | la mousse, qui avance avec la vague, repousse la planche vers l'épaule | on arrive trop lent ou trop bas : on reste dans la mousse | 130 (retour compris) |
 | **Floater** | monter de biais sur une partie qui casse, pouce vers l'avant | la planche glisse sur la lèvre ou la mousse, presque sans poids, puis redescend avec elle | trop lent : enfoncé ; trop vertical : on passe derrière la vague | 110 |
-| **Dérapage** | en haut de la face, pouce renversé d'un coup sec | les ailerons décrochent, l'arrière chasse, puis le rail reprend | la planche se met en travers sans reprendre : chute | 120 |
+| **Dérapage** | en haut de la face, pouce passé d'un coup du haut vers le bas-arrière, puis relâché | les ailerons décrochent, l'arrière chasse, puis le rail reprend | la planche se met en travers sans reprendre : chute | 120 |
 | **Aérien** | virage en bas, puis pouce tout en haut jusqu'à la crête | on quitte la vague par-dessus la crête et on retombe sur la face | réception de travers, trop à plat devant la vague, ou derrière elle | 200 |
 | **Aérien 360** | en l'air, pouce vers l'arrière et le garder | un tour complet avant de retomber | tour pas fini à la réception | 320 |
 
@@ -59,6 +59,12 @@ L'aide qui fait redescendre en haut de la vague reste active par défaut. Elle s
 1. Rebond et dérapage → essai sur le téléphone.
 2. Floater → essai.
 3. Aérien, puis 360. Une planche d'images du vol envoyée avant d'entrer dans le jeu → essai.
+
+## Essai 1 (2026-12-28) : rebond et dérapage
+- **Dérapage** : la planche tourne tant que le pouce reste en bas-arrière. Relâcher vers l'avant avant 135° de travers rend l'accroche ; au-delà, chute. Impossible dans le tube. Il remplace le virage en haut dans les points.
+- **Rebond** : revenir pouce en arrière, puis pouce tout en haut quand le nez touche la mousse. Aller plus profond rapporte un peu plus, mais fait tomber plus souvent. Il remplace le retour dans les points.
+- Pilote d'essai, vingt vagues (`tools/banc_figures.gd`) : dérapage reconnu 35 fois pour 41 tentatives, rebond 53 pour 74 ; jamais comptés deux fois. Les scores des pilotes « tout droit » et « figures » n'ont pas bougé d'un point.
+- Réglages : `derapage` et `rebond` dans `data/surfeur.json`.
 
 ## Hors étape
 Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), écran d'apprentissage (étape 15), circuit et tournois (étape 15).

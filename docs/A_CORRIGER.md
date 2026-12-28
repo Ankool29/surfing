@@ -48,3 +48,5 @@
 - Teahupo'o est « Expert » tous les jours, Le Dossen et Cowell's « Débutant » tous les jours : leurs bornes de houle varient peu.
 - Décors : coût sur téléphone non mesuré (130 pins dans les Landes, à baisser dans `data/plage.json` si besoin) ; environ un dixième de seconde d'arrêt en arrivant la première fois sur une plage d'une autre région.
 - Mavericks et Ocean Beach ont les mêmes palmiers que Malibu, alors que le nord de la Californie en a peu.
+- Rebond : sur une vague creuse, la mousse passe devant la caméra au moment du contact et cache un peu le surfeur.
+- Figures : le retour simple est reconnu environ deux fois sur trois avec le pilote (déjà le cas avant l'étape 14).

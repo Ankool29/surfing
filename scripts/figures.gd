@@ -4,7 +4,7 @@
 class_name Figures
 extends RefCounted
 
-const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour"}
+const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour", "derapage": "Dérapage", "rebond": "Rebond"}
 
 var f: Dictionary
 var faites: Array[Dictionary] = []   # genre, qualite (0 à 1), points
@@ -14,6 +14,8 @@ var _pointe := 0.0           # pente la plus forte de la trajectoire dans ce sen
 var _v_max := 0.0            # vitesse la plus forte dans ce sens
 var _virage := {}            # virage en cours de vérification
 var _retour := {}            # retour en cours
+var _tape := {}              # rebond en cours
+var _glisse := {}            # dérapage en cours, puis à tenir
 var _recul := 0.0            # secondes passées à repartir vers la cassure
 var _loin := 0.0             # vitesse vers l'épaule juste avant
 var _t_bas := -10.0          # fin du dernier virage en bas
@@ -29,6 +31,8 @@ func recommencer() -> void:
 	_v_max = 0.0
 	_virage = {}
 	_retour = {}
+	_glisse = {}
+	_tape = {}
 	_recul = 0.0
 	_loin = 0.0
 	_t_bas = -10.0
@@ -68,6 +72,37 @@ func suivre(s: Surfeur, dt: float) -> void:
 		_virage.a = maxf(_virage.a, a)
 		if _t - _virage.t > f.tenue_s:
 			_clore_virage()
+	# Dérapage : il remplace le virage en haut ; il compte quand le rail a repris.
+	if s.glisse > 0.0:
+		if _glisse.is_empty():
+			_glisse = {"angle": 0.0, "v": _v_max, "a": a, "t": _t}
+		_glisse.angle = maxf(_glisse.angle, s.travers)
+		_glisse.t = _t
+		_virage = {}
+		_recul = 0.0
+	elif not _glisse.is_empty():
+		_virage = {}
+		_recul = 0.0
+		if _t - _glisse.t > f.tenue_s:
+			if _glisse.angle > f.derapage_angle:
+				_gagner("derapage", smoothstep(0.2, 1.0, _glisse.angle / f.derapage_ref) * clampf(_glisse.v / f.v_ref, 0.0, 1.0) * lerpf(0.35, 1.0, smoothstep(f.place_loin, f.place_pres, _glisse.a)))
+			_glisse = {}
+	# Rebond : la mousse l'a renvoyé ; il remplace le retour qui y a mené.
+	if s.rebond <= 0.0:
+		_tape = {}
+	elif s.rebond > f.rebond_elan:
+		if _tape.is_empty():
+			_tape = {"v": _v_max, "t": -1.0, "compte": false}
+		if vz < f.reprise_v or s.mousse > 0.5:
+			_tape.t = -1.0
+		elif _tape.t < 0.0:
+			_tape.t = _t
+		if not _tape.compte:
+			_retour = {}
+			_recul = 0.0
+			if _tape.t >= 0.0 and _t - _tape.t > f.tenue_s:
+				_tape.compte = true
+				_gagner("rebond", clampf(_tape.v / f.v_ref, 0.0, 1.0) * lerpf(0.5, 1.0, smoothstep(f.rebond_elan, f.rebond_ref, s.rebond)))
 	# Retour : il repart vers la cassure depuis l'épaule, puis reprend sa route.
 	_loin = maxf(_loin * (1.0 - 0.4 * dt), vz)
 	_recul = _recul + dt if vz < -f.retour_v else 0.0

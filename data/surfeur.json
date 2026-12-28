@@ -33,12 +33,15 @@
 	"plonge_age": 0.5,
 	"epaule_loin": -1.7,
 	"epaule_pres": -1.0,
+	"derapage": {"haut_pouce": 0.4, "bas_pouce": 0.3, "coup_sec_s": 0.28, "hauteur": 0.5, "vitesse": 4.0, "rotation": 6.5, "prise": 0.15, "angle_chute": 135.0},
+	"rebond": {"recul": 0.3, "duree_s": 1.2, "oubli_s": 2.5, "pouce": 0.5, "age": 0.0, "ecume": [0.1, 0.5], "nez_m": 1.6, "poussee": 5.0, "elan": 3.0, "fuite": 0.4},
 	"figures": {
 		"debut_s": 1.0, "seuil_v": 0.9, "vz_mini": 3.0, "tenue_s": 0.5, "qualite_mini": 0.2,
 		"angle_bas": 50.0, "haut_bas": 0.45, "angle_haut": 60.0, "haut_haut": 0.45, "angle_ref": 95.0,
 		"place_loin": -3.0, "place_pres": -0.8, "v_ref": 10.0,
 		"retour_v": 0.5, "retour_s": 0.2, "retour_age": -1.0, "retour_elan": 2.0, "reprise_v": 1.0, "retour_loin": -2.0, "retour_pres": -0.6,
-		"points": {"bas": 25.0, "haut": 70.0, "retour": 100.0},
+		"derapage_angle": 45.0, "derapage_ref": 110.0, "rebond_elan": 1.5, "rebond_ref": 5.0,
+		"points": {"bas": 25.0, "haut": 70.0, "retour": 100.0, "derapage": 120.0, "rebond": 130.0},
 		"repetition": [1.0, 0.6, 0.35, 0.2],
 		"elan_s": 2.0, "elan": 1.3
 	},
