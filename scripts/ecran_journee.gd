@@ -164,6 +164,7 @@ func nouvelle_journee() -> void:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	Ambiance.decor = randi() % 4
+	Ambiance.tropiques = region != "finistere"
 	Ambiance.appliquer(jour.ambiance)
 	carte.regler(jour)
 	_b_region.text = "Partir à Oahu ›" if region == "finistere" else "‹ Finistère"

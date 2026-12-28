@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/ciel.gdshaderinc"
 #include "res://shaders/plage_champ.gdshaderinc"
+uniform float tropique = 0.0;         // 1 : sable jusqu'aux cocotiers, végétation vive
 uniform vec2 boite = vec2(-300.0, 60.0);
 varying vec3 v_pos;
 // Vrai spot : relief relevé, au-dessus de la mer du jour (Cote.relief). Il déborde largement de la grille des vagues.
@@ -25,6 +26,7 @@ float solide(vec2 m) {
 float dune(vec2 v) {
 	float n = textureLod(eau, v.yx * vec2(0.009, 0.012), 0.0).a - 0.5;
 	float crete = mix(7.5, 14.0, smoothstep(0.35, 0.65, textureLod(eau, vec2(v.y * 0.0035 + 0.2, 0.71), 0.0).a));
+	crete *= 1.0 - 0.62 * tropique;
 	return 1.6 * smoothstep(-1.0, 30.0, v.x) - 0.6 * smoothstep(3.0, -12.0, v.x)
 		+ smoothstep(27.0 + n * 7.0, 50.0 + n * 6.0, v.x) * crete
 		+ smoothstep(24.0, 40.0, v.x) * (textureLod(eau, v.yx * 0.021, 0.0).a - 0.5) * 2.6
@@ -97,10 +99,19 @@ void fragment() {
 		float large = texture(eau, v.yx * 0.011 + 0.2).a;
 		vec3 lande = mix(a_roche_ombre, a_roche_jour * vec3(0.72, 0.88, 0.60), clamp(0.25 + 0.6 * lum + (t2.a - 0.5) * 0.7, 0.0, 1.0));
 		lande = mix(lande, a_roche_ombre * vec3(0.9, 1.25, 0.95), smoothstep(0.54, 0.62, large * 0.6 + t.a * 0.4) * 0.7);
+		if (tropique > 0.5) {          // liserons et arbustes, sable clair entre les touffes
+			lande = mix(a_roche_ombre * vec3(0.62, 1.12, 0.78), a_roche_jour * vec3(0.55, 0.98, 0.40), clamp(0.15 + 0.7 * lum + (t2.a - 0.5) * 1.3, 0.0, 1.0));
+			lande = mix(lande, a_roche_ombre * vec3(0.55, 0.95, 0.65), smoothstep(0.52, 0.60, large * 0.5 + t.a * 0.5) * 0.8);
+		}
 		sable = mix(sable, lande, herbe * 0.88 * (1.0 - 0.7 * smoothstep(0.46, 0.36, large)));
 	}
 	vec3 rocher = mix(a_roche_ombre, a_roche_jour, smoothstep(0.25, 0.95, lum));
 	rocher = mix(rocher, a_roche_jour * vec3(0.55, 0.80, 0.55), smoothstep(0.55, 0.75, t.a) * smoothstep(3.5, 6.0, v_pos.y) * 0.8);
+	if (tropique > 0.5) {              // les hauteurs sont couvertes d'arbres
+		float feuilles = texture(eau, v.yx * 0.055 + vec2(0.0, v_pos.y * 0.05)).a * 0.6 + texture(eau, v.yx * 0.19 + v_pos.y * 0.11).a * 0.4;
+		vec3 foret = mix(a_roche_ombre * vec3(0.55, 0.98, 0.68), a_roche_jour * vec3(0.55, 0.98, 0.40), smoothstep(0.40, 0.62, feuilles * 0.8 + lum * 0.22));
+		rocher = mix(rocher, foret, smoothstep(2.6, 4.2, v_pos.y));
+	}
 	vec3 col = en_mer ? rocher : sable;
 	// Sable mouillé : il renvoie le ciel. La lame monte et descend au rythme des vagues.
 	float lame = 5.0 + 4.0 * sin(TAU * temps / periode + v.y * 0.02 + t.a * 3.0) + (textureLod(eau, vec2(v.y * 0.02, temps * 0.01), 0.0).a - 0.5) * 9.0;

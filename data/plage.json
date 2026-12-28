@@ -13,6 +13,7 @@
 	"ecart_m": 100.0,
 	"soleil": [-0.94, 0.085, -0.30],
 	"gouttes": 1600,
+	"palmiers": 60,
 	"herbes": 7500,
 	"surfeurs": 6
 }

@@ -5,6 +5,7 @@ extends RefCounted
 
 static var toutes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ambiances.json"))
 static var actuelle := "couchant"
+static var tropiques := false       # décor de la région : palmiers, récif, verts vifs
 static var decor := 0               # décor de la planche du jour
 static var _pixels: Array[ShaderMaterial] = []      # les passages en pixel art à repeindre
 
@@ -45,4 +46,9 @@ static func palette() -> PackedVector3Array:
 	for ligne in FileAccess.get_file_as_string("res://data/palettes/%s.txt" % actuelle).split("\n", false):
 		var c := Color.html(ligne)
 		couleurs.append(Vector3(c.r, c.g, c.b))
+	if tropiques:                          # les palettes d'origine n'ont pas de vert végétal
+		for t: Array in [["roche_jour", Vector3(0.55, 0.98, 0.40), [1.22, 1.0, 0.78]], ["roche_ombre", Vector3(0.62, 1.12, 0.78), [1.25, 0.95, 0.7]], ["roche_jour", Vector3(0.95, 0.90, 0.82), [0.95, 0.7]], ["sable_jour", Vector3(0.80, 0.62, 0.35), [1.0]]]:
+			var b := couleur(t[0])
+			for f: float in t[2]:
+				couleurs.append(Vector3(b.r, b.g, b.b) * t[1] * f)
 	return couleurs

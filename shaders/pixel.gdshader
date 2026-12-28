@@ -3,7 +3,7 @@ shader_type canvas_item;
 uniform vec2 taille = vec2(520.0, 240.0);
 uniform float tramage = 0.05;
 uniform float palette_force : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 palette[64];
+uniform vec3 palette[80];
 uniform int n_palette = 0;
 global uniform float a_pluie;
 global uniform vec3 a_mousse_mi;

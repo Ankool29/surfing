@@ -14,6 +14,9 @@ var ligne := PackedFloat32Array()   # par rangée : phase, place, hauteur, creux
 var periode := 12.0
 var serie := Series.unie()          # taille de chaque vague, dans l'ordre d'arrivée
 var _embruns: MeshInstance3D
+var _herbe: MeshInstance3D
+var _palmiers: MeshInstance3D
+var _creux_dune := 1.0       # la plage tropicale est plus plate
 var temps := 0.0
 var pos := Vector2.ZERO      # où l'on est (x, z à l'écran ; 0 : le bord de l'eau, x > 0 : vers la dune)
 var cap := PI / 2.0          # radians : PI / 2 face au large, plus : vers la gauche
@@ -51,6 +54,7 @@ func _init(taille_ecran: Vector2) -> void:
 	terre.subdivide_depth = 140
 	_ajouter(terre, "res://shaders/plage_terre.gdshader")
 	_ajouter(_herbes(int(fp.herbes)), "res://shaders/plage_herbe.gdshader")
+	_herbe = get_child(-1)
 	_ajouter(VueVague._gouttes(int(fp.gouttes)), "res://shaders/plage_embruns.gdshader")
 	_embruns = get_child(-1)
 	_creer_vagues()
@@ -58,6 +62,9 @@ func _init(taille_ecran: Vector2) -> void:
 	boite.size = Vector3.ONE * 6000.0
 	_ajouter(boite, "res://shaders/ciel3d.gdshader")
 	ciel = get_child(-1)
+	_ajouter(null, "res://shaders/plage_palmiers.gdshader")
+	_palmiers = get_child(-1)
+	_palmiers.visible = false
 	var tex := ImageTexture.create_from_image(eau)
 	for m in mats:
 		m.set_shader_parameter("eau", tex)
@@ -143,7 +150,7 @@ func _ajouter(mesh: Mesh, shader: String) -> void:
 ## Relief sous nos pieds : même calcul que dune() dans plage_terre.gdshader.
 func _dune(x: float, z: float) -> float:
 	var n := _lis_bruit(z * 0.009, x * 0.012) - 0.5
-	var crete := lerpf(7.5, 14.0, smoothstep(0.35, 0.65, _lis_bruit(z * 0.0035 + 0.2, 0.71)))
+	var crete := lerpf(7.5, 14.0, smoothstep(0.35, 0.65, _lis_bruit(z * 0.0035 + 0.2, 0.71))) * _creux_dune
 	return 1.6 * smoothstep(-1.0, 30.0, x) - 0.6 * smoothstep(3.0, -12.0, x) \
 		+ smoothstep(27.0 + n * 7.0, 50.0 + n * 6.0, x) * crete \
 		+ smoothstep(24.0, 40.0, x) * (_lis_bruit(z * 0.021, x * 0.021) - 0.5) * 2.6 \
@@ -175,6 +182,52 @@ func _herbes(n: int) -> ArrayMesh:
 		for v in [Vector3(-0.022, 0, 0), Vector3(0.022, 0, 0), Vector3(0, l, 1)]:
 			st.set_uv(Vector2(0, v.z))
 			st.add_vertex(p + Vector3(0, v.y, v.x))
+	return st.commit()
+
+## Des cocotiers par bouquets, penchés vers la mer. UV : le long, en travers ; couleur : palme ou tronc, hasard, hauteur dans l'arbre.
+func _cocotiers(n: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var touffe := (i / 3) * 3
+		var z := lerpf(-165.0, 165.0, (touffe + 1.5) / n) + r.randfn(0.0, 5.0)
+		var pied := Vector3(r.randf_range(29.0, 50.0), 0.0, z)
+		pied.y = _dune(pied.x, pied.z) - 0.3
+		var haut := r.randf_range(8.0, 14.0)
+		var penche := Vector3(-r.randf_range(1.0, 5.5), haut, r.randfn(0.0, 1.8))
+		var axe := func(t: float) -> Vector3: return pied + Vector3(penche.x * t * t, penche.y * t, penche.z * t * t)
+		for k in 7:
+			for c in 5:
+				var coins := []
+				for q: Array in [[k, c], [k + 1, c], [k + 1, c + 1], [k, c], [k + 1, c + 1], [k, c + 1]]:
+					var t: float = q[0] / 7.0
+					var a: float = q[1] * TAU / 5.0
+					var nor := Vector3(cos(a), 0.0, sin(a))
+					st.set_color(Color(0.0, i / float(n), t))
+					st.set_uv(Vector2(t, a))
+					st.set_normal(nor)
+					st.add_vertex(axe.call(t) + nor * (lerpf(0.26, 0.13, t) + 0.16 * exp(-t * 14.0)))
+		var tete: Vector3 = axe.call(1.0)
+		var palmes := r.randi_range(11, 14)
+		for p in palmes:
+			var az := p * TAU / palmes * 2.4 + r.randf_range(-0.25, 0.25)
+			var leve := r.randf_range(-0.35, 0.95)
+			var longueur := r.randf_range(3.0, 4.4)
+			var dir := Vector3(cos(az), 0.0, sin(az))
+			var cote := Vector3(-dir.z, 0.0, dir.x)
+			var hasard := r.randf() * (0.85 if leve > -0.1 else 1.0)
+			var nerf := func(t: float) -> Vector3: return tete + dir * longueur * (t * (1.0 - 0.22 * t)) + Vector3.UP * longueur * (leve * t * 0.8 - 0.75 * t * t)
+			for k in 6:
+				for s: float in [-1.0, 1.0]:
+					for q: Array in [[k, 0.0], [k + 1, 0.0], [k + 1, s], [k, 0.0], [k + 1, s], [k, s]]:
+						var t: float = q[0] / 6.0
+						var w: float = q[1]
+						st.set_color(Color(1.0, hasard, 1.0))
+						st.set_uv(Vector2(t, w))
+						st.set_normal((Vector3.UP + cote * w * 0.7 - dir * 0.3).normalized())
+						st.add_vertex(nerf.call(t) + cote * w * 0.62 - Vector3.UP * absf(w) * 0.34)
 	return st.commit()
 
 ## Les champs d'un spot, prolongés jusqu'au rivage, pour deux petites textures (peut tourner en tâche de fond).
@@ -320,6 +373,14 @@ static func _recul_terre(spot: SpotSim, rivage: float) -> float:
 func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie()) -> void:
 	serie = tailles
 	_spot = spot
+	var trop := Ambiance.tropiques
+	_creux_dune = 0.38 if trop else 1.0
+	_herbe.visible = not trop
+	_palmiers.visible = trop
+	if trop and _palmiers.mesh == null:
+		_palmiers.mesh = _cocotiers(int(fp.palmiers))
+	for m in mats:
+		m.set_shader_parameter("tropique", float(trop))
 	ligne = c[6] if c[6] is PackedFloat32Array else (c[6] as PackedByteArray).to_float32_array()
 	periode = spot.sim.T
 	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))
