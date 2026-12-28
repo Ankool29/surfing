@@ -16,7 +16,10 @@ var serie := Series.unie()          # taille de chaque vague, dans l'ordre d'arr
 var _embruns: MeshInstance3D
 var _herbe: MeshInstance3D
 var _palmiers: MeshInstance3D
-var _creux_dune := 1.0       # la plage tropicale est plus plate
+var _pins: MeshInstance3D
+var _objets: MeshInstance3D  # ganivelles, poste de secours
+var _crete_dune := 1.0
+var _pays := -1
 var temps := 0.0
 var pos := Vector2.ZERO      # où l'on est (x, z à l'écran ; 0 : le bord de l'eau, x > 0 : vers la dune)
 var cap := PI / 2.0          # radians : PI / 2 face au large, plus : vers la gauche
@@ -53,7 +56,7 @@ func _init(taille_ecran: Vector2) -> void:
 	terre.subdivide_width = 250
 	terre.subdivide_depth = 140
 	_ajouter(terre, "res://shaders/plage_terre.gdshader")
-	_ajouter(_herbes(int(fp.herbes)), "res://shaders/plage_herbe.gdshader")
+	_ajouter(null, "res://shaders/plage_herbe.gdshader")
 	_herbe = get_child(-1)
 	_ajouter(VueVague._gouttes(int(fp.gouttes)), "res://shaders/plage_embruns.gdshader")
 	_embruns = get_child(-1)
@@ -64,7 +67,10 @@ func _init(taille_ecran: Vector2) -> void:
 	ciel = get_child(-1)
 	_ajouter(null, "res://shaders/plage_palmiers.gdshader")
 	_palmiers = get_child(-1)
-	_palmiers.visible = false
+	_ajouter(null, "res://shaders/plage_pins.gdshader")
+	_pins = get_child(-1)
+	_ajouter(null, "res://shaders/plage_objets.gdshader")
+	_objets = get_child(-1)
 	var tex := ImageTexture.create_from_image(eau)
 	for m in mats:
 		m.set_shader_parameter("eau", tex)
@@ -150,7 +156,7 @@ func _ajouter(mesh: Mesh, shader: String) -> void:
 ## Relief sous nos pieds : même calcul que dune() dans plage_terre.gdshader.
 func _dune(x: float, z: float) -> float:
 	var n := _lis_bruit(z * 0.009, x * 0.012) - 0.5
-	var crete := lerpf(7.5, 14.0, smoothstep(0.35, 0.65, _lis_bruit(z * 0.0035 + 0.2, 0.71))) * _creux_dune
+	var crete := lerpf(7.5, 14.0, smoothstep(0.35, 0.65, _lis_bruit(z * 0.0035 + 0.2, 0.71))) * _crete_dune
 	return 1.6 * smoothstep(-1.0, 30.0, x) - 0.6 * smoothstep(3.0, -12.0, x) \
 		+ smoothstep(27.0 + n * 7.0, 50.0 + n * 6.0, x) * crete \
 		+ smoothstep(24.0, 40.0, x) * (_lis_bruit(z * 0.021, x * 0.021) - 0.5) * 2.6 \
@@ -184,8 +190,120 @@ func _herbes(n: int) -> ArrayMesh:
 			st.add_vertex(p + Vector3(0, v.y, v.x))
 	return st.commit()
 
+## Le décor de la région : dune, plantes, ouvrages (« pays » dans data/plage.json).
+func _planter() -> void:
+	_pays = Ambiance.pays
+	var d: Dictionary = fp.pays[Ambiance.PAYS[_pays]]
+	_crete_dune = d.dune
+	for m in mats:
+		m.set_shader_parameter("pays", _pays)
+		m.set_shader_parameter("crete_dune", _crete_dune)
+	_herbe.mesh = _herbes(int(d.herbes)) if d.herbes > 0 else null
+	_palmiers.mesh = _cocotiers(int(d.palmiers), d.palmier) if d.palmiers > 0 else null
+	_pins.mesh = _pinede(int(d.pins)) if d.pins > 0 else null
+	_objets.mesh = _ganivelles() if _pays == Ambiance.LANDES else (_poste() if _pays == Ambiance.CALIFORNIE else null)
+
+## Des pins derrière la dune. Boules d'aiguilles : un carré chacune, tourné vers l'œil par le shader.
+func _pinede(n: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = 23
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var pied := Vector3(lerpf(64.0, 98.0, sqrt(r.randf())), 0.0, r.randf_range(-190.0, 190.0))
+		pied.y = _dune(pied.x, pied.z) - 0.4
+		var haut := r.randf_range(12.0, 19.0)
+		var penche := Vector3(r.randf_range(0.0, 3.5), haut, r.randfn(0.0, 1.0))        # couchés par le vent de mer
+		var axe := func(t: float) -> Vector3: return pied + Vector3(penche.x * t * t, penche.y * t, penche.z * t * t)
+		for k in 4:
+			for c in 5:
+				for q: Array in [[k, c], [k + 1, c], [k + 1, c + 1], [k, c], [k + 1, c + 1], [k, c + 1]]:
+					var t: float = q[0] / 4.0
+					var a: float = q[1] * TAU / 5.0
+					var nor := Vector3(cos(a), 0.0, sin(a))
+					st.set_color(Color(0.0, i / float(n), t))
+					st.set_uv(Vector2(t, a))
+					st.set_uv2(Vector2.ZERO)
+					st.set_normal(nor)
+					st.add_vertex(axe.call(t) + nor * lerpf(0.34, 0.12, t))
+		var tete: Vector3 = axe.call(1.0)
+		var ampleur := haut * r.randf_range(0.20, 0.27)
+		for b in 9:
+			var a := b * 2.4 + r.randf()
+			var e := sqrt(b / 9.0) * ampleur
+			var centre := tete + Vector3(cos(a) * e, r.randf_range(-0.6, 0.9) - e * 0.30, sin(a) * e)
+			var rayon := ampleur * r.randf_range(0.42, 0.62)
+			var hasard := r.randf()
+			for coin: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				st.set_color(Color(1.0, hasard, 1.0))
+				st.set_uv(coin * 1.3)
+				st.set_uv2(Vector2(rayon, 0.0))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(centre)
+	return st.commit()
+
+## Une boîte entre deux points, d'épaisseur e. genre : 0 bois, 0.5 peinture, 1 blanc.
+static func _poutre(st: SurfaceTool, a: Vector3, b: Vector3, e: Vector2, genre: float, usure := 0.6) -> void:
+	var y := (b - a).normalized()
+	var x := (Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3(1, 0, 0)).cross(y).normalized()
+	var z := x.cross(y)
+	st.set_color(Color(genre, usure, 0.0))
+	for f: Array in [[x, z, e.x, e.y], [-x, z, e.x, e.y], [z, x, e.y, e.x], [-z, x, e.y, e.x]]:
+		st.set_normal(f[0])
+		var c: Vector3 = f[0] * f[2] * 0.5
+		var l: Vector3 = f[1] * f[3] * 0.5
+		for p: Vector3 in [a + c - l, a + c + l, b + c + l, a + c - l, b + c + l, b + c - l]:
+			st.add_vertex(p)
+	for f: Array in [[a, -y], [b, y]]:
+		st.set_normal(f[1])
+		var u: Vector3 = x * e.x * 0.5
+		var v: Vector3 = z * e.y * 0.5
+		for p: Vector3 in [-u - v, u - v, u + v, -u - v, u + v, -u + v]:
+			st.add_vertex(f[0] + p)
+
+## Clôtures de lattes de châtaignier au pied de la dune : elles retiennent le sable.
+func _ganivelles() -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for bout: Vector2 in [Vector2(-150, -62), Vector2(-52, 34), Vector2(44, 150)]:       # des passages entre les morceaux
+		var z := bout.x
+		while z < bout.y:
+			var x := 33.0 + 2.2 * sin(z * 0.045)
+			var sol := _dune(x, z)
+			var gros := fmod(z - bout.x, 3.0) < 0.19
+			var h := r.randf_range(1.35, 1.55) if gros else r.randf_range(0.95, 1.2)
+			_poutre(st, Vector3(x, sol - 0.2, z), Vector3(x + r.randfn(0.0, 0.05), sol + h, z + r.randfn(0.0, 0.05)), Vector2(0.05, 0.13 if gros else 0.07), 0.0, r.randf())
+			z += 0.19
+	return st.commit()
+
+## Poste de secours : cabane peinte sur pilotis, rampe, toit débordant.
+func _poste() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z0: float in [-78.0, 62.0]:
+		var o := Vector3(24.0, 0.0, z0)
+		o.y = _dune(o.x, o.z)
+		for x: float in [-1.5, 1.5]:
+			for z: float in [-1.4, 1.4]:
+				_poutre(st, o + Vector3(x, -0.6, z), o + Vector3(x, 1.7, z), Vector2(0.18, 0.18), 0.0)
+			_poutre(st, o + Vector3(x, 0.0, -1.4), o + Vector3(x, 1.6, 1.4), Vector2(0.09, 0.09), 0.0)
+		_poutre(st, o + Vector3(-2.3, 1.75, 0), o + Vector3(2.0, 1.75, 0), Vector2(0.14, 3.8), 0.0, 0.9)
+		_poutre(st, o + Vector3(0.45, 1.82, 0), o + Vector3(0.45, 4.0, 0), Vector2(2.4, 2.7), 0.5)
+		_poutre(st, o + Vector3(-0.78, 2.75, 0), o + Vector3(-0.78, 3.55, 0), Vector2(0.10, 1.9), 0.0, 0.0)      # fenêtre vers la mer
+		_poutre(st, o + Vector3(-1.5, 4.0, 0), o + Vector3(2.2, 4.35, 0), Vector2(0.13, 3.5), 1.0)
+		for z: float in [-1.8, 1.8]:
+			_poutre(st, o + Vector3(-2.25, 2.7, z), o + Vector3(-0.8, 2.7, z), Vector2(0.08, 0.08), 1.0)
+		_poutre(st, o + Vector3(-2.25, 2.7, -1.8), o + Vector3(-2.25, 2.7, 1.8), Vector2(0.08, 0.08), 1.0)
+		for z: float in [-1.8, 0.0, 1.8]:
+			_poutre(st, o + Vector3(-2.25, 1.75, z), o + Vector3(-2.25, 2.7, z), Vector2(0.08, 0.08), 1.0)
+		_poutre(st, o + Vector3(-1.4, 1.7, 1.9), o + Vector3(-1.4, -0.1, 6.2), Vector2(0.10, 1.1), 0.0, 0.9)      # rampe
+	return st.commit()
+
 ## Des cocotiers par bouquets, penchés vers la mer. UV : le long, en travers ; couleur : palme ou tronc, hasard, hauteur dans l'arbre.
-func _cocotiers(n: int) -> ArrayMesh:
+## forme : hauteurs, penchant et longueur des palmes ; courtes et sur un grand tronc droit, ce sont des palmiers de Californie.
+func _cocotiers(n: int, forme: Dictionary) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = 11
 	var st := SurfaceTool.new()
@@ -193,10 +311,10 @@ func _cocotiers(n: int) -> ArrayMesh:
 	for i in n:
 		var touffe := (i / 3) * 3
 		var z := lerpf(-165.0, 165.0, (touffe + 1.5) / n) + r.randfn(0.0, 5.0)
-		var pied := Vector3(r.randf_range(29.0, 50.0), 0.0, z)
+		var pied := Vector3(r.randf_range(forme.place[0], forme.place[1]), 0.0, z)
 		pied.y = _dune(pied.x, pied.z) - 0.3
-		var haut := r.randf_range(8.0, 14.0)
-		var penche := Vector3(-r.randf_range(1.0, 5.5), haut, r.randfn(0.0, 1.8))
+		var haut := r.randf_range(forme.haut[0], forme.haut[1])
+		var penche := Vector3(-r.randf_range(1.0, 5.5) * forme.penche, haut, r.randfn(0.0, 1.8) * forme.penche)
 		var axe := func(t: float) -> Vector3: return pied + Vector3(penche.x * t * t, penche.y * t, penche.z * t * t)
 		for k in 7:
 			for c in 5:
@@ -214,7 +332,7 @@ func _cocotiers(n: int) -> ArrayMesh:
 		for p in palmes:
 			var az := p * TAU / palmes * 2.4 + r.randf_range(-0.25, 0.25)
 			var leve := r.randf_range(-0.35, 0.95)
-			var longueur := r.randf_range(3.0, 4.4)
+			var longueur := r.randf_range(forme.palmes[0], forme.palmes[1])
 			var dir := Vector3(cos(az), 0.0, sin(az))
 			var cote := Vector3(-dir.z, 0.0, dir.x)
 			var hasard := r.randf() * (0.85 if leve > -0.1 else 1.0)
@@ -373,14 +491,8 @@ static func _recul_terre(spot: SpotSim, rivage: float) -> float:
 func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie()) -> void:
 	serie = tailles
 	_spot = spot
-	var trop := Ambiance.tropiques
-	_creux_dune = 0.38 if trop else 1.0
-	_herbe.visible = not trop
-	_palmiers.visible = trop
-	if trop and _palmiers.mesh == null:
-		_palmiers.mesh = _cocotiers(int(fp.palmiers))
-	for m in mats:
-		m.set_shader_parameter("tropique", float(trop))
+	if _pays != Ambiance.pays:
+		_planter()
 	ligne = c[6] if c[6] is PackedFloat32Array else (c[6] as PackedByteArray).to_float32_array()
 	periode = spot.sim.T
 	var ta := ImageTexture.create_from_image(Image.create_from_data(c[2], c[3], false, Image.FORMAT_RGBAF, c[0]))

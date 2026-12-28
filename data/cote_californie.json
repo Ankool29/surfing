@@ -1,4 +1,5 @@
 {
+	"decor": "californie",
 	"maree": {
 		"coefficient": [70.0, 22.0],
 		"limites": [25.0, 115.0]

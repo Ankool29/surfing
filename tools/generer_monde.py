@@ -38,6 +38,7 @@ DALLES = {
 # demi_marnage : moitié de l'écart moyen entre la plus haute et la plus basse mer du jour (GT), station NOAA la plus proche.
 # abri_min : part de la houle qui contourne la pointe jusqu'au spot (choix de jeu).
 # ilot : voir ilot(), pour les récifs séparés de la côte par un lagon.
+# dune : la terre haute est du sable.
 # plage : voir elargir().
 # lisse : lissage le long du rivage, en mètres, quand le relevé n'a que 20 m de finesse.
 # zero : niveau moyen de la mer dans l'altitude du relevé (MSL − NAVD88 de la même station ; 0 si le relevé part déjà du niveau moyen).
@@ -63,9 +64,9 @@ REGIONS = {
     }, "releves": [CAL, CAL14], "demi_marnage": 0.89, "zero": 0.97},                                         # San Francisco, 9414290
     # Shom, Références altimétriques maritimes : zero = niveau moyen dans l'altitude du relevé, demi_marnage à coefficient 100, comme en Finistère.
     "aquitaine": {"nom": "Aquitaine", "utm": 2154, "source": "Fonds : Shom, IGN (Litto3D)    Relief : Terrain Tiles", "carte": [-4.4, 43.1, 2.0], "monde": [-1.4, 44.2], "etiquette_monde": [290, 92], "spots": {
-        "lacanau": {"nom": "Lacanau", "ou": (-1.2030, 45.0010), "places": [-500, 500], "demi_marnage": 2.10, "zero": 0.39, "etiquette": [240, 40]},          # hauteurs : Lacanau ; zéro : Cap Ferret
-        "hossegor": {"nom": "La Gravière, Hossegor", "ou": (-1.4445, 43.6655), "places": [-400, 400], "demi_marnage": 1.95, "zero": 0.32, "etiquette": [220, 170]},    # Capbreton
-        "cotedesbasques": {"nom": "Côte des Basques, Biarritz", "ou": (-1.5680, 43.4765), "plage": 80, "places": [-400, 300], "demi_marnage": 1.97, "zero": 0.34, "fond": "Sable et rochers", "etiquette": [210, 196]},     # Saint-Jean-de-Luz
+        "lacanau": {"nom": "Lacanau", "ou": (-1.2030, 45.0010), "dune": True, "places": [-500, 500], "demi_marnage": 2.10, "zero": 0.39, "etiquette": [240, 40]},          # hauteurs : Lacanau ; zéro : Cap Ferret
+        "hossegor": {"nom": "La Gravière, Hossegor", "ou": (-1.4445, 43.6655), "dune": True, "places": [-400, 400], "demi_marnage": 1.95, "zero": 0.32, "etiquette": [220, 170]},    # Capbreton
+        "cotedesbasques": {"nom": "Côte des Basques, Biarritz", "ou": (-1.5680, 43.4765), "decor": "basque", "plage": 80, "places": [-400, 300], "demi_marnage": 1.97, "zero": 0.34, "fond": "Sable et rochers", "etiquette": [210, 196]},     # Saint-Jean-de-Luz
     }, "releves": ["aquitaine.tif"], "fond": "Bancs de sable"},
     "portorico": {"nom": "Porto Rico", "utm": 32619, "source": "Fonds : NOAA    Relief : Terrain Tiles", "carte": [-67.55, 18.255, -67.05], "monde": [-67.0, 18.3], "etiquette_monde": [186, 108], "spots": {
         "domes": {"nom": "Domes", "ou": (-67.2705, 18.3650), "abri_min": 0.6, "places": [-200, 200], "etiquette": [240, 100]},
@@ -213,9 +214,11 @@ if __name__ == "__main__":
         if "plage" in s:
             b = elargir(b, s["plage"])
         m = commun.solide(b)
+        if "dune" in s:                                       # de hautes dunes de sable, pas des falaises : seuls les ouvrages du bord restent en dur
+            m &= b < 0.5
         np.stack([b, np.where(m, b, -100.0)]).astype("<f2").tofile(f"data/cote/{cle}.bin")
         fiches["spots"][cle] = {"nom": s["nom"], "orientation": s["orientation"], "niveau_moyen": 0.0, "demi_marnage": s["demi_marnage"], "abri": [max(a, s.get("abri_min", 0.0)) for a in commun.abri(s, cote)],
-            "places": [*map(float, s["places"]), 40.0], "fond": s["fond"], "carte": commun.place(s, cote), "etiquette": s["etiquette"], "nx": NX, "nz": NZ, "pas": PAS}
+            "places": [*map(float, s["places"]), 40.0], **({"decor": s["decor"]} if "decor" in s else {}), "fond": s["fond"], "carte": commun.place(s, cote), "etiquette": s["etiquette"], "nx": NX, "nz": NZ, "pas": PAS}
         print(s["nom"], "regarde", s["orientation"], "| complété %.0f %%, hors relevé %.0f %%" % (100 * manque.mean(), 100 * trous.mean()), "| abri", fiches["spots"][cle]["abri"], fiches["spots"][cle]["carte"])
         print("   profil au milieu, tous les 50 m vers la terre :", [round(float(x), 1) for x in np.median(b[:, 280:320], 1)[::10]])
         c = np.clip((b + 12) / 24, 0, 1)

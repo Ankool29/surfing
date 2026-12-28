@@ -175,7 +175,7 @@ func nouvelle_journee() -> void:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	Ambiance.decor = randi() % 4
-	Ambiance.tropiques = region not in ["finistere", "californie", "aquitaine"]
+	Ambiance.pays = Ambiance.PAYS.find(jour.cote.fc.get("decor", "bretagne"))
 	Ambiance.appliquer(jour.ambiance)
 	carte.regler(jour)
 	_nommer_region()

@@ -126,7 +126,7 @@ static func lire_formes(conf: Dictionary) -> Texture2DArray:
 func eclairer() -> void:
 	for mat: ShaderMaterial in mats + corps.mats:
 		mat.set_shader_parameter("soleil", Ambiance.soleil(fv_soleil))
-	corps.habiller(0 if Ambiance.tropiques else int(Ambiance.toutes[Ambiance.actuelle].tenue), Ambiance.decor)
+	corps.habiller(0 if Ambiance.pays == Ambiance.TROPIQUES else int(Ambiance.toutes[Ambiance.actuelle].tenue), Ambiance.decor)
 	var tons := Gradient.new()
 	tons.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	tons.offsets = [0.0, 0.25, 0.55]

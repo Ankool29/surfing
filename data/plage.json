@@ -13,7 +13,12 @@
 	"ecart_m": 100.0,
 	"soleil": [-0.94, 0.085, -0.30],
 	"gouttes": 1600,
-	"palmiers": 60,
-	"herbes": 7500,
+	"pays": {
+		"bretagne": {"dune": 1.0, "herbes": 7500, "palmiers": 0, "pins": 0},
+		"tropiques": {"dune": 0.38, "herbes": 0, "palmiers": 60, "pins": 0, "palmier": {"haut": [8.0, 14.0], "penche": 1.0, "palmes": [3.0, 4.4], "place": [29.0, 50.0]}},
+		"californie": {"dune": 0.45, "herbes": 2500, "palmiers": 21, "pins": 0, "palmier": {"haut": [14.0, 21.0], "penche": 0.15, "palmes": [1.5, 2.1], "place": [52.0, 74.0]}},
+		"landes": {"dune": 0.85, "herbes": 9000, "palmiers": 0, "pins": 130},
+		"basque": {"dune": 0.25, "herbes": 1500, "palmiers": 0, "pins": 0}
+	},
 	"surfeurs": 6
 }

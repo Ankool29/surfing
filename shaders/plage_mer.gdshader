@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/ciel.gdshaderinc"
 #include "res://shaders/plage_champ.gdshaderinc"
-uniform float tropique = 0.0;         // 1 : le récif se devine sous l'eau claire
+uniform int pays = 0;                // 1 (tropiques) : le récif se devine sous l'eau claire
 uniform float x_large = -1000.0;
 varying vec3 v_pos;
 
@@ -56,7 +56,7 @@ void fragment() {
 	// Au bord, le sable se voit à travers l'eau, avec les rides de lumière.
 	float clair = 0.75 * entre * exp(-f.x * 1.1) * (1.0 - face) * smoothstep(110.0, 40.0, dist);
 	corps = mix(corps, a_sable_jour * mix(vec3(1.0), a_eau_mince, 0.55) * (0.80 + 0.5 * smoothstep(0.50, 0.62, t2.a)), clair);
-	if (tropique > 0.5) {
+	if (pays == 1) {
 		float corail = texture(eau, m.yx * vec2(0.010, 0.017) + 0.37).a * 0.65 + texture(eau, m.yx * vec2(0.045, 0.07)).a * 0.35;
 		float tache = smoothstep(0.50, 0.56, corail) * exp(-f.x * 0.22) * smoothstep(0.25, 0.9, f.x) * (1.0 - face) * smoothstep(420.0, 120.0, dist);
 		corps = mix(corps, mix(a_roche_ombre * vec3(0.75, 1.0, 0.85), a_eau_mi, 0.45), tache * 0.75 * entre);

@@ -3,7 +3,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/ciel.gdshaderinc"
 #include "res://shaders/plage_champ.gdshaderinc"
-uniform float tropique = 0.0;         // 1 : sable jusqu'aux cocotiers, végétation vive
+uniform int pays = 0;                 // Ambiance.PAYS : 0 Bretagne, 1 tropiques, 2 Californie, 3 Landes, 4 Pays basque
+uniform float crete_dune = 1.0;       // hauteur de la dune, data/plage.json
 uniform vec2 boite = vec2(-300.0, 60.0);
 varying vec3 v_pos;
 // Vrai spot : relief relevé, au-dessus de la mer du jour (Cote.relief). Il déborde largement de la grille des vagues.
@@ -26,12 +27,19 @@ float solide(vec2 m) {
 float dune(vec2 v) {
 	float n = textureLod(eau, v.yx * vec2(0.009, 0.012), 0.0).a - 0.5;
 	float crete = mix(7.5, 14.0, smoothstep(0.35, 0.65, textureLod(eau, vec2(v.y * 0.0035 + 0.2, 0.71), 0.0).a));
-	crete *= 1.0 - 0.62 * tropique;
+	crete *= crete_dune;
+	float fond_h = 0.0;                   // l'arrière-pays, loin derrière la dune
+	if (v.x > 80.0) {
+		float large = textureLod(eau, v.yx * 0.0031 + 0.4, 0.0).a - 0.42;
+		fond_h = smoothstep(80.0, 260.0, v.x) * large * 46.0;
+		if (pays == 2) fond_h = smoothstep(82.0, 330.0, v.x) * (34.0 + (textureLod(eau, v.yx * 0.0011 + 0.4, 3.5).a - 0.5) * 120.0 + (textureLod(eau, v.yx * vec2(0.0045, 0.0022) + 0.1, 3.0).a - 0.5) * 34.0);      // collines rondes, plissées
+		if (pays == 3) fond_h = smoothstep(98.0, 108.0, v.x) * (15.0 + 7.0 * (textureLod(eau, v.yx * vec2(0.034, 0.02), 0.0).a - 0.5) + 6.0 * (textureLod(eau, v.yx * vec2(0.15, 0.07), 0.0).a - 0.5));      // toit de la pinède
+	}
 	return 1.6 * smoothstep(-1.0, 30.0, v.x) - 0.6 * smoothstep(3.0, -12.0, v.x)
 		+ smoothstep(27.0 + n * 7.0, 50.0 + n * 6.0, v.x) * crete
 		+ smoothstep(24.0, 40.0, v.x) * (textureLod(eau, v.yx * 0.021, 0.0).a - 0.5) * 2.6
 		- smoothstep(54.0, 78.0, v.x) * crete * 0.45
-		+ (v.x > 80.0 ? smoothstep(80.0, 260.0, v.x) * (textureLod(eau, v.yx * 0.0031 + 0.4, 0.0).a - 0.42) * 46.0 : 0.0);
+		+ fond_h;
 }
 
 float haut(vec2 v, out float roc) {
@@ -61,6 +69,13 @@ void vertex() {
 	VERTEX = v_pos;
 }
 
+// Collines de Californie : herbe sèche, dorée au soleil, chênes sombres dans les creux.
+vec3 dore(vec2 v, float lum, float grain, float fin) {
+	vec3 c = mix(a_roche_jour * vec3(1.22, 0.94, 0.62) * 0.74, a_sable_jour * vec3(0.93, 0.76, 0.42), clamp(lum * 1.15 + 0.16 + (fin - 0.5) * 0.5, 0.0, 1.0));
+	float chenes = texture(eau, v.yx * 0.028 + 0.15).a * 0.55 + texture(eau, v.yx * 0.10 + 0.6).a * 0.45;
+	return mix(c, mix(a_roche_ombre * vec3(0.80, 1.20, 0.72), a_roche_jour * vec3(0.55, 0.88, 0.42), 0.5 * lum), smoothstep(0.565, 0.60, chenes));
+}
+
 void fragment() {
 	vec2 v = v_pos.xz;
 	float roc;
@@ -71,11 +86,12 @@ void fragment() {
 	if (v.x < -8.0 && r0 < 0.5) {        // sable sous la mer : jamais vu
 		ALBEDO = a_sable_ombre;
 	} else {
+	if (pays == 2) d = mix(0.35, 3.0, smoothstep(25.0, 90.0, length(v_pos - CAMERA_POSITION_WORLD)));      // collines lisses au loin
 	vec3 N = normalize(vec3(y0 - haut(v + vec2(d, 0.0), roc), d, y0 - haut(v + vec2(0.0, d), roc)));
 	vec3 vers = v_pos - CAMERA_POSITION_WORLD;
 	vec4 t = texture(eau, v.yx * vec2(0.12, 0.16));
 	vec4 t2 = texture(eau, v.yx * vec2(0.5, 0.7));
-	N = normalize(N + vec3(t.g + t2.g - 1.0, 0.0, t.r + t2.r - 1.0) * 0.35);
+	N = normalize(N + vec3(t.g + t2.g - 1.0, 0.0, t.r + t2.r - 1.0) * (pays == 2 ? mix(0.35, 0.10, smoothstep(30.0, 100.0, length(vers))) : 0.35));
 	float lum = clamp(dot(N, normalize(soleil + vec3(0.0, 0.32, 0.0))), 0.0, 1.0);
 	bool en_mer = r0 > 0.5;
 	vec3 sable = mix(a_sable_ombre, a_sable_jour, smoothstep(0.05, 0.75, lum));
@@ -99,15 +115,39 @@ void fragment() {
 		float large = texture(eau, v.yx * 0.011 + 0.2).a;
 		vec3 lande = mix(a_roche_ombre, a_roche_jour * vec3(0.72, 0.88, 0.60), clamp(0.25 + 0.6 * lum + (t2.a - 0.5) * 0.7, 0.0, 1.0));
 		lande = mix(lande, a_roche_ombre * vec3(0.9, 1.25, 0.95), smoothstep(0.54, 0.62, large * 0.6 + t.a * 0.4) * 0.7);
-		if (tropique > 0.5) {          // liserons et arbustes, sable clair entre les touffes
+		if (pays == 1) {               // liserons et arbustes, sable clair entre les touffes
 			lande = mix(a_roche_ombre * vec3(0.62, 1.12, 0.78), a_roche_jour * vec3(0.55, 0.98, 0.40), clamp(0.15 + 0.7 * lum + (t2.a - 0.5) * 1.3, 0.0, 1.0));
 			lande = mix(lande, a_roche_ombre * vec3(0.55, 0.95, 0.65), smoothstep(0.52, 0.60, large * 0.5 + t.a * 0.5) * 0.8);
 		}
-		sable = mix(sable, lande, herbe * 0.88 * (1.0 - 0.7 * smoothstep(0.46, 0.36, large)));
+		float couvre = 0.88 * (1.0 - 0.7 * smoothstep(0.46, 0.36, large));
+		if (pays == 2) {               // griffes de sorcière au pied, puis l'herbe dorée des collines et ses chênes dans les plis
+			vec3 gras = mix(a_roche_ombre * vec3(0.80, 1.20, 0.72), a_roche_jour * vec3(0.55, 0.88, 0.42), clamp(0.1 + 0.8 * lum + (t2.a - 0.5) * 1.2, 0.0, 1.0));
+			lande = mix(gras, dore(v, lum, t.a, t2.a), smoothstep(62.0, 84.0, v.x + (t.a - 0.5) * 20.0));
+			couvre = max(couvre, smoothstep(66.0, 90.0, v.x));
+		}
+		if (pays == 3) {               // oyats clairsemés sur la dune, puis la forêt de pins à perte de vue
+			lande = mix(a_roche_jour * vec3(0.88, 0.98, 0.62), a_sable_jour, 0.30 + 0.35 * t2.a) * (0.72 + 0.35 * lum);
+			couvre *= 0.62;
+			float cime = texture(eau, v.yx * vec2(0.09, 0.05) + vec2(0.0, v_pos.y * 0.06)).a * 0.6 + t.a * 0.4;
+			vec3 pins = mix(a_roche_ombre * vec3(0.55, 1.02, 0.74), a_roche_jour * vec3(0.50, 0.80, 0.42), smoothstep(0.42, 0.66, cime * 0.75 + lum * 0.25));
+			lande = mix(lande, pins, smoothstep(94.0, 99.0, v.x));
+			couvre = max(couvre, smoothstep(92.0, 98.0, v.x));
+		}
+		sable = mix(sable, lande, herbe * couvre);
 	}
 	vec3 rocher = mix(a_roche_ombre, a_roche_jour, smoothstep(0.25, 0.95, lum));
 	rocher = mix(rocher, a_roche_jour * vec3(0.55, 0.80, 0.55), smoothstep(0.55, 0.75, t.a) * smoothstep(3.5, 6.0, v_pos.y) * 0.8);
-	if (tropique > 0.5) {              // les hauteurs sont couvertes d'arbres
+	if (pays == 4) rocher = mix(rocher, mix(a_roche_ombre * vec3(0.62, 1.12, 0.78), a_roche_jour * vec3(0.55, 0.98, 0.40), clamp(lum * 0.9 + (t2.a - 0.5), 0.0, 1.0)), smoothstep(0.62, 0.80, N.y) * smoothstep(3.0, 6.0, v_pos.y));      // prés verts en haut des falaises
+	if (pays == 2) {                   // falaise ocre en couches, de l'herbe dorée dès que ça s'aplatit
+		float pli = (textureLod(eau, v.yx * vec2(0.006, 0.01), 0.0).a - 0.5) * 5.0;
+		vec4 paroi = texture(eau, vec2(v.y * 0.07, v_pos.y * 0.30));
+		float couche = v_pos.y * 3.1 + pli + (paroi.a - 0.5) * 2.4;
+		float bande = 0.5 + 0.5 * sin(couche) * sin(couche * 0.37 + 1.0) + (paroi.b - 0.45) * 0.5;
+		rocher = mix(a_roche_jour * vec3(1.22, 0.94, 0.62) * mix(0.48, 0.74, bande), a_roche_jour * vec3(1.22, 0.94, 0.62) * mix(0.80, 1.06, bande), smoothstep(0.02, 0.62, lum + (paroi.a - 0.5) * 0.35));
+		rocher *= 1.0 - 0.22 * smoothstep(0.58, 0.66, texture(eau, vec2(v.y * 0.16, v_pos.y * 0.02)).a);      // rigoles creusées par la pluie
+		rocher = mix(rocher, dore(v, lum, t.a, t2.a), smoothstep(0.74, 0.90, N.y) * smoothstep(2.5, 5.0, v_pos.y));
+	}
+	if (pays == 1) {                   // les hauteurs sont couvertes d'arbres
 		float feuilles = texture(eau, v.yx * 0.055 + vec2(0.0, v_pos.y * 0.05)).a * 0.6 + texture(eau, v.yx * 0.19 + v_pos.y * 0.11).a * 0.4;
 		vec3 foret = mix(a_roche_ombre * vec3(0.55, 0.98, 0.68), a_roche_jour * vec3(0.55, 0.98, 0.40), smoothstep(0.40, 0.62, feuilles * 0.8 + lum * 0.22));
 		rocher = mix(rocher, foret, smoothstep(2.6, 4.2, v_pos.y));
