@@ -38,7 +38,6 @@
 - Oahu : le frottement sur le corail n'est pas calculé.
 - Petites vagues des séries (facteur 0,6) : parfois trop plates pour se lever. Il faut les laisser passer.
 - Cocotiers : coût sur téléphone non mesuré (60 arbres).
-- Californie et Aquitaine : décor du Finistère en attendant le leur ; falaises très sombres à Cowell's quand elles sont à l'ombre.
 - Vagues de plus de 5 m (Waimea, Mavericks) : glisse vérifiée au pilote automatique seulement.
 - Teahupo'o : fond approché (grille de 20 m). Une journée sur trois environ, la vague dure moins de 4 s.
 - Taapuna : une vague sur deux environ part à droite, alors que le vrai spot est une gauche.
@@ -47,3 +46,5 @@
 - Corrigé le 2026-12-28 : ralentissement sur les très grosses vagues, qui remplissent plus d'écran. Sillage cherché seulement près de lui, une forme de moins lue pour les vagues creuses, rangées hors de l'écran sautées (`vague3d.gdshader`), gouttes à quatre coins au lieu de six. Confirmé fluide par le joueur, même à 6 m.
 - Corrigé le 2026-12-28 : la difficulté était fixée à la main ; elle est calculée chaque jour (`Journee.difficulte`).
 - Teahupo'o est « Expert » tous les jours, Le Dossen et Cowell's « Débutant » tous les jours : leurs bornes de houle varient peu.
+- Décors : coût sur téléphone non mesuré (130 pins dans les Landes, à baisser dans `data/plage.json` si besoin) ; environ un dixième de seconde d'arrêt en arrivant la première fois sur une plage d'une autre région.
+- Mavericks et Ocean Beach ont les mêmes palmiers que Malibu, alors que le nord de la Californie en a peu.

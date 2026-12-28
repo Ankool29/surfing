@@ -262,15 +262,20 @@ static func _poutre(st: SurfaceTool, a: Vector3, b: Vector3, e: Vector2, genre: 
 			st.add_vertex(f[0] + p)
 
 ## Clôtures de lattes de châtaignier au pied de la dune : elles retiennent le sable.
+const PASSAGES := [Vector2(-150, -62), Vector2(-52, 34), Vector2(44, 150)]       # bouts des clôtures : on passe entre deux
+
+static func _x_ganivelle(z: float) -> float:
+	return 33.0 + 2.2 * sin(z * 0.045)
+
 func _ganivelles() -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = 3
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for bout: Vector2 in [Vector2(-150, -62), Vector2(-52, 34), Vector2(44, 150)]:       # des passages entre les morceaux
+	for bout: Vector2 in PASSAGES:
 		var z := bout.x
 		while z < bout.y:
-			var x := 33.0 + 2.2 * sin(z * 0.045)
+			var x := _x_ganivelle(z)
 			var sol := _dune(x, z)
 			var gros := fmod(z - bout.x, 3.0) < 0.19
 			var h := r.randf_range(1.35, 1.55) if gros else r.randf_range(0.95, 1.2)
@@ -279,10 +284,12 @@ func _ganivelles() -> ArrayMesh:
 	return st.commit()
 
 ## Poste de secours : cabane peinte sur pilotis, rampe, toit débordant.
+const POSTES := [-78.0, 62.0]
+
 func _poste() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z0: float in [-78.0, 62.0]:
+	for z0: float in POSTES:
 		var o := Vector3(24.0, 0.0, z0)
 		o.y = _dune(o.x, o.z)
 		for x: float in [-1.5, 1.5]:
@@ -572,6 +579,10 @@ func regler(spot: SpotSim, c: Array, orientation := 0.0, tailles := Series.unie(
 ## A-t-on le droit d'être là : de l'eau aux chevilles jusqu'en haut de la dune, sans entrer dans les rochers.
 func permis(q: Vector2) -> bool:
 	if q.x < fp.pas.large[0] or q.x > fp.pas.large[1] or absf(q.y) > fp.marche_m:
+		return false
+	if _pays == Ambiance.LANDES and absf(q.x - _x_ganivelle(q.y)) < 0.8 and PASSAGES.any(func(b: Vector2) -> bool: return q.y > b.x - 0.5 and q.y < b.y + 0.5):
+		return false
+	if _pays == Ambiance.CALIFORNIE and POSTES.any(func(z: float) -> bool: return absf(q.x - 24.0) < 3.0 and q.y > z - 2.6 and q.y < z + 6.6):
 		return false
 	if _spot.famille == SpotSim.REEL:         # vrais rochers : on regarde tout autour, et surtout vers la terre
 		var x: float = q.x / fp.serre_x + _rivage

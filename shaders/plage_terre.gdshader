@@ -82,7 +82,10 @@ void fragment() {
 	float d = 0.35;
 	float r0;
 	float y0 = haut(v, r0);
-	if (reel && v_pos.y > y0 + 0.5) r0 = 1.0;   // pied de falaise, entre deux mailles : de la roche, pas du sable
+	if (reel && v_pos.y > y0 + 0.5) {    // pied de falaise, entre deux mailles : de la roche, pas du sable ; ailleurs, un simple creux de la dune
+		vec2 m = metres(v);
+		r0 = step(0.02, max(solide(m + vec2(10.0, 0.0)), max(solide(m + vec2(0.0, 8.0)), solide(m - vec2(0.0, 8.0)))));
+	}
 	if (v.x < -8.0 && r0 < 0.5) {        // sable sous la mer : jamais vu
 		ALBEDO = a_sable_ombre;
 	} else {

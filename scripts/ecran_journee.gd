@@ -321,6 +321,9 @@ func _arriver(i: int) -> void:
 	i_spot = i
 	if _montre != i:
 		_montre = i
+		var fiche: Dictionary = jour.cote.fc.spots[jour.cles[i]]      # un spot peut avoir son propre décor
+		Ambiance.pays = Ambiance.PAYS.find(fiche.get("decor", jour.cote.fc.get("decor", "bretagne")))
+		Ambiance.appliquer(jour.ambiance)
 		vue.regler(jour.spots[i], jour.champs[i], jour.orientations[i], jour.serie)
 	var sens := jour.spots[i].rides.map(func(r: Dictionary) -> int: return r.sens)
 	_b_gauche.visible = sens.is_empty() or -1 in sens

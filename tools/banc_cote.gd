@@ -36,6 +36,7 @@ func _initialize() -> void:
 				for b in s.nz:
 					large += s.h[b] / s.nz
 				bord = bord and large > maxf(2.0, 1.5 * s.sim.H0)      # la houle entre sans avoir déjà cassé
+				Ambiance.pays = Ambiance.PAYS.find(f.get("decor", j.cote.fc.get("decor", "bretagne")))
 				vue.regler(s, VuePlage.champs(s, j.fp), j.orientations[i])
 				arrivee = arrivee and vue.permis(vue.pos)
 				for a in 24:                          # tours au hasard : jamais dans la roche

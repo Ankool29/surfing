@@ -1,6 +1,6 @@
 # Étape 13 — Les spots du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — les huit régions et vingt-neuf spots sont dans le jeu, à confirmer sur le téléphone ; restent les décors (Californie, Aquitaine), gardés pour la fin à la demande du joueur
+Statut : En cours (cahier validé le 2026-12-28) — les huit régions et vingt-neuf spots sont dans le jeu, à confirmer sur le téléphone ; tous les décors sont en jeu ; reste à confirmer les décors sur le téléphone
 
 ## Objectif
 Partir surfer ailleurs qu'en Finistère : des spots connus, sur leurs vrais fonds, du plus facile au plus dangereux.
@@ -142,6 +142,12 @@ Sources : https://comptes-rendus.academie-sciences.fr/geoscience/item/10.1016/j.
 `Journee.difficulte` additionne la hauteur (de plus en plus forte), le creux, la vitesse de déroulement le long de la crête, et la hauteur rapportée à l'eau qui reste là où la lèvre retombe. Quatre seuils donnent les cinq niveaux ; tout se règle dans `difficulte` de `data/journee.json`. C'est une formule de jeu, calée pour que les spots retrouvent leur réputation un jour ordinaire.
 La fiche de la carte montre la difficulté du jour et l'habituelle (`niveau` dans `data/caracteres.json`, aussi utilisé par le planisphère). C'est celle du jour qui multiplie les points. Quand un spot a une gauche et une droite, la plus dure compte.
 Sur 12 journées par spot, la difficulté médiane reste à un niveau au plus de l'habituelle (`tools/banc_cote.gd`). Saint-Tugen passe de Difficile à Moyen et Maria's de Moyen à Facile : leurs vagues calculées sont plus douces que prévu.
+
+## Décors (validés en image par le joueur le 2026-12-28)
+- **Californie** : collines dorées et chênes, falaises ocre en couches, palmiers fins, deux postes de secours.
+- **Landes** (Hossegor, Lacanau) : grande dune, oyats, ganivelles avec deux passages, 130 pins maritimes et la forêt derrière.
+- **Pays basque** (Côte des Basques) : falaises vertes, plage plate.
+- La terre haute d'Hossegor et de Lacanau est du sable : le relevé ne la compte plus comme de la roche (`dune` dans `tools/generer_monde.py`).
 
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.
