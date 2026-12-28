@@ -26,5 +26,33 @@
 		"etiquette": [70, 82],
 		"spots": 5,
 		"niveaux": [1, 5]
+	},
+	"aquitaine": {
+		"nom": "Aquitaine",
+		"carte": [258.0, 80.4],
+		"etiquette": [290, 92],
+		"spots": 3,
+		"niveaux": [1, 5]
+	},
+	"portorico": {
+		"nom": "Porto Rico",
+		"carte": [163.2, 124.9],
+		"etiquette": [186, 108],
+		"spots": 3,
+		"niveaux": [3, 5]
+	},
+	"reunion": {
+		"nom": "La Réunion",
+		"carte": [340.2, 183.0],
+		"etiquette": [370, 150],
+		"spots": 2,
+		"niveaux": [2, 4]
+	},
+	"tahiti": {
+		"nom": "Tahiti",
+		"carte": [44.1, 177.7],
+		"etiquette": [62, 196],
+		"spots": 2,
+		"niveaux": [4, 5]
 	}
 }

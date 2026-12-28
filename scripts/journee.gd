@@ -131,7 +131,7 @@ func preparer(i: int) -> void:
 	var c: Dictionary = fj.caractere
 	var sens: int = k.sens if k.sens != 0 else (1 if r.randf() < 0.5 else -1)
 	for e in essais.slice(0, int(c.places)):
-		for angle: float in c.angles:
+		for angle: float in k.get("angles", c.angles):
 			for part: float in c.pics:
 				if arret or mieux > c.assez:
 					break

@@ -1,0 +1,68 @@
+{
+	"maree": {
+		"coefficient": [70.0, 22.0],
+		"limites": [25.0, 115.0]
+	},
+	"vent": {
+		"force": [5.5, 2.2],
+		"direction": [-160.0, 18.0]
+	},
+	"saisons": [
+		[
+			{
+				"direction_houle": [-50.0, 10.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [2500.0, 5000.0],
+				"direction": 18.0,
+				"H": [1.4, 3.4]
+			}
+		],
+		[
+			{
+				"direction_houle": [-52.0, 12.0],
+				"force": [14.0, 20.0],
+				"taille": [300.0, 700.0],
+				"duree": [18.0, 42.0],
+				"distance": [3000.0, 6000.0],
+				"direction": 18.0,
+				"H": [0.6, 1.5]
+			}
+		]
+	],
+	"rang_du_bord": 245,
+	"pente_m": 24.0,
+	"nom": "La Réunion",
+	"source": "Fonds : Shom, IGN (Litto3D)    Relief : Terrain Tiles",
+	"spots": {
+		"saintleu": {
+			"nom": "Saint-Leu",
+			"orientation": 0,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.16,
+			"abri": [0.83, 0.94, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.93, 0.82, 0.62, 0.4, 0.21, 0.09, 0.03],
+			"places": [-200.0, 400.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [216.6, 129.3],
+			"etiquette": [190, 130],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"troisbassins": {
+			"nom": "Trois-Bassins",
+			"orientation": -17,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.16,
+			"abri": [0.97, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.93, 0.8, 0.61, 0.39, 0.2, 0.08, 0.03, 0.01],
+			"places": [-300.0, 300.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [205.0, 105.5],
+			"etiquette": [180, 100],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		}
+	}
+}

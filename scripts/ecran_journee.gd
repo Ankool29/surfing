@@ -175,7 +175,7 @@ func nouvelle_journee() -> void:
 			break
 	_tache = WorkerThreadPool.add_task(jour.calculer)
 	Ambiance.decor = randi() % 4
-	Ambiance.tropiques = region in ["oahu", "maui"]
+	Ambiance.tropiques = region not in ["finistere", "californie", "aquitaine"]
 	Ambiance.appliquer(jour.ambiance)
 	carte.regler(jour)
 	_nommer_region()
@@ -308,7 +308,7 @@ func avancer(delta: float) -> void:
 			_arriver(carte.i_spot)
 		return
 	_meteo.text = ("Houle au large : %.1f m, %d s\nVent : %d km/h\n%d images/s" % [jour.houle.x, roundi(jour.houle.y), roundi(jour.vent.force * 3.6), Engine.get_frames_per_second()]).replace(".", ",")
-	_meteo.text += "\nMarée %s, coefficient %d\nFond réel : Shom-IGN" % [jour.cote.nom_maree, jour.cote.coefficient] if region == "finistere" else "\nMarée %s\nFond réel : NOAA" % jour.cote.nom_maree
+	_meteo.text += "\nMarée %s" % jour.cote.nom_maree + (", coefficient %d" % jour.cote.coefficient if region in ["finistere", "aquitaine"] else "") + "\n" + String(jour.cote.fc.get("source", "Fonds : Shom, IGN")).get_slice("    ", 0)
 	_aide -= delta
 	_conseil.visible = etat == PLAGE and _aide > 0.0
 	_b_jumelles.modulate = Color("ffb060") if vue.jumelles else Color.WHITE

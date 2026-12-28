@@ -38,5 +38,9 @@
 - Oahu : le frottement sur le corail n'est pas calculé.
 - Petites vagues des séries (facteur 0,6) : parfois trop plates pour se lever. Il faut les laisser passer.
 - Cocotiers : coût sur téléphone non mesuré (60 arbres).
-- Californie : décor du Finistère en attendant le sien ; falaises très sombres à Cowell's quand elles sont à l'ombre.
+- Californie et Aquitaine : décor du Finistère en attendant le leur ; falaises très sombres à Cowell's quand elles sont à l'ombre.
 - Vagues de plus de 5 m (Waimea, Mavericks) : glisse vérifiée au pilote automatique seulement.
+- Teahupo'o : fond approché (grille de 20 m). Une journée sur trois environ, la vague dure moins de 4 s.
+- Taapuna : une vague sur deux environ part à droite, alors que le vrai spot est une gauche.
+- Tahiti : la plage est un îlot inventé ; pas de lagon ni de montagnes derrière.
+- `tools/banc_journee.gd` prend plus de dix minutes sur 50 journées depuis la mise en pointe des fonds : le lancer avec JOURS=15.

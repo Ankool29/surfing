@@ -1,0 +1,82 @@
+{
+	"maree": {
+		"coefficient": [70.0, 22.0],
+		"limites": [25.0, 115.0]
+	},
+	"vent": {
+		"force": [4.5, 2.6],
+		"direction": [30.0, 60.0]
+	},
+	"saisons": [
+		[
+			{
+				"direction_houle": [27.0, 12.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [1200.0, 4000.0],
+				"direction": 18.0,
+				"H": [1.2, 3.2]
+			}
+		],
+		[
+			{
+				"direction_houle": [35.0, 14.0],
+				"force": [14.0, 20.0],
+				"taille": [300.0, 700.0],
+				"duree": [18.0, 42.0],
+				"distance": [1500.0, 4000.0],
+				"direction": 18.0,
+				"H": [0.6, 1.6]
+			}
+		]
+	],
+	"rang_du_bord": 245,
+	"pente_m": 8.0,
+	"nom": "Aquitaine",
+	"source": "Fonds : Shom, IGN (Litto3D)    Relief : Terrain Tiles",
+	"spots": {
+		"lacanau": {
+			"nom": "Lacanau",
+			"orientation": 7,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 2.1,
+			"abri": [0.5, 0.72, 0.88, 0.96, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.92, 0.78],
+			"places": [-500.0, 500.0, 40.0],
+			"fond": "Bancs de sable",
+			"carte": [259.8, 25.1],
+			"etiquette": [240, 40],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"hossegor": {
+			"nom": "La Gravière, Hossegor",
+			"orientation": 16,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 1.95,
+			"abri": [0.0, 0.0, 0.01, 0.04, 0.12, 0.27, 0.47, 0.69, 0.86, 0.96, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.92],
+			"places": [-400.0, 400.0, 40.0],
+			"fond": "Bancs de sable",
+			"carte": [240.1, 176.8],
+			"etiquette": [220, 170],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"cotedesbasques": {
+			"nom": "Côte des Basques, Biarritz",
+			"orientation": 19,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 1.97,
+			"abri": [0.0, 0.0, 0.0, 0.0, 0.01, 0.03, 0.08, 0.2, 0.39, 0.61, 0.8, 0.93, 0.98, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.97],
+			"places": [-400.0, 300.0, 40.0],
+			"fond": "Sable et rochers",
+			"carte": [230.1, 198.0],
+			"etiquette": [210, 196],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		}
+	}
+}

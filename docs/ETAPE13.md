@@ -1,6 +1,6 @@
 # Étape 13 — Les spots du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — Finistère, Oahu, Maui et Californie dans le jeu, à confirmer sur le téléphone ; restent Aquitaine, Porto Rico, Réunion, Tahiti
+Statut : En cours (cahier validé le 2026-12-28) — les huit régions et vingt-neuf spots sont dans le jeu, à confirmer sur le téléphone ; restent les décors (Californie, Aquitaine), gardés pour la fin à la demande du joueur
 
 ## Objectif
 Partir surfer ailleurs qu'en Finistère : des spots connus, sur leurs vrais fonds, du plus facile au plus dangereux.
@@ -106,6 +106,37 @@ Dix journées par spot ; hauteur : petite, médiane, grosse.
 - **Décor** : Maui prend celui d'Oahu ; la Californie garde pour l'instant celui du Finistère.
 
 Sources : https://labouee.app/en/buoy/san-francisco-18nm-west-of-san-francisco-ca ; https://pubs.usgs.gov/of/2006/1219/of2006-1219.pdf ; https://www.perfectwavetravel.com/hawaii-surf-guide/ ; https://www.surfline.com/surf-report/malibu-first-point/584204214e65fad6a7709b9f/spot-guide
+
+## Essai 3 (2026-12-28) : Aquitaine, Porto Rico, La Réunion, Tahiti
+Vingt-neuf spots, huit régions. Douze journées par spot ; hauteur : petite, médiane, grosse.
+
+| Spot | Niveau | Sens le plus fréquent | Durée médiane | Hauteur (m) |
+|---|---|---|---|---|
+| Côte des Basques (Biarritz) | Débutant | gauche | 11,1 s | 0,9 – 1,4 – 1,8 |
+| Trois-Bassins (Réunion) | Facile | gauche | 8,6 s | 0,9 – 1,9 – 2,6 |
+| Lacanau | Moyen | droite | 7,8 s | 1,7 – 2,3 – 3,0 |
+| Domes (Rincón) | Moyen | droite | 8,0 s | 1,6 – 2,6 – 3,4 |
+| Maria's (Rincón) | Moyen | droite | 13,1 s | 1,5 – 1,9 – 4,0 |
+| Saint-Leu (Réunion) | Difficile | gauche | 9,5 s | 0,8 – 2,7 – 3,4 |
+| Taapuna (Tahiti) | Difficile | gauche | 8,0 s | 1,9 – 3,0 – 4,0 |
+| La Gravière (Hossegor) | Expert | les deux | 6,5 s | 2,4 – 2,9 – 3,4 |
+| Tres Palmas (Rincón) | Expert | droite | 11,2 s | 2,0 – 3,2 – 6,6 |
+| Teahupo'o (Tahiti) | Expert | gauche | 5,3 s | 3,8 – 4,2 – 4,8 |
+
+- **Relevés** : Litto3D Nouvelle-Aquitaine 2020-2022, Litto3D Réunion 2016 et lidar de Tahiti 2015 (Shom, IGN), à 5 m ; Porto Rico 2019 à 1 m, complété à 3 m environ (NOAA).
+- **Teahupo'o est reconstitué** : seule existe la grille de 20 m du Shom. Elle est lissée sur 50 m le long du récif, et la fiche du spot dit « relevé approché ».
+- **Îlot de sable** à Teahupo'o et Taapuna : le vrai récif est séparé de la côte par un lagon. Un îlot posé 90 m derrière la crête donne une plage face à la vague (`ilot` dans `tools/generer_monde.py`). Devant la crête, rien ne change.
+- **Côte des Basques** : à marée haute, la vraie plage disparaît sous l'eau jusqu'à la falaise. 80 m de sable sont ajoutés au pied pour pouvoir y marcher.
+- **Tres Palmas** : la vraie vague casse plus au large ; elle est ramenée dans la grille, comme Mavericks.
+- **Teahupo'o** est mis en pointe plus fort que les autres (`angles` dans `data/caracteres.json`), sinon la vague ne durait que 4 s.
+- **Climat d'Aquitaine** : 1,57 m et 9,6 s en moyenne, 80 % de la houle autour de 300° (Abadie et al., 2005).
+- **Climat de Rincón** : calculé ici sur les relevés de la bouée 41115 (2019, 2022, 2023) : 1,16 m et 10,3 s de novembre à mars, 0,73 m de mai à septembre ; houles de plus de 1,5 m entre 330° et 30°.
+- **Climat de La Réunion** : houles australes de sud-ouest, 17 épisodes par an en moyenne ; alizés de sud-est (DEAL).
+- **Climat de Tahiti** : 2 m et 11,2 s en moyenne en Polynésie (Barruol et al., 2006) ; houles du sud l'hiver austral, du nord-ouest l'été.
+- Dispersions, saisons à parts égales et part de houle qui contourne la pointe de Rincón (60 % au moins) : choix de jeu.
+- **Marées** : Shom (Lacanau, Capbreton, Saint-Jean-de-Luz, Saint-Leu, Papeete, Vairao), NOAA (Magueyes Island).
+
+Sources : https://comptes-rendus.academie-sciences.fr/geoscience/item/10.1016/j.crte.2005.03.012.pdf ; https://www.ndbc.noaa.gov/station_page.php?station=41115 ; https://www.reunion.developpement-durable.gouv.fr/IMG/pdf/2a_deal_fiches_evenements_remarquables_houle_australe_2007_a4_300524.pdf ; https://data-ww3.ifremer.fr/BIB/Barruol_etal_GJI2006.pdf ; https://thesurfingsite.com/surf-destinations-rincon.html ; https://www.strikemission.app/spots/teahupoo
 
 ## Hors étape
 Carnet, records et planches (étape 14), météo réelle, marée qui bouge pendant la session, foule et requins.

@@ -256,7 +256,7 @@ func _dessiner_meteo() -> void:
 	y += 24.0
 	# Aux tropiques, la mer ne monte que de quelques dizaines de centimètres : pas de coefficient.
 	var haut: float = 2.0 * jour.cote.coefficient / 100.0 * jour.cote.fc.spots[jour.cles[0]].demi_marnage
-	_ligne_meteo(y, "Marée " + jour.cote.nom_maree, "coefficient %d" % jour.cote.coefficient if jour.region == "finistere" else "%d cm entre basse et haute" % roundi(haut * 100.0))
+	_ligne_meteo(y, "Marée " + jour.cote.nom_maree, "coefficient %d" % jour.cote.coefficient if jour.region in ["finistere", "aquitaine"] else "%d cm entre basse et haute" % roundi(haut * 100.0))
 	# Une onde de marée, et un point à l'heure du jour.
 	var milieu := y + 10.0
 	var onde := PackedVector2Array()

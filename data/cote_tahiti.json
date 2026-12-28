@@ -1,0 +1,77 @@
+{
+	"maree": {
+		"coefficient": [70.0, 22.0],
+		"limites": [25.0, 115.0]
+	},
+	"vent": {
+		"force": [5.5, 2.2],
+		"direction": [-175.0, 18.0]
+	},
+	"saisons": [
+		[
+			{
+				"direction_houle": [-60.0, 12.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [3000.0, 6000.0],
+				"direction": 18.0,
+				"H": [1.4, 3.4]
+			}
+		],
+		[
+			{
+				"direction_houle": [-60.0, 12.0],
+				"force": [14.0, 20.0],
+				"taille": [300.0, 700.0],
+				"duree": [18.0, 42.0],
+				"distance": [4000.0, 7000.0],
+				"direction": 18.0,
+				"H": [0.7, 1.6]
+			},
+			{
+				"direction_houle": [55.0, 12.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [6000.0, 9000.0],
+				"direction": 18.0,
+				"H": [0.6, 1.8]
+			}
+		]
+	],
+	"rang_du_bord": 245,
+	"pente_m": 24.0,
+	"nom": "Tahiti",
+	"source": "Fonds : Shom    Relief : Terrain Tiles",
+	"spots": {
+		"teahupoo": {
+			"nom": "Teahupo'o",
+			"orientation": -55,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.18,
+			"abri": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.96, 0.88, 0.72, 0.5, 0.29, 0.14, 0.05, 0.02, 0.0, 0.0, 0.0, 0.0],
+			"places": [-20.0, 460.0, 40.0],
+			"fond": "Récif, relevé approché",
+			"carte": [389.2, 202.7],
+			"etiquette": [350, 215],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"taapuna": {
+			"nom": "Taapuna",
+			"orientation": -14,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.13,
+			"abri": [0.98, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.92, 0.78, 0.58, 0.36, 0.22, 0.29, 0.49, 0.71, 0.87, 0.96, 0.99, 1.0, 0.98, 0.92],
+			"places": [-240.0, 360.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [228.7, 82.9],
+			"etiquette": [170, 90],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		}
+	}
+}

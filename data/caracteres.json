@@ -131,5 +131,76 @@
 		"duree": [7.0, 12.0],
 		"houle": [2.6, 4.0],
 		"creux": [0.7, 1.5]
+	},
+	"lacanau": {
+		"niveau": 3,
+		"sens": 0,
+		"duree": [7.0, 12.0],
+		"houle": [0.9, 1.8],
+		"creux": [0.3, 1.1]
+	},
+	"hossegor": {
+		"niveau": 5,
+		"sens": 0,
+		"duree": [5.0, 9.0],
+		"houle": [1.2, 2.4],
+		"creux": [1.2, 1.8]
+	},
+	"cotedesbasques": {
+		"niveau": 1,
+		"sens": 0,
+		"duree": [12.0, 22.0],
+		"houle": [0.6, 1.2],
+		"creux": [0, 0.3]
+	},
+	"domes": {
+		"niveau": 3,
+		"sens": 1,
+		"duree": [6.0, 11.0],
+		"houle": [1.0, 1.9],
+		"creux": [0.6, 1.3]
+	},
+	"marias": {
+		"niveau": 3,
+		"sens": 1,
+		"duree": [10.0, 17.0],
+		"houle": [0.8, 1.6],
+		"creux": [0, 0.4]
+	},
+	"trespalmas": {
+		"niveau": 5,
+		"sens": 1,
+		"duree": [7.0, 12.0],
+		"houle": [2.1, 3.0],
+		"creux": [0.9, 1.6]
+	},
+	"saintleu": {
+		"niveau": 4,
+		"sens": -1,
+		"duree": [10.0, 18.0],
+		"houle": [1.1, 2.2],
+		"creux": [0.9, 1.6]
+	},
+	"troisbassins": {
+		"niveau": 2,
+		"sens": 0,
+		"duree": [9.0, 16.0],
+		"houle": [0.5, 0.9],
+		"creux": [0, 0.3]
+	},
+	"teahupoo": {
+		"niveau": 5,
+		"sens": -1,
+		"duree": [7.0, 12.0],
+		"houle": [1.4, 2.6],
+		"creux": [1.6, 2.0],
+		"angles": [66, 72, 58]
+	},
+	"taapuna": {
+		"niveau": 4,
+		"sens": -1,
+		"duree": [7.0, 12.0],
+		"houle": [1.1, 2.3],
+		"creux": [1.0, 1.7]
 	}
 }

@@ -1,0 +1,82 @@
+{
+	"maree": {
+		"coefficient": [70.0, 22.0],
+		"limites": [25.0, 115.0]
+	},
+	"vent": {
+		"force": [5.0, 2.0],
+		"direction": [170.0, 18.0]
+	},
+	"saisons": [
+		[
+			{
+				"direction_houle": [72.0, 14.0],
+				"force": [17.0, 28.0],
+				"taille": [500.0, 1400.0],
+				"duree": [30.0, 72.0],
+				"distance": [1500.0, 3500.0],
+				"direction": 18.0,
+				"H": [1.0, 3.0]
+			}
+		],
+		[
+			{
+				"direction_houle": [80.0, 14.0],
+				"force": [14.0, 20.0],
+				"taille": [300.0, 700.0],
+				"duree": [18.0, 42.0],
+				"distance": [1500.0, 3500.0],
+				"direction": 18.0,
+				"H": [0.5, 1.4]
+			}
+		]
+	],
+	"rang_du_bord": 245,
+	"pente_m": 24.0,
+	"nom": "Porto Rico",
+	"source": "Fonds : NOAA    Relief : Terrain Tiles",
+	"spots": {
+		"domes": {
+			"nom": "Domes",
+			"orientation": 30,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.1,
+			"abri": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.98, 0.94, 0.89, 0.89, 0.93, 0.97, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			"places": [-200.0, 200.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [290.7, 119.5],
+			"etiquette": [240, 100],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"marias": {
+			"nom": "Maria's",
+			"orientation": -21,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.1,
+			"abri": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.96, 0.91, 0.88, 0.91, 0.95, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+			"places": [-300.0, 300.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [291.5, 127.2],
+			"etiquette": [240, 120],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		},
+		"trespalmas": {
+			"nom": "Tres Palmas",
+			"orientation": -36,
+			"niveau_moyen": 0.0,
+			"demi_marnage": 0.1,
+			"abri": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.98, 0.94, 0.89, 0.89, 0.93, 0.97, 0.99, 1.0, 1.0, 0.99, 0.96, 0.88, 0.72, 0.6],
+			"places": [-300.0, 300.0, 40.0],
+			"fond": "Récif de corail",
+			"carte": [297.4, 138.1],
+			"etiquette": [240, 140],
+			"nx": 340,
+			"nz": 600,
+			"pas": 5.0
+		}
+	}
+}

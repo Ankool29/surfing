@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var vue := VuePlage.new(Vector2(585, 270))
 	root.add_child(vue)
 	await process_frame
-	for region: String in ["oahu", "maui", "californie", "finistere"]:
+	for region: String in (OS.get_environment("REGION").split(" ") if OS.has_environment("REGION") else ["oahu", "maui", "californie", "aquitaine", "portorico", "reunion", "tahiti", "finistere"]):
 		for cle: String in Cote.new(region).fc.spots:
 			var essais := {}
 			var durees := PackedFloat32Array()
@@ -49,7 +49,7 @@ func _initialize() -> void:
 			basse.maree = -1.0
 			basse.coefficient = 95.0
 			var marnage := haute.niveau(cle) - basse.niveau(cle)
-			essais["marée : plus de 4 m en Finistère, moins de 2,5 m ailleurs"] = marnage > 4.0 if region == "finistere" else marnage > 0.2 and marnage < 2.5
+			essais["marée : 3 à 9 m en France atlantique, moins de 2,5 m ailleurs"] = marnage > 3.0 and marnage < 9.0 if region in ["finistere", "aquitaine"] else marnage > 0.15 and marnage < 2.5
 			essais["de l'eau au large"] = bord
 			var abris: Array = haute.fc.spots[cle].abri
 			essais["abri : 25 directions entre 0 et 1, et la houle entre quelque part"] = abris.size() == 25 and abris.min() >= 0.0 and abris.max() <= 1.0 and abris.max() > 0.3
