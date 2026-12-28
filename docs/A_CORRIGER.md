@@ -43,4 +43,4 @@
 - Teahupo'o : fond approché (grille de 20 m). Une journée sur trois environ, la vague dure moins de 4 s.
 - Taapuna : une vague sur deux environ part à droite, alors que le vrai spot est une gauche.
 - Tahiti : la plage est un îlot inventé ; pas de lagon ni de montagnes derrière.
-- `tools/banc_journee.gd` prend plus de dix minutes sur 50 journées depuis la mise en pointe des fonds : le lancer avec JOURS=15.
+- `tools/banc_journee.gd` prend plus de dix minutes sur 50 journées depuis la mise en pointe des fonds : le lancer avec JOURS=15 (`banc_series.gd` : JOURS=12).
