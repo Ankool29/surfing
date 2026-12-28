@@ -158,7 +158,7 @@ func _lancer(e: int) -> void:
 			vue.avancer(1.0 / 60.0)
 		else:
 			s.avancer(1.0 / 60.0)
-		if s.t_ride > 1.6 and vue.forme.a < fe.depart_age:
+		if s.t_ride > 1.6 and vue.forme.a < fe.depart_age and s.p.y < 0.6 * vue.forme._h and s.vol <= 0.0 and s.flotte <= 0.0:
 			break
 	_oublier()
 	moniteur = Moniteur.new(lecon)
@@ -189,7 +189,7 @@ func avancer(delta: float) -> void:
 				_t = 0.0
 				vue.avancer(0.0)
 				return
-			var vite: float = fe.vitesse_cle if moniteur.phase in ["renverse", "reprise", "tape", "replonge"] else fe.vitesse
+			var vite: float = fe.vitesse_cle if moniteur.phase in ["renverse", "reprise", "tape", "replonge", "tourne"] else fe.vitesse
 			var dt := delta * (vite if ralenti or not essai else 1.0)
 			var voulu := moniteur.suivre(s, dt)
 			_vise = _vise.lerp(voulu, 1.0 - exp(-14.0 * delta))

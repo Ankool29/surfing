@@ -24,6 +24,7 @@ var _jet := 0.0
 var _squelette := Skeleton3D.new()
 var _os: Array = []         # [nom, articulation de départ, d'arrivée], dans l'ordre du fichier
 var _axe := Vector3.UP
+var _air := 0.0              # aérien : 1, ramassé, main sur la planche
 var _plane := 0.0            # floater : 1, à plat sur la lèvre, bras ouverts
 var _tord := 0.0             # 1 : en plein dérapage
 var _leve := 0.0            # 0 couché, 1 debout
@@ -169,6 +170,7 @@ func _plier(a: Vector3, b: Vector3, l1: float, l2: float, cote: Vector3) -> Vect
 func actualiser(delta: float) -> void:
 	var s := surfeur
 	_tord = move_toward(_tord, 1.0 if s.glisse > 0.0 else 0.0, delta * (9.0 if s.glisse > 0.0 else 4.0))
+	_air = move_toward(_air, 1.0 if s.vol > 0.0 else 0.0, delta * 7.0)
 	_plane = move_toward(_plane, 1.0 if s.flotte > 0.0 else 0.0, delta * 6.0)
 	_temps += delta
 	var avant := s.cap
@@ -207,23 +209,26 @@ func actualiser(delta: float) -> void:
 		m.set_shader_parameter("ombre", 1.0 if s.dans_tube else 0.0)
 
 	var fort := minf(absf(s.virage), 30.0)
-	if s.appui_mousse or s._pose < 0.25:       # réception du floater : grande gerbe
+	if s.appui_mousse or s._pose < 0.25 or (s.vol > 0.0 and s.vol < 0.12):       # envol, réception : grande gerbe
 		fort = maxf(fort, 22.0)
 	elif s.flotte > 0.0 and s.vague.a > 0.1:
 		fort = 13.0
 	fort = lerpf(fort, 26.0, _tord)
-	gerbe.emitting = s.etat == Surfeur.DEBOUT and fort > 10.5 and s.v.length() > 2.0
+	gerbe.emitting = s.etat == Surfeur.DEBOUT and (s.vol <= 0.0 or s.vol < 0.12) and fort > 10.5 and s.v.length() > 2.0
 	var cote := -1.0 if s.virage > 0.0 else 1.0
 	if s.glisse > 0.0:
 		cote = signf(s.v.dot(droite))        # la planche en travers pousse l'eau devant elle
 	if cote != _cote and _jet < 0.02:
 		_cote = cote              # l'eau s'éteint d'un côté avant de partir de l'autre
-	var vise := smoothstep(6.0, 17.0, fort) if cote == _cote and s.etat == Surfeur.DEBOUT and s.v.length() > 2.0 else 0.0
+	var vise := smoothstep(6.0, 17.0, fort) if cote == _cote and (s.vol <= 0.0 or s.vol < 0.12) and s.etat == Surfeur.DEBOUT and s.v.length() > 2.0 else 0.0
 	_jet = move_toward(_jet, vise, delta * 7.0)
 	var dehors := _cote * droite
 	if gerbe.emitting:
 		gerbe.global_position = s.p - avant * 0.55 + dehors * 0.18 + s.n * 0.08
 		gerbe.direction = (dehors + s.n * 0.8 - avant * 0.35).normalized()
+		if s.vol > 0.0:                      # décollage : l'eau suit la planche vers le haut
+			gerbe.global_position = s.p - avant * 0.7
+			gerbe.direction = Vector3(0.3, 1.0, -0.4).normalized()
 		gerbe.initial_velocity_min = fort * 0.10
 		gerbe.initial_velocity_max = fort * 0.27
 	# Toujours au rail, même sans force : la nappe ne s'étire pas depuis un ancien départ.
@@ -272,9 +277,9 @@ func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse:
 	j.pied_ar = o - avant * 0.44 + haut * 0.105 - droite * 0.03
 	j.orteils_av = j.pied_av + (droite * 0.85 + avant * 0.5).normalized() * 0.19 - haut * 0.05
 	j.orteils_ar = j.pied_ar + (droite * 0.98 + avant * 0.1).normalized() * 0.19 - haut * 0.05
-	j.hanche = o - avant * lerpf(0.03, 0.10, baisse) + _axe * (lerpf(0.76, 0.42, baisse) + souffle) - droite * lerpf(0.05, 0.17, baisse)
+	j.hanche = o - avant * lerpf(0.03, 0.10, baisse) + _axe * (lerpf(lerpf(0.76, 0.42, baisse), 0.40, _air) + souffle) - droite * lerpf(0.05, 0.17, baisse)
 	# Buste penché sur la cuisse avant ; épaules et regard partent les premiers vers la sortie du virage.
-	var penche := lerpf(0.30, 0.78, baisse)
+	var penche := lerpf(lerpf(0.30, 0.78, baisse), 1.15, _air)
 	var buste := _redresse((_axe * cos(penche) + (droite * 0.65 + avant * 0.75).normalized() * sin(penche)).normalized(), 0.45)
 	j.taille = j.hanche + buste * 0.16
 	j.cou = j.hanche + (buste + droite * 0.12 * ouvert).normalized() * 0.54
@@ -291,6 +296,10 @@ func _debout(o: Vector3, avant: Vector3, droite: Vector3, haut: Vector3, baisse:
 	if _plane > 0.0:                         # sur la lèvre : bras écartés, presque à l'horizontale
 		av = av.lerp((avant * 0.75 + droite * 0.55 + _axe * 0.15).normalized(), _plane).normalized()
 		ar = ar.lerp((-avant * 0.80 - droite * 0.30 + _axe * 0.35).normalized(), _plane).normalized()
+	if _air > 0.0:                           # en l'air : la main arrière tient le bord, l'autre s'ouvre
+		var prise := o + droite * 0.23 + avant * 0.06 + haut * 0.05
+		ar = ar.lerp((prise - j.epaule_ar) / 0.51, _air)
+		av = av.lerp((avant * 0.45 - droite * 0.55 + _axe * 0.55).normalized(), _air).normalized()
 	if surfeur.dans_tube:                    # la main arrière caresse la paroi, l'avant vise la sortie
 		ar = (-avant * 0.45 + surfeur.tu * 0.75 - surfeur.n * 0.35).normalized()
 		av = (avant * 0.95 + droite * 0.15 - _axe * 0.10).normalized()

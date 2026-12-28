@@ -42,6 +42,11 @@ var glisse := 0.0            # dérapage : temps passé ailerons décrochés, 0 
 var travers := 0.0           # angle entre la planche et sa trajectoire dans l'eau (degrés)
 var rebond := 0.0            # élan reçu de la mousse au bout d'un retour (m/s)
 var flotte := 0.0            # floater : temps passé sur la lèvre, 0 sinon
+var vol := 0.0               # aérien : temps passé en l'air, 0 sinon
+var _droit_s := 0.0          # temps depuis que le pouce est tout en haut, bien droit
+var tour := 0.0              # rotation faite en l'air (degrés)
+var _tour_v := 0.0           # vitesse de rotation (rad/s)
+var _nez := Vector3.BACK     # cap de la planche en l'air, à plat
 var _pose := 9.0             # temps depuis la réception
 var _chute_v := 0.0          # vitesse de descente avec la lèvre (m/s)
 var _saut := Vector3.ZERO    # passage adouci d'une partie de la nappe à une autre
@@ -78,6 +83,9 @@ func recommencer(depuis: float) -> void:
 	travers = 0.0
 	rebond = 0.0
 	flotte = 0.0
+	vol = 0.0
+	tour = 0.0
+	_droit_s = 0.0
 	_pose = 9.0
 	_saut = Vector3.ZERO
 	_haut_s = 9.0
@@ -150,8 +158,12 @@ func _eau() -> Vector3:
 func _glisser(dt: float) -> void:
 	_saut *= exp(-dt / fs.floater.passage_s)
 	_pose += dt
+	_droit_s = _droit_s + dt if commande.y >= fs.aerien.pouce and absf(commande.x) < fs.aerien.droit else 0.0
 	if flotte > 0.0 or _monter():
 		_flotter(dt)
+		return
+	if vol > 0.0 or _envol():
+		_voler(dt)
 		return
 	var g: float = fs.g
 	var pes := Vector3(0, -g, 0)
@@ -177,7 +189,7 @@ func _glisser(dt: float) -> void:
 		if t_etat < 0.6:
 			dir.y = minf(dir.y, -0.35)                  # on descend toujours un peu en se levant
 		# Roller : l'élan compte, le virage du haut s'engage avant l'arête. Loin sur l'épaule, on peut sortir par le haut.
-		if vague.a > fs.roller_age and not _vise_levre():
+		if vague.a > fs.roller_age and not _vise_levre() and not _vise_envol():
 			var elan: float = maxf(v.dot(tu), 0.0) * fs.roller_avance_s
 			vague.viser(z)
 			var prevu: float = vague.pt(minf(u + elan / maxf(vague.pt(u + 0.5).distance_to(vague.pt(u - 0.5)), 0.01), VagueForme.U_LEVRE)).y / maxf(vague._h, 0.2)
@@ -331,6 +343,96 @@ func _reprendre() -> void:
 	equilibre -= smoothstep(o.choc[0], o.choc[1], _chute_v)
 	if equilibre <= 0.0:
 		_fin(CHUTE, "Réception trop dure")
+
+## Aérien : pouce tout en haut (sans pousser vers l'avant), assez d'élan vers le haut : l'aide s'efface et il passe la crête.
+func _vise_envol() -> bool:
+	var o: Dictionary = fs.aerien
+	return etat == DEBOUT and t_ride > 1.0 and not dans_tube and glisse <= 0.0 and _pose > 1.0 and _droit_s >= o.tenu_s \
+		and v.dot(tu) >= o.vitesse and vague.a > o.age[0] and vague.a < o.age[1]
+
+## La lèvre sert de rampe : l'élan part vers le haut, les jambes s'étendent, elle le renvoie vers la plage.
+func _envol() -> bool:
+	var o: Dictionary = fs.aerien
+	if not _vise_envol() or p.y < o.hauteur * vague._h:
+		return false
+	v = Vector3(o.vers_plage, v.dot(tu) * o.elan + o.jambes, v.z)
+	_nez = Vector3(cap.x, 0.0, cap.z)
+	_nez = _nez.normalized() if _nez.length() > 0.3 else tl
+	vol = PAS
+	tour = 0.0
+	_tour_v = 0.0
+	return true
+
+## En l'air : la pesanteur, et l'air. Vent de mer : il plaque la planche ; vent de terre : il la soulève et l'écarte.
+func _voler(dt: float) -> void:
+	var o: Dictionary = fs.aerien
+	vol += dt
+	t_ride += dt
+	var air := Vector3(vent.x, 0.0, vent.y) - v - Vector3(vague.c, 0.0, 0.0)
+	v += (Vector3(0.0, -fs.g + o.portance * maxf(-vent.x, 0.0), 0.0) + air * air.length() * o.air) * dt
+	p += v * dt
+	z = p.z
+	vague.viser(z)
+	# Pouce en arrière : il lance la rotation ; relâché, il s'étend, elle s'arrête et la planche revient dans sa trajectoire.
+	var lance: bool = commande.x < -o.tour_pouce
+	_tour_v = move_toward(_tour_v, o.tour_vite if lance else 0.0, (o.tour_elan if lance else o.tour_frein) * dt)
+	_nez = _nez.rotated(Vector3.UP, _tour_v * dt)
+	tour += rad_to_deg(_tour_v * dt)
+	if not lance and _tour_v < 1.0:
+		var ecart := _nez.signed_angle_to(Vector3(o.regard, 0.0, 1.0).normalized(), Vector3.UP)
+		_nez = _nez.rotated(Vector3.UP, clampf(ecart, -o.redresse * dt, o.redresse * dt))
+	var pique := clampf(v.y * o.pique, -0.5, 0.6)
+	cap = _nez * cos(pique) + Vector3.UP * sin(pique)
+	n = Vector3.UP * cos(pique) - _nez * sin(pique)
+	acc = acc.lerp(Vector3.ZERO, 0.05)
+	virage = 0.0
+	mousse = 0.0
+	baisse = move_toward(baisse, 0.9, dt * 6.0)
+	v_max = maxf(v_max, vitesse_sol())
+	figures.suivre(self, dt)
+	var dessous := _surface(p.x)
+	if v.y < 0.0 and p.y <= vague.pt(dessous).y:
+		_recevoir(dessous)
+
+## L'eau la plus haute à la verticale de x : son indice sur la nappe.
+func _surface(x: float) -> float:
+	var mieux := 1.0
+	var haut := -9.0
+	var avant := vague.pt(4.0)
+	for i in range(6, 170, 2):
+		var q := vague.pt(i)
+		if (q.x - x) * (avant.x - x) <= 0.0 and maxf(q.y, avant.y) > haut:
+			haut = maxf(q.y, avant.y)
+			mieux = i - 2.0 * clampf(absf(q.x - x) / maxf(absf(q.x - avant.x), 0.001), 0.0, 1.0)
+		avant = q
+	return mieux
+
+## Réception : dans le sens de la marche, sur une pente qui amortit. Sinon il perd l'équilibre.
+func _recevoir(ou: float) -> void:
+	var o: Dictionary = fs.aerien
+	var fini := tour
+	vol = 0.0
+	_pose = 0.0
+	if ou > U_DERRIERE - 5.0 or (ou > VagueForme.U_LEVRE and vague.a < 0.1 and p.x < 0.0):
+		u = maxf(ou, 129.0)
+		_reperes()
+		_fin(FINI, "Retombé derrière la vague")
+		return
+	if ou > U_DESCENDU and vague.a > 0.1:          # posé sur la lèvre : il continue en floater
+		_vers(minf(ou, U_DESSUS))
+		v = tl * v.z
+		flotte = PAS
+		_chute_v = 0.0
+		return
+	_vers(minf(ou, VagueForme.U_LEVRE - 4.0))
+	var choc := -v.dot(n)
+	v += n * choc
+	var r := v - _eau()
+	var devers := rad_to_deg((cap - n * cap.dot(n)).angle_to(r))
+	cap = (cap - n * cap.dot(n)).normalized()
+	equilibre -= smoothstep(o.travers[0], o.travers[1], devers) + smoothstep(o.choc[0], o.choc[1], choc)
+	if equilibre <= 0.0:
+		_fin(CHUTE, ("Tour pas fini" if fini > 60.0 and fini < 300.0 else "Réception de travers") if devers > o.travers[0] else "Réception trop dure")
 
 ## La mousse avance le long de la crête : au bout d'un retour, le rail présenté (pouce en haut), elle renvoie vers l'épaule.
 func _rebondir(dt: float) -> Vector3:

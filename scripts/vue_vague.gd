@@ -172,9 +172,15 @@ func avancer(delta: float) -> void:
 		recommencer(surfeur.fs.reprise_t)
 	corps.actualiser(delta)
 	corps.visible = not surfeur.plonge or surfeur.t_etat < 0.5
-	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and surfeur.flotte <= 0.0 and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
+	_voir = move_toward(_voir, 1.0 if surfeur.etat == Surfeur.DEBOUT and surfeur.flotte <= 0.0 and surfeur.vol <= 0.0 and forme.age_en(surfeur.z) > 0.2 else 0.0, delta * 4.0)
 	var milieu := surfeur.p + Vector3(0, 0.45, 0) + surfeur.n * 0.3
 	mats[0].set_shader_parameter("surfeur", Vector4(milieu.x, milieu.y, milieu.z, _voir))
+	var ombre := Vector4(surfeur.p.x, 0.0, surfeur.p.z, 0.0)      # en l'air, son ombre sur l'eau dit où il va retomber
+	if surfeur.vol > 0.0:
+		ombre.w = 1.0
+		forme.viser(surfeur.z)
+		ombre.y = forme.pt(surfeur._surface(surfeur.p.x)).y
+	mats[0].set_shader_parameter("ombre_vol", ombre)
 	_maj_sillage(delta)
 	var suivi := surfeur.etat == Surfeur.DEBOUT
 	# La caméra suit le surfeur ; avant le départ et après la chute, elle reste où elle est.
@@ -214,7 +220,7 @@ func _maj_sillage(delta: float) -> void:
 		_sillage.pop_back()
 	_prochain -= delta
 	var tete: Array[Vector4] = []
-	if surfeur.flotte > 0.0:                    # pas de sillage sur la lèvre, et il repart de zéro après
+	if surfeur.flotte > 0.0 or surfeur.vol > 0.0:                    # pas de sillage sur la lèvre, et il repart de zéro après
 		_sillage.clear()
 	elif surfeur.etat <= Surfeur.DEBOUT:
 		var force := clampf((surfeur.v - surfeur._eau()).length() / 7.0, 0.0, 1.0) * (1.0 if surfeur.etat == Surfeur.DEBOUT else 0.45)

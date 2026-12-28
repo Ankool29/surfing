@@ -37,6 +37,7 @@ uniform vec4 sillage_zones[5];  // cadre (min, max) de chaque paquet de huit seg
 uniform vec2 vent = vec2(0.0);
 uniform float clapot = 0.0;
 uniform float huile = 0.0;
+uniform vec4 ombre_vol = vec4(0.0); // point de l'eau sous le surfeur en l'air, et 1 s'il vole
 uniform vec4 surfeur = vec4(0.0);   // milieu du corps, et 1 s'il faut le laisser voir à travers le rideau du tube
 
 // Mode plage : les crêtes d'un spot vues du rivage, une par instance. Voir VuePlage.
@@ -383,6 +384,11 @@ void fragment() {
 	mousse += a_mousse_contre * contre * smoothstep(0.35, 1.05, v_haut + (t2.b - 0.5) * 0.5) * (0.35 + 0.65 * v_mat.y);
 	mousse *= 1.0 - 0.45 * v_mat.z;
 	c = mix(c, mousse, dense * 0.96);
+
+	if (ombre_vol.w > 0.0) {   // ombre du surfeur en l'air
+		vec3 q = (v_pos - ombre_vol.xyz) * vec3(1.6, 1.0, 1.0);
+		c *= 1.0 - 0.38 * smoothstep(0.72, 0.40, length(q));
+	}
 
 	// Brume dorée au loin.
 	vec3 fond = ciel(normalize(vec3(vers.x, 0.0, vers.z)), soleil, eau, temps, 0.0);

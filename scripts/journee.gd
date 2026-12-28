@@ -259,7 +259,7 @@ func _brut(s: Surfeur) -> int:
 func detail(s: Surfeur) -> String:
 	var parts: PackedStringArray = []
 	var reste := _brut(s)
-	for genre: String in ["rebond", "floater", "derapage", "retour", "haut", "bas"]:
+	for genre: String in ["aerien360", "aerien", "rebond", "floater", "derapage", "retour", "haut", "bas"]:
 		var n := 0
 		var p := 0.0
 		for x in s.figures.faites:

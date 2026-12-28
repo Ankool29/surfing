@@ -4,7 +4,7 @@
 class_name Figures
 extends RefCounted
 
-const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour", "derapage": "Dérapage", "rebond": "Rebond", "floater": "Floater"}
+const NOMS := {"bas": "Virage en bas", "haut": "Virage en haut", "retour": "Retour", "derapage": "Dérapage", "rebond": "Rebond", "floater": "Floater", "aerien": "Aérien", "aerien360": "Aérien 360"}
 
 var f: Dictionary
 var faites: Array[Dictionary] = []   # genre, qualite (0 à 1), points
@@ -15,6 +15,7 @@ var _v_max := 0.0            # vitesse la plus forte dans ce sens
 var _virage := {}            # virage en cours de vérification
 var _retour := {}            # retour en cours
 var _tape := {}              # rebond en cours
+var _vol := {}               # aérien en cours, puis à tenir
 var _flotte := {}            # floater en cours, puis à tenir
 var _glisse := {}            # dérapage en cours, puis à tenir
 var _recul := 0.0            # secondes passées à repartir vers la cassure
@@ -34,6 +35,7 @@ func recommencer() -> void:
 	_retour = {}
 	_glisse = {}
 	_flotte = {}
+	_vol = {}
 	_tape = {}
 	_recul = 0.0
 	_loin = 0.0
@@ -50,6 +52,24 @@ func suivre(s: Surfeur, dt: float) -> void:
 	_t += dt
 	if _t < f.debut_s:                       # il se lève et descend : pas encore une figure
 		return
+	# Aérien : il compte s'il est encore debout après la réception.
+	if s.vol > 0.0:
+		if _vol.is_empty():
+			_vol = {"v": _v_max, "duree": 0.0, "t": _t, "tour": 0.0}
+			_v_max = 0.0
+		_vol.duree = s.vol
+		_vol.tour = s.tour
+		_vol.t = _t
+		_sens = 0
+		_virage = {}
+		_retour = {}
+		_glisse = {}
+		_recul = 0.0
+		return
+	if not _vol.is_empty() and _t - _vol.t > f.tenue_s:
+		if _vol.duree > f.vol_s:
+			_gagner("aerien360" if _vol.tour > f.tour_360 else "aerien", smoothstep(0.0, 1.0, _vol.duree / f.vol_ref) * clampf(_vol.v / f.v_ref, 0.0, 1.0))
+		_vol = {}
 	# Floater : le temps passé sur la partie cassée ; il compte s'il est encore debout après.
 	if s.flotte > 0.0:
 		if _flotte.is_empty():

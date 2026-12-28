@@ -4,7 +4,7 @@ class_name Moniteur
 extends RefCounted
 
 const Pilote := preload("res://tools/pilote.gd")
-const LECONS := ["bas", "haut", "derapage", "retour", "rebond", "floater"]
+const LECONS := ["bas", "haut", "derapage", "retour", "rebond", "floater", "aerien", "aerien360"]
 const RESUMES := {
 	"bas": "Descendre, puis remonter d'un coup : tout part de là",
 	"haut": "Remonter, puis replonger juste sous la crête",
@@ -12,6 +12,8 @@ const RESUMES := {
 	"retour": "Loin devant, revenir vers la mousse, puis repartir",
 	"rebond": "Revenir jusqu'à la mousse, elle te renvoie",
 	"floater": "Passer par-dessus une partie qui casse",
+	"aerien": "Décoller de la crête et retomber sur la face",
+	"aerien360": "Un tour complet en l'air avant de retomber",
 }
 const GESTES := {
 	"file": "File devant : pouce vers l'avant",
@@ -25,6 +27,9 @@ const GESTES := {
 	"attends": "Longe la crête : pouce en haut et vers l'avant",
 	"flotte": "Sur la lèvre : garde le pouce en haut",
 	"quitte": "Redescends avec elle : pouce en bas",
+	"saute": "Tout en haut, bien droit, et garde",
+	"vole": "Reviens vers l'avant pour te poser",
+	"tourne": "Tourne : pouce en arrière, garde",
 	"repars": "Repars : pouce vers l'avant",
 }
 
@@ -34,6 +39,7 @@ var tenue := 0.38            # dérapage : temps pouce renversé
 var loin := -1.3             # avance à prendre avant de commencer (âge du déferlement)
 var age_tape := 0.8          # rebond : où il remonte vers la mousse
 var avant := 0.7            # floater : pouce vers l'avant en attendant la mousse
+var tour_fini := 300.0       # 360 : où relâcher
 var tenue_levre := 0.9       # floater : temps passé sur la partie qui casse
 var _casse := 0.0
 var essais := 0
@@ -48,6 +54,7 @@ var _lent := false
 var _travers := 0.0
 var _recul := 0.0
 var _mousse := false
+var _vole := 0.0
 var _leve := 0.0             # temps passé sur la lèvre
 
 func _init(quoi: String) -> void:
@@ -82,12 +89,30 @@ func suivre(s: Surfeur, dt: float) -> Vector2:
 			elif figure == "floater":
 				if h > 0.55:
 					_aller("attends")
+			elif figure.begins_with("aerien"):
+				if h > 0.5:
+					_aller("saute")
 			elif h > 0.62 and s.v.dot(s.tu) > 0.5:
 				essais += 1
 				_aller("renverse" if figure == "derapage" else "replonge")
 			elif _t > 2.5:
 				_aller("file")
-			return Vector2(0.5, 1.0)
+			return Vector2(0.1 if figure.begins_with("aerien") else 0.5, 1.0)
+		"saute":
+			if s.vol > 0.0:
+				essais += 1
+				_aller("vole" if figure == "aerien" else "tourne")
+			elif _t > 1.2:
+				_aller("file")
+			return Vector2(0.1, 1.0)
+		"tourne":
+			if s.tour > tour_fini or s.vol <= 0.0:
+				_aller("vole")
+			return Vector2(-1.0, 0.0)
+		"vole":
+			if s.vol <= 0.0:
+				_aller("repars")
+			return Vector2(0.8, 0.0)
 		"attends":
 			if s.flotte > 0.0:
 				essais += 1
@@ -154,6 +179,7 @@ func observer(s: Surfeur, dt: float) -> void:
 	_haut = maxf(_haut, h if _bas < 0.4 else 0.0)
 	_recul = minf(_recul, s.v.z)
 	_mousse = _mousse or s.vague.ecume(s.u) > 0.1 or s.appui_mousse
+	_vole = maxf(_vole, s.vol)
 	_leve = maxf(_leve, s.flotte)
 	_travers = maxf(_travers, s.travers if s.glisse > 0.0 else 0.0)
 	_haut_pouce = 0.0 if s.commande.y > s.fs.derapage.haut_pouce else _haut_pouce + dt
@@ -184,6 +210,10 @@ func diagnostic(s: Surfeur) -> String:
 			return "Trop lent : passe du haut au bas d'un seul coup" if _lent else "Prends plus de vitesse en bas avant de monter"
 		"retour":
 			return "Garde le pouce en arrière jusqu'à faire demi-tour" if _recul > -0.8 else "File plus loin devant avant de revenir"
+	if figure.begins_with("aerien"):
+		if _vole <= 0.0:
+			return "Prends plus de vitesse en bas" if _haut > 0.7 else "Garde le pouce tout en haut, droit, jusqu'à décoller"
+		return "Pas fini : pouce en arrière dès le décollage" if figure == "aerien360" else "Presque : reste debout après la réception"
 	if figure == "floater":
 		if _leve > 0.0:
 			return "Presque : reste plus longtemps sur la lèvre, pouce en haut"

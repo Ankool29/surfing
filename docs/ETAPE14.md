@@ -83,6 +83,14 @@ Les gestes étaient trop durs à deviner. Bouton « Apprendre » sur la carte et
 - Le pouce vers l'avant le sépare du dérapage et du virage en haut, qui se font pouce tout en haut.
 - Réglages : `floater` dans `data/surfeur.json`.
 
+## Essai 3 (2026-12-28) : aérien et 360 — sur la branche, images envoyées, pas encore dans le jeu
+- **Envol** : pouce tout en haut et bien droit, tenu 0,15 s, avec au moins 1,6 m/s vers le haut près de la crête. L'aide qui fait redescendre s'efface alors.
+- **Vol** : pesanteur vraie, plus l'air (vent de mer : plaque ; vent de terre : soulève et écarte). Environ une seconde. Simplification assumée : une petite poussée vers la plage au décollage (1,3 m/s) et l'extension des jambes (0,9 m/s).
+- **360** : pouce en arrière et gardé ; relâché, la rotation s'arrête et la planche revient dans sa trajectoire.
+- **Réception** : l'angle entre la planche et la marche, et la vitesse perpendiculaire à l'eau, coûtent de l'équilibre. Sur la lèvre, il continue en floater ; derrière la crête, c'est fini.
+- Pilote : aérien 21 fois sur 25, 360 20 fois sur 24 ; autres figures inchangées.
+- Réglages : `aerien` dans `data/surfeur.json`.
+
 ## Hors étape
 Rotation à l'envers, salto, figures sous la lèvre, appel d'air vers l'arrière, figures de longboard (marcher sur la planche), circuit et tournois (étape 15).
 
