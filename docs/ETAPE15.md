@@ -1,6 +1,6 @@
 # Étape 15 — Le circuit : apprendre, gagner des tournois, faire le tour du monde
 
-Statut : En cours (cahier validé le 2026-12-28) — essai 1 validé le même jour ; essai 2 : accueil et régions qui s'ouvrent, images validées, dans le jeu
+Statut : En cours (cahier validé le 2026-12-28) — essai 1 validé le même jour ; essai 2 : accueil et régions qui s'ouvrent, images validées, dans le jeu ; essai 3 : tournois et progression resserrée, à essayer
 
 ## Objectif
 Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en route. Rien ne se perd quand on ferme le jeu.
@@ -12,18 +12,18 @@ Partir débutant du Finistère et finir à Teahupo'o, en apprenant à surfer en 
 ## Le tour du monde
 Une région s'ouvre quand on est dans les deux premiers de la finale de la précédente. Tous les spots d'une région ouverte sont surfables.
 
-| Ordre | Région | Tournoi | Niveau habituel | Ce qu'on y apprend | Objectifs (il en faut deux sur trois pour s'inscrire) |
+| Ordre | Région | Tournoi | Niveau habituel | Ce qu'on y apprend | Objectifs (il en faut quatre sur cinq pour s'inscrire, un seul validé par vague) |
 |---|---|---|---|---|---|
-| 1 | Finistère | La Torche | Facile | tenir debout, tourner en bas | tenir 6 s debout ; finir une vague sans tomber ; un virage en bas |
-| 2 | Aquitaine | Lacanau | Moyen | tourner en haut | un virage en haut ; bas puis haut sur la même vague ; tenir 9 s |
-| 3 | Californie | Steamer Lane | Moyen | les longues vagues | un retour ; trois figures sur une vague ; tenir 12 s |
-| 4 | Porto Rico | Domes | Moyen | la mousse et les vagues rapides | un rebond ou un floater ; rester devant en pompant ; finir une vague de 2,5 m |
-| 5 | La Réunion | Saint-Leu | Difficile | le tube, le dérapage | entrer dans un tube ; un dérapage ; tube et figure sur la même vague |
-| 6 | Maui | Honolua Bay | Difficile | voler | un aérien ; 2 s de tube ; trois figures différentes sur une vague |
-| 7 | Oahu | Pipeline | Expert | les grosses vagues creuses | un tube à Pipeline ; finir une vague de 4 m ; une vague notée 8 |
-| 8 | Tahiti | Teahupo'o | Expert | tout réunir | 3 s de tube ; un aérien 360 ou une vague notée 9 ; finir une vague « Expert » |
+| 1 | Finistère | La Torche | Facile | tenir debout, tourner en bas | tenir 6 secondes debout ; finir une vague sans tomber ; réussir un virage en bas ; atteindre 32 km/h ; une vague notée 4 sur 10 |
+| 2 | Aquitaine | Lacanau | Moyen | tourner en haut | réussir un virage en haut ; virages en bas et en haut sur la même vague ; tenir 9 secondes debout ; finir une vague de 2 m sans tomber ; une vague notée 5 sur 10 |
+| 3 | Californie | Steamer Lane | Moyen | les longues vagues | réussir un retour ; trois figures sur une vague ; tenir 12 secondes debout ; virage en haut et retour sur la même vague ; une vague notée 5,5 sur 10 |
+| 4 | Porto Rico | Domes | Moyen | la mousse et les vagues rapides | réussir un rebond ou un floater ; pomper trois fois sur une vague ; finir une vague de 2,5 m sans tomber ; atteindre 45 km/h ; une vague notée 6 sur 10 |
+| 5 | La Réunion | Saint-Leu | Difficile | le tube, le dérapage | entrer dans un tube ; réussir un dérapage ; un tube et une figure sur la même vague ; quatre figures sur une vague ; une vague notée 6,5 sur 10 |
+| 6 | Maui | Honolua Bay | Difficile | voler | réussir un aérien ; rester 2 secondes dans un tube ; trois figures différentes sur une vague ; tenir 11 secondes debout ; une vague notée 7 sur 10 |
+| 7 | Oahu | Pipeline | Expert | les grosses vagues creuses | entrer dans un tube à Pipeline ; finir une vague de 4 m sans tomber ; deux figures sur une vague de 3 m ; atteindre 55 km/h ; une vague notée 7,5 sur 10 |
+| 8 | Tahiti | Teahupo'o | Expert | tout réunir | rester 3 secondes dans un tube ; un aérien 360, ou une vague notée 8,5 ; finir une vague « Expert » sans tomber ; tube de 1,5 seconde à Teahupo'o ; une vague notée 8 sur 10 |
 
-- Les objectifs se valident sur n'importe quel spot de la région, sauf mention contraire. Un objectif de figure ouvre directement sa leçon dans « Apprendre ». Aucune région n'exige une figure précise : deux objectifs sur trois suffisent.
+- Les objectifs se valident sur n'importe quel spot de la région, sauf mention contraire. Un objectif de figure ouvre directement sa leçon dans « Apprendre ». Aucune région n'exige une figure précise : quatre objectifs sur cinq suffisent.
 - Les seuils seront réglés avec le pilote automatique : chacun doit être atteignable sur la plupart des journées de sa région.
 - Une région qu'on perd de vue n'est jamais refermée.
 
@@ -71,6 +71,28 @@ Calqué sur les vraies règles, en plus court.
 - Circuit : planisphère numéroté, route tracée, cadenas sur les régions fermées, fiche qui dit quoi faire. Le bouton « Carnet » montre les objectifs réussis.
 - En attendant les tournois, deux objectifs sur trois ouvrent la région suivante (`pour_passer` dans `data/circuit.json`). Les objectifs réussis en surf libre comptent.
 - La dernière région visitée est retenue.
+
+## Essai 3 (2026-12-29) : tournois, et une progression moins rapide
+Le joueur trouvait que le circuit s'ouvrait trop vite. Règles validées le même jour :
+- Cinq objectifs par région, quatre pour s'inscrire, un seul par vague, et seulement dans le circuit (le surf libre ne compte que pour les records).
+- C'est le tournoi qui ouvre la région suivante : passer la demi-finale, puis finir dans les deux premiers. On perd : on se réinscrit, sans pénalité.
+- Les régions déjà ouvertes avec l'ancienne règle le restent. « Recommencer le circuit » (page du carnet, deux appuis) efface objectifs, tournois et régions, garde les records.
+- Note sur 10 : points de la vague rapportés à ce que le spot permet ce jour-là (durée, creux), bonus de variété jusqu'à 15 %. Réglages : « note » de `data/circuit.json`. Affichée en fin de vague dans le circuit.
+- Le spot du tournoi attend jusqu'à six jours sa vraie vague. Quitter le jeu ou le tournoi en route : la manche est perdue, rien d'autre.
+- Mesuré (`tools/banc_tournoi.gd`, pilotes automatiques, trois jours de tournoi par région), part des tournois qui ouvrent la région suivante :
+
+| Tournoi | Niveau des adversaires | Débutant | Moyen | Bon | Coupe, bon pilote |
+|---|---|---|---|---|---|
+| La Torche | 1,7 | 16 % | 55 % | 61 % | 46 % |
+| Lacanau | 3,5 | 2 % | 57 % | 90 % | 78 % |
+| Steamer Lane | 4,2 | 0 % | 53 % | 83 % | 61 % |
+| Domes | 4,3 | 3 % | 42 % | 56 % | 37 % |
+| Saint-Leu | 4,5 | 1 % | 29 % | 48 % | 29 % |
+| Honolua Bay | 4,6 | 0 % | 22 % | 42 % | 27 % |
+| Pipeline | 4,6 | 15 % | 20 % | 19 % | 8 % |
+| Teahupo'o | 4,4 | 13 % | 16 % | 22 % | 5 % |
+
+Limite : à Pipeline et Teahupo'o, les pilotes se ressemblent parce qu'ils ne tentent ni floater ni aérien sur les très grosses vagues. L'équilibre se jugera au téléphone (`adversaires` dans `data/circuit.json`).
 
 ## Hors étape
 Les planches (étape 16), argent, boutique, sponsors, classement en ligne, adversaires visibles sur la vague, priorité et interférences, plusieurs parties sauvegardées, appli APK.

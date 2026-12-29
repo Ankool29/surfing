@@ -19,6 +19,7 @@ var jour: Journee
 var carnet: Carnet
 var i_spot := -1
 var fond := false                    # derrière l'accueil : la carte seule, sans noms
+var _coupe := EcranCarnet.icone_coupe()
 var en_circuit := false              # planisphère : régions numérotées, et fermées tant qu'on ne les a pas gagnées
 var monde := false                    # planisphère : on choisit une région au lieu d'un spot
 var regions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
@@ -194,9 +195,16 @@ func _decrire_etape() -> void:
 	var c: Dictionary = carnet.circuit.regions[region]
 	_detail.text = "Étape %d sur %d, niveau %s" % [i_spot + 1, _noms().size(), NIVEAUX[int(c.niveau) - 1].to_lower()]
 	if _fermee(i_spot):
-		_detail.text += "\nPour l'ouvrir : %d objectifs sur 3\ndans la région d'avant (%s)" % [carnet.circuit.pour_passer, regions[_noms()[i_spot - 1]].nom]
+		_detail.text += "\nPour l'ouvrir : finis dans les deux\npremiers du tournoi de %s" % carnet.circuit.regions[_noms()[i_spot - 1]].tournoi
 	else:
-		_detail.text += "\nObjectifs réussis : %d sur 3\nTournoi : %s (bientôt)" % [carnet.objectifs(region).count(true), c.tournoi]
+		var faits := carnet.objectifs(region)
+		_detail.text += "\nObjectifs réussis : %d sur %d\nTournoi : %s" % [faits.count(true), faits.size(), c.tournoi]
+		if carnet.d.tournois.has(region):
+			_detail.text += "\n" + ("Coupe gagnée" if carnet.coupe(region) else "Meilleure place : %de" % carnet.d.tournois[region].rang)
+		elif carnet.inscrit(region):
+			_detail.text += "\nTu peux t'inscrire"
+		else:
+			_detail.text += "\n(il en faut %d pour s'inscrire)" % carnet.circuit.pour_passer
 
 ## Difficulté habituelle du spot ; celle du jour s'ajoute dès que ses vagues sont calculées.
 func _decrire() -> void:
@@ -272,6 +280,8 @@ func _draw() -> void:
 			if monde and en_circuit:
 				draw_circle(a, 6.0, NOIR)
 				draw_circle(a, 5.0, ton)
+				if carnet.coupe(_noms()[i]):
+					draw_texture(_coupe, a + Vector2(-5.5, -17.0))
 				if _fermee(i):               # un cadenas
 					draw_rect(Rect2(a + Vector2(-2.5, -0.5), Vector2(5, 3.5)), NOIR)
 					draw_arc(a + Vector2(0, -0.5), 1.7, PI, TAU, 8, NOIR, 1.0)

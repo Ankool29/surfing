@@ -53,3 +53,4 @@
 - Floater, aérien et 360 : vérifiés au pilote jusqu'à 4 m ; à 5,5 m il n'arrive jamais à les tenter (vague régulière d'essai).
 - `tools/banc_journee.gd` échoue sur 15 journées au contrôle « le meilleur spot donne 80 % du meilleur score » (74 à 78 %), déjà le cas avant l'audit.
 - `tools/banc_series.gd` (JOURS=12) échoue de justesse à « attendre la bonne vague rapporte plus » : 209 points contre 199, juste sous les 5 % demandés (187 contre 178 avant l'audit).
+- Tournois de Pipeline et Teahupo'o : niveau des adversaires réglé avec des pilotes qui ne tentent ni floater ni aérien sur les grosses vagues ; à ajuster après essai sur le téléphone.

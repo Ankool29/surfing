@@ -32,7 +32,7 @@ func _init(c: Carnet) -> void:
 	titre.add_theme_constant_override("outline_size", 9)
 	pile.add_child(titre)
 	_ou = _choix(pile, "circuit", "Circuit", CarteCote.VIF, 15)
-	_choix(pile, "libre", "Surf libre", CarteCote.CLAIR, 13).text = "Toutes les régions ouvertes, sans enjeu"
+	_choix(pile, "libre", "Surf libre", CarteCote.CLAIR, 13).text = "Toutes les régions ouvertes, seuls les records comptent"
 	_choix(pile, "vague", "Fabriquer une vague", CarteCote.CLAIR, 11).text = "Règle la tempête, le vent et le fond"
 
 ## Un grand bouton de deux lignes. Rend la seconde.

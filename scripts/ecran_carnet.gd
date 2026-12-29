@@ -3,13 +3,16 @@ class_name EcranCarnet
 extends PanelContainer
 
 signal apprendre(lecon: String)
+signal recommencer
 
 const VIF := Color("ffd94a")
 const PALE := Color("d9b8a8")
+const RECOMMENCER := "Recommencer le circuit"
 
 var carnet: Carnet
 var _colonnes: HBoxContainer
 var _titre: Label
+var _b_recommencer: Button
 
 func _init(c: Carnet) -> void:
 	carnet = c
@@ -34,13 +37,28 @@ func _init(c: Carnet) -> void:
 	b.custom_minimum_size = Vector2(70, 20)
 	b.size_flags_horizontal = SIZE_SHRINK_CENTER
 	b.pressed.connect(hide)
-	pile.add_child(b)
+	var bas := HBoxContainer.new()
+	bas.alignment = BoxContainer.ALIGNMENT_CENTER
+	bas.add_theme_constant_override("separation", 12)
+	pile.add_child(bas)
+	bas.add_child(b)
+	_b_recommencer = Button.new()
+	_b_recommencer.custom_minimum_size.y = 20
+	_b_recommencer.pressed.connect(func() -> void:
+		if _b_recommencer.text == RECOMMENCER:
+			_b_recommencer.text = "Effacer objectifs et tournois ? Touche encore"
+			return
+		hide()
+		recommencer.emit())
+	bas.add_child(_b_recommencer)
 
 ## Petite maison pour revenir à l'accueil (13 × 12 pixels).
 static func icone_maison() -> Texture2D:
 	return _dessin(["......r......", ".....rrr.....", "....rrrrr....", "...rrrrrrr...", "..rrrrrrrrr..", ".rrrrrrrrrrr.", "...bbbbbbb...", "...bvvbbbb...", "...bvvbaab...", "...bbbbaab...", "...bbbbaab..."], {"r": Color("e8413c"), "b": Color("fff1d6"), "v": Color("2b7480"), "a": Color("a5683f")})
 
-func ouvrir(region: String, nom: String) -> void:
+func ouvrir(region: String, nom: String, en_circuit: bool) -> void:
+	_b_recommencer.visible = en_circuit
+	_b_recommencer.text = RECOMMENCER
 	_titre.text = "Mon carnet"
 	for e in _colonnes.get_children():
 		_colonnes.remove_child(e)
@@ -48,11 +66,14 @@ func ouvrir(region: String, nom: String) -> void:
 	var g := _colonne(150)
 	_texte(g, "Mes records", 10, Color.WHITE)
 	for cle: String in Carnet.RECORDS:
-		_texte(g, "%s : %s" % [Carnet.RECORDS[cle][0], carnet.ecrire(cle)], 8, Color.WHITE)
-		_texte(g, carnet.d.records[cle].spot if carnet.d.records.has(cle) else "pas encore", 7, PALE)
+		var l := HBoxContainer.new()
+		g.add_child(l)
+		_texte(l, "%s : %s" % [Carnet.RECORDS[cle][0], carnet.ecrire(cle)], 8, Color.WHITE)
+		_texte(l, carnet.d.records[cle].spot if carnet.d.records.has(cle) else "", 7, PALE)
 	var d := _colonne(270)
 	var faits := carnet.objectifs(region)
-	_texte(d, "%s : objectifs, %d sur %d" % [nom, faits.count(true), faits.size()], 10, Color.WHITE)
+	_texte(d, "%s : %d objectifs sur %d" % [nom, faits.count(true), faits.size()], 10, Color.WHITE)
+	_texte(d, ("Il en faut %d pour le tournoi, un seul par vague" % carnet.circuit.pour_passer if not carnet.inscrit(region) else "Le tournoi de %s t'attend" % carnet.circuit.regions[region].tournoi) if en_circuit else "Les objectifs se valident seulement dans le circuit", 8, VIF)
 	var liste: Array = carnet.circuit.regions[region].objectifs
 	for i in liste.size():
 		var o: Dictionary = liste[i]
@@ -96,6 +117,10 @@ func _texte(ou: Node, t: String, corps: int, couleur: Color) -> Label:
 	l.add_theme_color_override("font_color", couleur)
 	ou.add_child(l)
 	return l
+
+## Petite coupe (11 × 10 pixels).
+static func icone_coupe() -> Texture2D:
+	return _dessin(["..ccccccc..", ".occcccbco.", "o.cccccbc.o", "o.cccccbc.o", ".occcccbco.", "...ccccc...", "....ccc....", ".....c.....", "....ooo....", "...ooooo..."], {"c": VIF, "b": Color("fff1d6"), "o": Color("d08a30")})
 
 static func _case(faite: bool) -> Texture2D:
 	return _dessin(["aaaaaaaaaa", "a........a", "a.......ba", "a......bba", "ab....bb.a", "abb..bb..a", "a.bbbb...a", "a..bb....a", "a........a", "aaaaaaaaaa"], {"a": PALE, "b": VIF if faite else Color.TRANSPARENT})

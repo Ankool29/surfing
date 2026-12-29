@@ -7,7 +7,7 @@ signal libre
 signal apprendre(lecon: String)
 signal retour_plage
 
-enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE, ACCUEIL }
+enum { CARTE, PLAGE, SURF, VERDICT, LIBRE, ECOLE, ACCUEIL, TOURNOI }
 
 const SEUIL := 4.0           # unités d'écran avant que le pouce fasse avancer
 
@@ -25,6 +25,13 @@ var _nouveau: Label          # objectif réussi ou record battu, pendant quelque
 var _t_nouveau := 0.0
 var _annonces: PackedStringArray = []
 var _faits: PackedStringArray = []      # tout ce qui a été réussi pendant la session, pour le verdict
+var tournoi: Tournoi         # en cours, sinon null
+var _b_tournoi: Button
+var _jour_t: Journee         # le jour du tournoi, cherché en tâche de fond
+var _tache_t := -1
+var _t_quitter := 0.0        # temps pour confirmer l'abandon
+var _t_classe := 0.0
+var _classe: Label           # classement de la manche, après chaque vague
 var region := "finistere"
 var _repere: Control
 var carte: CarteCote
@@ -88,7 +95,6 @@ func _init(taille: Vector2) -> void:
 	_titre.offset_top = 14
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_conseil = _texte(Vector2.ZERO, 8)
-	_conseil.text = "Pouce gauche pour marcher, pouce droit pour tourner la tête\nÀ droite : les jumelles, et la carte pour changer de spot"
 	_conseil.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	_conseil.offset_top = 34
 	_conseil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -121,7 +127,10 @@ func _init(taille: Vector2) -> void:
 		_apprendre(""))
 	_b_carnet = _bouton(self, "Carnet", EcranCarnet.icone())
 	_b_carnet.position = Vector2(taille.x - 72, 28)
-	_b_carnet.pressed.connect(func() -> void: _page.ouvrir(region, carte.regions[region].nom))
+	_b_carnet.pressed.connect(func() -> void: _page.ouvrir(region, carte.regions[region].nom, carte.en_circuit))
+	_b_tournoi = _bouton(self, "Tournoi", EcranCarnet.icone_coupe())
+	_b_tournoi.position = Vector2(taille.x - 72, 54)
+	_b_tournoi.pressed.connect(_presenter)
 	_b_jumelles = _bouton(self, "", icone_jumelles())
 	_b_jumelles.position = Vector2(taille.x - 28, 30)
 	_b_jumelles.gui_input.connect(func(e: InputEvent) -> void:      # au doigt : marche aussi pendant que l'autre pouce fait avancer
@@ -158,12 +167,17 @@ func _init(taille: Vector2) -> void:
 	_nouveau.offset_top = 112
 	_nouveau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nouveau.add_theme_color_override("font_color", Color("ffd94a"))
+	_classe = _texte(Vector2(6, 62), 8)
 	_accueil = EcranAccueil.new(carnet)
 	_accueil.choisi.connect(_jouer)
 	add_child(_accueil)
 	_page = EcranCarnet.new(carnet)
 	add_child(_page)
 	_page.apprendre.connect(_apprendre)
+	_page.recommencer.connect(func() -> void:
+		carnet.recommencer()
+		region = carnet.d.region
+		nouvelle_journee())
 	_panneau = PanelContainer.new()
 	_panneau.add_theme_stylebox_override("panel", CarteSpot.cadre())
 	_panneau.set_anchors_and_offsets_preset(PRESET_CENTER)
@@ -202,7 +216,8 @@ func _jouer(mode: String) -> void:
 	_passer(CARTE)
 
 func _compter_objectifs() -> void:
-	_b_carnet.text = "Carnet %d/3" % carnet.objectifs(region).count(true) if carte.en_circuit else "Carnet"
+	_b_carnet.text = "Carnet %d/%d" % [carnet.objectifs(region).count(true), carnet.objectifs(region).size()] if carte.en_circuit else "Carnet"
+	_b_tournoi.modulate = Color.WHITE if carnet.inscrit(region) else Color(0.7, 0.66, 0.74)
 
 func _texte(p: Vector2, corps: int) -> Label:
 	var l := Label.new()
@@ -225,6 +240,7 @@ func nouvelle_journee() -> void:
 	if jour != null:
 		jour.arret = true
 	_attendre()
+	tournoi = null
 	for _i in 4:                              # pas deux fois de suite le même ciel, si possible
 		jour = Journee.new(region)
 		jour.tirer(randi())
@@ -254,14 +270,18 @@ func _attendre() -> void:
 func _exit_tree() -> void:
 	jour.arret = true
 	_attendre()
+	if _tache_t >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tache_t)
 
 func _passer(e: int) -> void:
 	etat = e
 	_lacher()
 	visible = e != LIBRE and e != ECOLE
-	carte.visible = e == CARTE or e == ACCUEIL
+	carte.visible = e in [CARTE, ACCUEIL, TOURNOI]
 	carte.mouse_filter = MOUSE_FILTER_STOP if e == CARTE else MOUSE_FILTER_IGNORE
-	carte.fond = e == ACCUEIL
+	carte.fond = e in [ACCUEIL, TOURNOI]
+	carte._fiche.visible = e == CARTE and carte.i_spot >= 0
+	carte._meteo.visible = e == CARTE and not carte.monde
 	carte._aide.modulate.a = float(e == CARTE)
 	carte.queue_redraw()
 	if e == CARTE:
@@ -273,27 +293,44 @@ func _passer(e: int) -> void:
 	_meteo.visible = e == PLAGE
 	_titre.visible = e == PLAGE
 	_bas.visible = e == PLAGE
-	_b_accueil.visible = e == CARTE or e == PLAGE
+	_b_accueil.visible = e == CARTE or e == PLAGE and tournoi == null
 	_b_ecole.visible = _b_accueil.visible
 	_accueil.visible = e == ACCUEIL
 	_b_ecole.position = Vector2(160.0 if e == CARTE else size.x - 152.0, 2)
 	_b_jumelles.visible = e == PLAGE
-	_b_carte.visible = e == PLAGE
+	_b_carte.visible = e == PLAGE and tournoi == null
 	_b_region.visible = e == CARTE
 	_b_carnet.visible = e == CARTE
+	_b_tournoi.visible = e == CARTE and carte.en_circuit
 	_page.hide()
-	_nouveau.visible = e == SURF
-	_b_plage.visible = e == SURF
+	_nouveau.visible = e == SURF or e == PLAGE and tournoi != null
+	_classe.visible = e == SURF and tournoi != null
+	_b_plage.visible = _nouveau.visible
+	_b_plage.text = "Plage" if tournoi == null else "Quitter"
+	_b_plage.icon = icone() if tournoi == null else null
+	_t_quitter = 0.0
 	_points.visible = e == SURF
 	_profil.visible = e == SURF
 	_conseil.visible = false
-	_panneau.visible = e == VERDICT
+	_conseil.text = "Pouce gauche pour marcher, pouce droit pour tourner la tête\n" + ("À droite : les jumelles, et la carte pour changer de spot" if tournoi == null else "Observe la série, puis choisis ton côté : la manche commence")
+	_panneau.visible = e == VERDICT or e == TOURNOI
 
 ## Retour sur le sable, depuis une vague ou depuis le mode libre ; à la carte si aucune plage n'a été visitée.
 func revenir() -> void:
 	if etat == LIBRE:
 		accueillir()
 		retour_plage.emit()
+		return
+	if tournoi != null:                       # abandon : au deuxième appui
+		if _t_quitter > 0.0:
+			_t_nouveau = 0.0
+			nouvelle_journee()
+			retour_plage.emit()
+			return
+		_t_quitter = 3.0
+		_b_plage.text = "Sûr ?"
+		_nouveau.text = "Abandonner le tournoi ? Touche encore pour confirmer"
+		_t_nouveau = 3.0
 		return
 	_t_nouveau = 0.0
 	_passer(PLAGE if _montre >= 0 else CARTE)
@@ -314,6 +351,8 @@ func _partir(sens: int) -> void:
 	passees = 0
 	_sens = s.rides[i].sens if s.rides.size() > 0 else 1
 	_rang = jour.premiere(vue.prochaine(s.rides[i].debut) if s.rides.size() > 0 else 0)
+	_classe.text = ""
+	_t_nouveau = 0.0
 	_passer(SURF)
 	_ecrire_points()
 	surfer.emit(s, i)
@@ -323,11 +362,26 @@ func _apprendre(lecon: String) -> void:
 	apprendre.emit(lecon)
 
 func _ecrire_points() -> void:
-	_points.text = "Vague %d sur %d   surfées %d sur %d   meilleur score %d" % [passees + 1, jour.fj.passages, n_vague, jour.fj.vagues, meilleur]
+	if tournoi != null:
+		_points.text = "%s   vague %d sur %d   surfées %d sur %d   total %s\n%s" % [Tournoi.MANCHES[tournoi.manche], passees + 1, _passages(), n_vague, int(tournoi.ft.vagues), Tournoi.ecrire(Tournoi.total(tournoi.surfeurs[0])), tournoi.situation()]
+	else:
+		_points.text = "Vague %d sur %d   surfées %d sur %d   meilleur score %d" % [passees + 1, jour.fj.passages, n_vague, jour.fj.vagues, meilleur]
 	var h := PackedFloat32Array()
-	for p in range(passees, mini(passees + 3, int(jour.fj.passages))):
+	for p in range(passees, mini(passees + 3, _passages())):
 		h.append(vague(p).H)
+	_profil.position.y = 17 if tournoi == null else 38
 	_profil.montrer(h, vague(-1, jour.fj.series.taille[1]).H)
+
+func _passages() -> int:
+	return int(jour.fj.passages if tournoi == null else tournoi.ft.passages)
+
+func note(s: Surfeur) -> float:
+	return jour.note(s, i_choisi, _sens, carnet.circuit.note)
+
+## Ce que vaut la vague qui vient de finir : des points, une note, ou les deux.
+func valeur(s: Surfeur) -> String:
+	var n := "note %s sur 10" % Tournoi.ecrire(note(s))
+	return "N" + n.substr(1) if tournoi != null else "%d points" % jour.score(s) + (", " + n if carte.en_circuit else "")
 
 ## La p-ième vague de la session (par défaut, celle qui arrive).
 func vague(p := passees, facteur := 0.0) -> Dictionary:
@@ -344,6 +398,17 @@ func compter(s: Surfeur) -> void:
 		if jour.score(s) > meilleur:
 			meilleur = jour.score(s)
 			_detail = jour.detail(s)
+	if tournoi != null:
+		tournoi.passer(note(s) if s.t_ride > 0.0 else -1.0, jour.serie[posmod(_rang + passees - 1, Series.N)])
+		if tournoi.finie():
+			_fin_manche()
+			return
+		_classe.text = _classement() + "\n" + tournoi.dernier
+		_t_classe = 8.0
+		_t_quitter = 0.0
+		_b_plage.text = "Quitter"
+		_ecrire_points()
+		return
 	if n_vague >= jour.fj.vagues or passees >= jour.fj.passages:
 		_verdict()
 	else:
@@ -352,12 +417,8 @@ func compter(s: Surfeur) -> void:
 ## La vague entre dans le carnet, enregistré aussitôt.
 func _noter(s: Surfeur) -> void:
 	var spot := jour.spots[i_choisi]
-	var avant := carnet.ordre().filter(carnet.ouverte).size()
-	_annonces = carnet.vague(s, jour.score(s), {"region": region, "spot": jour.cles[i_choisi], "nom": jour.noms[i_choisi], "niveau": jour.niveau,
+	_annonces = carnet.vague(s, jour.score(s), {"region": region, "spot": jour.cles[i_choisi], "nom": jour.noms[i_choisi], "niveau": jour.niveau, "note": note(s), "circuit": carte.en_circuit,
 		"conditions": ("%.1f m, %d s, vent %d km/h, marée %s" % [s.vague.H, roundi(jour.houle.y), roundi(spot.vent.force * 3.6), jour.cote.nom_maree]).replace(".", ",")})
-	var apres := carnet.ordre().filter(carnet.ouverte)
-	if apres.size() > avant:
-		_annonces.insert(0, "Nouvelle région du circuit : %s !" % carte.regions[apres[-1]].nom)
 	_faits.append_array(_annonces)
 	_nouveau.text = "\n".join(_annonces.slice(0, 3))
 	_t_nouveau = 5.0
@@ -365,11 +426,141 @@ func _noter(s: Surfeur) -> void:
 func _process(delta: float) -> void:
 	_t_nouveau -= delta
 	_nouveau.modulate.a = clampf(_t_nouveau, 0.0, 1.0)
+	_t_classe -= delta
+	_classe.modulate.a = clampf(_t_classe, 0.0, 1.0)
+	if _t_quitter > 0.0:
+		_t_quitter -= delta
+		if _t_quitter <= 0.0:
+			_b_plage.text = "Quitter"
+
+## Ce qui attend le joueur, avant de s'inscrire. Pas encore assez d'objectifs : la page du carnet.
+func _presenter() -> void:
+	_depart = false
+	carte.attendre(false)
+	if not carnet.inscrit(region):
+		_page.ouvrir(region, carte.regions[region].nom, true)
+		return
+	var c: Dictionary = carnet.circuit.regions[region]
+	_vider()
+	_ligne("Tournoi de %s" % c.tournoi, 13, Color("ffd94a"))
+	_ligne("Une demi-finale, puis la finale, à quatre surfeurs.\nLes deux premiers passent.", 9, Color.WHITE)
+	_ligne("%d vagues arrivent, tu en surfes %d au plus.\nTes deux meilleures notes s'additionnent, sur 20." % [int(carnet.circuit.tournoi.passages), int(carnet.circuit.tournoi.vagues)], 9, Color.WHITE)
+	var suite: String = (carnet.ordre() + [""])[carnet.ordre().find(region) + 1]
+	if suite != "" and not carnet.ouverte(suite):
+		_ligne("Finis dans les deux premiers de la finale pour ouvrir : %s" % carte.regions[suite].nom, 9, Color("ffd94a"))
+	elif not carnet.coupe(region):
+		_ligne("Gagne la finale pour remporter la coupe", 9, Color("ffd94a"))
+	else:
+		_ligne("Tu as déjà la coupe", 9, Color("ffd94a"))
+	var b := _boutons()
+	var plus_tard := _bouton(b, "Plus tard")
+	plus_tard.pressed.connect(_passer.bind(CARTE))
+	var aller := _bouton(b, "S'inscrire")
+	aller.pressed.connect(func() -> void:
+		aller.disabled = true
+		plus_tard.disabled = true
+		aller.text = "On attend la bonne houle…"
+		jour.arret = true
+		_chercher_jour())
+	_passer(TOURNOI)
+
+func _chercher_jour() -> void:
+	var ou := region
+	var cle: String = carnet.circuit.regions[region].spot
+	var graine := randi()
+	_tache_t = WorkerThreadPool.add_task(func() -> void: _jour_t = Journee.de_tournoi(ou, cle, graine))
+
+## Le jour est trouvé : tout le monde sur la plage.
+func _ouvrir_tournoi() -> void:
+	WorkerThreadPool.wait_for_task_completion(_tache_t)
+	_tache_t = -1
+	if _jour_t == null:                       # six jours sans une vague : on attend encore
+		_chercher_jour()
+		return
+	_attendre()
+	jour = _jour_t
+	_jour_t = null
+	tournoi = Tournoi.new(carnet.circuit, region, randi(), jour.spots[jour.seul].rides[0].creux)
+	Ambiance.decor = randi() % 4
+	i_choisi = -1
+	_montre = -1
+	_arriver(jour.seul)
+
+func _classement() -> String:
+	var l: PackedStringArray = []
+	for s in tournoi.classement():
+		l.append("%d.  %s   %s" % [l.size() + 1, s.nom, Tournoi.ecrire(Tournoi.total(s))])
+	return "\n".join(l)
+
+## La demi-finale ou la finale est jouée.
+func _fin_manche() -> void:
+	tournoi.conclure()
+	var ouvre := carnet.tournoi(tournoi)
+	var rang := tournoi.rang()
+	var finale := tournoi.manche == 1
+	var c: Dictionary = carnet.circuit.regions[region]
+	_vider()
+	var titre := "Demi-finale passée !" if rang <= 2 else "Éliminé en demi-finale"
+	if finale:
+		titre = ["Tu gagnes le tournoi de %s !" % c.tournoi, "Deuxième du tournoi de %s" % c.tournoi, "Troisième de la finale", "Quatrième de la finale"][rang - 1]
+	_ligne(titre, 13, Color("ffd94a"))
+	var grille := GridContainer.new()
+	grille.columns = 4
+	grille.add_theme_constant_override("h_separation", 14)
+	grille.add_theme_constant_override("v_separation", 2)
+	_liste.add_child(grille)
+	var k := 0
+	for s in tournoi.classement():
+		k += 1
+		var n: Array = s.notes.duplicate()
+		n.sort()
+		n.reverse()
+		for t: String in ["%d.  %s" % [k, s.nom], s.style, Tournoi.ecrire(Tournoi.total(s)), " + ".join(n.slice(0, 2).map(Tournoi.ecrire))]:
+			var l := Label.new()
+			l.text = t
+			l.add_theme_font_size_override("font_size", 10)
+			l.add_theme_color_override("font_color", Color("ffd94a") if s == tournoi.surfeurs[0] else Color.WHITE if k <= 2 else Color("d9b8a8"))
+			grille.add_child(l)
+	if ouvre != "":
+		_ligne("Nouvelle région du circuit : %s !" % carte.regions[ouvre].nom, 11, Color("ffd94a"))
+	if finale and rang == 1:
+		var coupes := carnet.ordre().filter(carnet.coupe).size()
+		_ligne("Coupes : %d sur %d" % [coupes, carnet.ordre().size()] if coupes < carnet.ordre().size() else "Les huit coupes : tu es champion du monde !", 10, Color.WHITE)
+	elif rang > 2:
+		_ligne("Tu peux te réinscrire dès demain, tes objectifs sont gardés.", 9, Color.WHITE)
+	var b := _boutons()
+	if not finale and rang <= 2:
+		_bouton(b, "Aller en finale").pressed.connect(func() -> void:
+			tournoi.suivante()
+			_t_nouveau = 0.0
+			_aide = 6.0
+			_titre.text = "%s : finale" % jour.noms[i_spot]
+			_passer(PLAGE))
+	else:
+		_bouton(b, "Continuer").pressed.connect(func() -> void:
+			nouvelle_journee()
+			if ouvre != "":
+				carte.montrer_monde()
+				carte.montrer(carnet.ordre().find(ouvre))
+				_nommer_region())
+	_passer(VERDICT)
+	retour_plage.emit()
+
+func _vider() -> void:
+	for e in _liste.get_children():
+		_liste.remove_child(e)
+		e.queue_free()
+
+func _boutons() -> HBoxContainer:
+	var b := HBoxContainer.new()
+	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.add_theme_constant_override("separation", 6)
+	_liste.add_child(b)
+	return b
 
 func _verdict() -> void:
 	_attendre()
-	for e in _liste.get_children():
-		e.queue_free()
+	_vider()
 	var c := jour.classement()
 	var titre := "Bien vu, tu as trouvé le meilleur spot du jour !" if c[0] == i_choisi else "Le meilleur spot du jour était : %s" % jour.noms[c[0]]
 	_ligne(titre, 11, Color("ffd94a"))
@@ -381,10 +572,7 @@ func _verdict() -> void:
 		_ligne(_detail, 8, Color("d9b8a8"))
 	for x in _faits.slice(0, 4):
 		_ligne(x, 9, Color("ffd94a"))
-	var b := HBoxContainer.new()
-	b.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.add_theme_constant_override("separation", 6)
-	_liste.add_child(b)
+	var b := _boutons()
 	_bouton(b, "Nouvelle journée").pressed.connect(nouvelle_journee)
 	_bouton(b, "Retourner à la plage").pressed.connect(revenir)
 	_passer(VERDICT)
@@ -401,8 +589,10 @@ func _ligne(t: String, corps: int, couleur: Color) -> void:
 func avancer(delta: float) -> void:
 	if _tache >= 0 and WorkerThreadPool.is_task_completed(_tache):
 		_attendre()
-	if etat == ACCUEIL:
+	if etat == ACCUEIL or etat == TOURNOI:
 		carte.avancer(delta)
+		if _tache_t >= 0 and WorkerThreadPool.is_task_completed(_tache_t):
+			_ouvrir_tournoi()
 		return
 	if etat == CARTE:
 		carte.avancer(delta)
@@ -431,7 +621,7 @@ func _arriver(i: int) -> void:
 	_b_gauche.visible = sens.is_empty() or -1 in sens
 	_b_droite.visible = 1 in sens
 	_b_gauche.text = "Surfer ici" if sens.is_empty() else "Surfer la gauche"
-	_titre.text = jour.noms[i]
+	_titre.text = jour.noms[i] + ("" if tournoi == null else " : " + Tournoi.MANCHES[tournoi.manche].to_lower())
 	_passer(PLAGE)
 
 ## Deux pouces : le gauche fait marcher tant qu'il est tenu décalé, le droit tourne la tête.

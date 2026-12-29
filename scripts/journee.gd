@@ -23,6 +23,7 @@ var serie := Series.unie()           # taille de chaque vague du jour, dans l'or
 var ambiance := "couchant"
 var arret := false                   # journée abandonnée : inutile de finir le calcul
 var faits := PackedByteArray()       # par spot : 1 quand il est calculé
+var seul := -1                       # tournoi : un seul spot à calculer
 var urgent := -1                     # spot que le joueur attend
 
 func _init(ou := "finistere") -> void:
@@ -70,6 +71,10 @@ func pret(i: int) -> bool:
 
 ## À lancer en tâche de fond. Le spot demandé (`urgent`) d'abord, avec ses grosses et petites vagues ; puis les autres.
 func calculer() -> void:
+	if seul >= 0:
+		preparer(seul)
+		_varier(seul)
+		return
 	while not arret:
 		var u := urgent
 		if u >= 0 and faits[u] == 1 and tailles[u].is_empty():
@@ -262,6 +267,42 @@ func _brut(s: Surfeur) -> int:
 	if s.t_ride <= 0.0:
 		return 0
 	return roundi(s.t_ride * b.seconde + s.t_tube * b.tube + s.figures.points() + maxf(s.v_max * 3.6 - b.vitesse_min, 0.0) * b.vitesse)
+
+## La note des juges, sur 10 : les points de la vague, rapportés à ce que le spot permet ce jour-là. Réglages : « note » de data/circuit.json.
+func note(s: Surfeur, i: int, sens: int, n: Dictionary) -> float:
+	if s.t_ride <= 0.0:
+		return 0.0
+	var r := spots[i].vague_vers(sens, spots[i].nz / 2)
+	var permis: float = n.base + n.par_seconde * minf(r.duree, n.duree_max) + n.creux * maxf(r.creux - 1.0, 0.0)
+	var t: Dictionary = fj.score.taille
+	var normale := clampf(t.base + t.par_metre * r.H, t.limites[0], t.limites[1])
+	var vues := {}
+	for x in s.figures.faites:
+		vues[x.genre] = true
+	var q: float = _brut(s) * _prime(s) / normale / permis * (1.0 + minf(n.variete * maxi(vues.size() - 1, 0), n.variete_max))
+	return snappedf(10.0 * (1.0 - exp(-n.force * q)), 0.1)
+
+## Le jour du tournoi : on tire la météo jusqu'à une vraie vague au spot. Long : à lancer en tâche de fond.
+static func de_tournoi(ou: String, cle: String, graine: int) -> Journee:
+	var garde: Journee = null
+	var mieux := -1.0
+	for k in 6:
+		var j := Journee.new(ou)
+		j.tirer(hash([graine, k]))
+		j.seul = j.cles.find(cle)
+		j.preparer(j.seul)
+		if j.spots[j.seul].rides.is_empty():
+			continue
+		var voulue: float = j.cote.lire(cle).caractere.duree[0]
+		var bien: float = j.spots[j.seul].rides[0].duree / voulue
+		if bien > mieux:
+			mieux = bien
+			garde = j
+		if bien > 0.9:
+			break
+	if garde != null:
+		garde._varier(garde.seul)
+	return garde
 
 ## D'où viennent les points d'une vague, en une ligne.
 func detail(s: Surfeur) -> String:

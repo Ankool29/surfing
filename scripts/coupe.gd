@@ -401,7 +401,7 @@ func _afficher_ride() -> void:
 				if s.t_tube > 0.3:
 					annonce.text += (", tube %.1f s" % s.t_tube).replace(".", ",")
 				if journee.etat == EcranJournee.SURF:
-					annonce.text += "\n%d points" % journee.jour.score(s)
+					annonce.text += "\n" + journee.valeur(s)
 
 ## La figure qui vient d'être réussie, une seconde, au-dessus du surfeur.
 func _afficher_figure(delta: float) -> void:
@@ -430,9 +430,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	bouton_son.position.x = size.x - {EcranJournee.SURF: 82, EcranJournee.LIBRE: 172, EcranJournee.ECOLE: 28}.get(journee.etat, 100)
-	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT, EcranJournee.ACCUEIL]:
+	if journee.etat in [EcranJournee.CARTE, EcranJournee.PLAGE, EcranJournee.VERDICT, EcranJournee.ACCUEIL, EcranJournee.TOURNOI]:
 		journee.avancer(delta)
-		if journee.etat in [EcranJournee.CARTE, EcranJournee.ACCUEIL]:
+		if journee.etat in [EcranJournee.CARTE, EcranJournee.ACCUEIL, EcranJournee.TOURNOI]:
 			son.silence(delta)
 		else:
 			son.plage(journee.vue, delta, 1.0 if journee.etat == EcranJournee.PLAGE else 0.5)
